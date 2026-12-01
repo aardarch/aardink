@@ -13,7 +13,6 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-// Modified 2026: update finger-gesture expectations for touchSlop check on upward strokes.
 package com.aardarch.aardink.sample
 
 import android.content.Context

@@ -36,6 +36,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- A fast swipe over the text with a finger scrolls and nothing else: it moved the caret to where
+  the finger lifted and opened the keyboard when it ended before the long-press timeout (#56). A
+  touch, or a stylus that is not writing, that moves past the touch slop is no longer a tap or a
+  long press, also where there is nothing to scroll.
+
 ## [0.12.0] - 2026-11-23
 
 0.12 adds a diff editor, on Android, the desktop and the web. `docs/MIGRATION_0.12.md` covers the
