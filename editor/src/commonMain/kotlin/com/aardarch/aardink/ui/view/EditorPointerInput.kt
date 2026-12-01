@@ -13,7 +13,6 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-// Modified 2026: check touchSlop in waitForUp so fast touch flings scroll instead of tapping.
 package com.aardarch.aardink.ui.view
 
 import androidx.compose.foundation.gestures.awaitEachGesture

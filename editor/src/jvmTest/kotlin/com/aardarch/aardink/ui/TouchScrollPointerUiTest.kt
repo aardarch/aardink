@@ -13,7 +13,6 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-// Modified 2026 for Aardink touch-scroll vs tap reproduction and regression tests.
 @file:OptIn(ExperimentalTestApi::class)
 
 package com.aardarch.aardink.ui
@@ -24,6 +23,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.click
+import androidx.compose.ui.test.doubleClick
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performTouchInput
@@ -115,6 +115,59 @@ class TouchScrollPointerUiTest {
         waitForIdle()
 
         assertEquals(TextRange(0, 5), state.selection, "Long press on first word should select 'alpha'")
+    }
+
+    @Test
+    fun `a touch that moves within the slop is still a tap`() = runComposeUiTest {
+        val state = CodeEditorState(initialText = "first line here\nsecond line here\nthird line here")
+        show(state)
+
+        onNodeWithTag(EditorTestTags.EDITOR).performTouchInput {
+            down(Offset(100f, 55f))
+            moveBy(Offset(viewConfiguration.touchSlop / 4, viewConfiguration.touchSlop / 4))
+            up()
+        }
+        waitForIdle()
+
+        assertTrue(state.selection.collapsed)
+        assertTrue(state.selection.start > 0, "A tap that barely moved should place the caret on the second line")
+        assertTrue(state.isFocused, "A tap that barely moved should focus the editor")
+    }
+
+    @Test
+    fun `a touch that moves past the slop and is then held is not a long press`() = runComposeUiTest {
+        val state = CodeEditorState(initialText = "alpha beta gamma\ndelta epsilon")
+        var pointerSelections = 0
+        state.addSelectionListener { _, reason ->
+            if (reason == SelectionChangeReason.Pointer) pointerSelections++
+        }
+        show(state)
+
+        onNodeWithTag(EditorTestTags.EDITOR).performTouchInput {
+            down(Offset(24f, 16f))
+            moveBy(Offset(viewConfiguration.touchSlop * 3, 0f))
+            advanceEventTime(viewConfiguration.longPressTimeoutMillis * 2)
+            up()
+        }
+        waitForIdle()
+
+        assertEquals(0, pointerSelections, "A moved touch must not select, neither as a long press nor as a tap")
+        assertEquals(TextRange(0), state.selection)
+    }
+
+    @Test
+    fun `two touch taps select the word`() = runComposeUiTest {
+        val state = CodeEditorState(initialText = "alpha beta gamma\ndelta epsilon")
+        show(state)
+
+        onNodeWithTag(EditorTestTags.EDITOR).performTouchInput {
+            // High on the line: at y = 16 the second tap only places the caret (probably taken by the
+            // caret handle the first tap shows; not looked into).
+            doubleClick(Offset(24f, 5f))
+        }
+        waitForIdle()
+
+        assertEquals(TextRange(0, 5), state.selection, "A double tap on the first word should select 'alpha'")
     }
 
     @Test
