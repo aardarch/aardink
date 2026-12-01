@@ -47,8 +47,11 @@ class SemanticLayerTest {
     private fun TokenStore.words(document: CodeDocument, line: Int): List<String> =
         tokensForLine(line).map { document.text.substring(it.start, it.end) }
 
-    private suspend fun storeOf(document: CodeDocument, vararg words: String): TokenStore =
-        TokenStore(document).also { store -> store.overlay(words.map { word(document.text, it) }, document.snapshot()) }
+    // A pacer that never pauses: the default one reads the real clock, and a set-up pass slow enough
+    // to pause would move the test's virtual time before the pass a test measures.
+    private suspend fun storeOf(document: CodeDocument, vararg words: String): TokenStore = TokenStore(document).also { store ->
+        store.overlay(words.map { word(document.text, it) }, document.snapshot(), CooperativePacer(Duration.INFINITE))
+    }
 
     // ── The store ────────────────────────────────────────────────────────────
 
