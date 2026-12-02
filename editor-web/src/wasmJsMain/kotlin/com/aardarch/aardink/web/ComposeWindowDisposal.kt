@@ -13,9 +13,11 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-// Compose Multiplatform 1.12 has no public way to tear down a ComposeViewport (W-1): its window
-// is internal, and this file alone reaches it, as Compose itself reaches into Skiko. Compose 1.13
-// disposes a viewport taken out of the page on its own, and then this file can go.
+// Compose Multiplatform has no public way to tear down a ComposeViewport: its window is internal,
+// and this file alone reaches it, as Compose itself reaches into Skiko. From 1.13 Compose disposes
+// a viewport taken out of the page on its own, but only once it is out; the editor disposes the
+// window first, so that its canvas's WebGL context can be given back (WebGlRelease.kt) while
+// nothing is drawing on it.
 @file:Suppress("INVISIBLE_REFERENCE", "INVISIBLE_MEMBER")
 
 package com.aardarch.aardink.web

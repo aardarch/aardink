@@ -37,22 +37,41 @@ import com.aardarch.aardink.ui.input.EditorImeGeometry
 
 internal actual val editorImeWindowed: Boolean = true
 
+/**
+ * Whether the input method is shown one line break more than the window ends in: on the web,
+ * where Compose Multiplatform 1.13's hidden input is a `contenteditable` element and takes where
+ * an edit goes from the browser's caret in it. A browser puts no caret after a line break that
+ * ends such an element, only before it, so without one more, what is typed on an empty last line
+ * lands before the line break.
+ */
+internal expect val editorImePadsTrailingLineBreak: Boolean
+
 @Composable
 internal actual fun rememberStylusHandwriting(): () -> Boolean = { false }
 
 internal actual suspend fun PlatformTextInputSession.runEditorTextInput(adapter: EditorImeAdapter, geometry: EditorImeGeometry): Nothing =
-    startInputMethod(EditorTextInputRequest(adapter, geometry))
+    startInputMethod(EditorTextInputRequest(adapter, geometry, padsTrailingLineBreak = editorImePadsTrailingLineBreak))
 
 /**
  * The editor's request to Compose's skiko text input (desktop and the web), after foundation's own
  * `SkikoPlatformTextInputMethodRequest`. Everything is in the coordinates of [adapter]'s window
  * around the caret: that is all the web's hidden text area holds, and all a desktop input method
  * queries.
+ *
+ * With [padsTrailingLineBreak], a window that ends in a line break is handed over with one more
+ * (see [editorImePadsTrailingLineBreak]), after the caret wherever it is; a selection the input
+ * method puts on it is taken back to the window's end.
  */
-internal class EditorTextInputRequest(private val adapter: EditorImeAdapter, private val geometry: EditorImeGeometry) :
-    PlatformTextInputMethodRequest {
+internal class EditorTextInputRequest(
+    private val adapter: EditorImeAdapter,
+    private val geometry: EditorImeGeometry,
+    private val padsTrailingLineBreak: Boolean = false,
+) : PlatformTextInputMethodRequest {
 
-    override val value: () -> TextFieldValue = { adapter.value() }
+    override val value: () -> TextFieldValue = {
+        val value = adapter.value()
+        if (padsTrailingLineBreak && value.text.endsWith('\n')) value.copy(text = value.text + '\n') else value
+    }
 
     override val state: TextEditorState = object : TextEditorState {
         override val length: Int get() = adapter.windowLength
@@ -73,7 +92,7 @@ internal class EditorTextInputRequest(private val adapter: EditorImeAdapter, pri
     override val imeOptions: ImeOptions =
         ImeOptions(singleLine = false, autoCorrect = true, keyboardType = KeyboardType.Text, imeAction = ImeAction.None)
 
-    override val onEditCommand: (List<EditCommand>) -> Unit = { adapter.apply(it) }
+    override val onEditCommand: (List<EditCommand>) -> Unit = { adapter.apply(it, withinWindow = padsTrailingLineBreak) }
 
     override val onImeAction: ((ImeAction) -> Unit)? = null
 

@@ -151,6 +151,14 @@ jobs:
         working-directory: tools/vite-smoke
         run: node perf.mjs --diff --gate --keys 20
 
+      # Mounts and disposes 100 editors and fails when what they leave grows: JS heap, wasm memory
+      # (Skia's) or canvases still reachable (W-1, docs/WEB_INTEGRATION.md).
+      - name: Web editor disposal
+        env:
+          CHROME_BIN: ${{ steps.setup-chrome.outputs.chrome-path }}
+        working-directory: tools/vite-smoke
+        run: node checklist.mjs --gate W-1
+
       - name: Upload web sample
         uses: actions/upload-artifact@v7
         with:

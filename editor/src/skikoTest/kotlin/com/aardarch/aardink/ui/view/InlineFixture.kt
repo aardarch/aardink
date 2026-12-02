@@ -15,6 +15,7 @@
  */
 package com.aardarch.aardink.ui.view
 
+import androidx.compose.ui.InternalComposeUiApi
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
@@ -27,6 +28,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.platform.registerSkikoComposeImplementation
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
@@ -52,6 +54,15 @@ import kotlinx.coroutines.Dispatchers
 internal object InlineFixture {
     const val LINE_HEIGHT = 20f
     const val PADDING = 8f
+
+    // From Compose Multiplatform 1.13, text measuring is Skia's only once something registers it,
+    // which a Compose window or test host does when it starts. This measurer works outside any, so
+    // it registers it itself: on wasm nothing else would have. Registering the same one twice is
+    // nothing.
+    init {
+        @OptIn(InternalComposeUiApi::class)
+        registerSkikoComposeImplementation()
+    }
 
     val measurer = TextMeasurer(createFontFamilyResolver(), Density(1f), LayoutDirection.Ltr, cacheSize = 0)
 

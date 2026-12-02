@@ -45,7 +45,7 @@ import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.platform.Font
+import androidx.compose.ui.text.platform.Typeface
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.ComposeViewport
 import com.aardarch.aardink.core.CodeDescription
@@ -135,6 +135,8 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.put
 import org.jetbrains.compose.resources.ExperimentalResourceApi
 import org.jetbrains.compose.resources.configureWebResources
+import org.jetbrains.skia.Data
+import org.jetbrains.skia.FontMgr
 import org.jetbrains.skiko.InternalSkikoApi
 import org.jetbrains.skiko.wasm.awaitSkiko
 import org.w3c.dom.Element
@@ -290,7 +292,7 @@ object AardinkWeb {
     internal val registeredGrammars: MutableMap<String, DeclarativeGrammar> = HashMap()
 
     /** The fonts [registerFont] added, by name. */
-    internal val registeredFonts: MutableMap<String, FontFamily> = HashMap()
+    internal val registeredFonts: MutableMap<String, SharedFont> = HashMap()
 
     /** The built-in themes and every one [registerTheme] added. */
     internal val registeredThemes: MutableMap<String, EditorTheme> = builtInThemes.toMutableMap()
@@ -431,7 +433,7 @@ object AardinkWeb {
      */
     fun registerFont(name: String, bytes: ByteArray) {
         require(isFontFile(bytes)) { "$name: not a TrueType or OpenType font" }
-        registeredFonts[name] = FontFamily(Font(name, bytes))
+        registeredFonts[name] = SharedFont(name, bytes)
         registrations.intValue++
     }
 
@@ -1535,9 +1537,8 @@ object AardinkWeb {
         handle.disposed.value = true
         mountedEditors -= handle
         followedByServers(handle)
-        // Out of the page: from Compose Multiplatform 1.13 that tears the viewport down entirely
-        // (W-1); on 1.12 it takes its canvas and input elements away, and the editor stops, but
-        // the canvas keeps its WebGL context until that is given back here.
+        // The window first, then its canvas's WebGL context, then the element: out of the page,
+        // Compose Multiplatform 1.13 would dispose the window too, but only after it is out.
         handle.stopFollowingSize?.let(::callStop)
         handle.stopFollowingSize = null
         handle.viewportElement?.let { disposeEditorWindow(handle, it) }
@@ -1760,31 +1761,8 @@ private fun afterThisTask(block: () -> Unit) {
     }, 0)
 }
 
-/**
- * Gives back the WebGL context of each canvas in [element], a viewport whose Compose window has
- * been disposed. Compose Multiplatform 1.12 keeps it (W-1), and a browser keeps only so many active
- * at once (16 in Chrome) before it drops the oldest, so a page that mounts and disposes editors
- * would run out. The canvas is in a shadow root, which a selector of [element] does not reach
- * into. Asking a canvas for the kind of context it already has returns that one.
- */
-private fun releaseWebGlContexts(element: Element): Unit = js(
-    """{
-    const roots = [element];
-    while (roots.length > 0) {
-        const root = roots.pop();
-        for (const node of root.querySelectorAll('*')) {
-            if (node.shadowRoot) roots.push(node.shadowRoot);
-            if (node.tagName !== 'CANVAS') continue;
-            const gl = node.getContext('webgl2') || node.getContext('webgl');
-            const lose = gl && gl.getExtension('WEBGL_lose_context');
-            if (lose && !gl.isContextLost()) lose.loseContext();
-        }
-    }
-}""",
-)
-
 /** JetBrains Mono's loading, started once and shared by every editor on the page. */
-private var bundledFont: Deferred<FontFamily?>? = null
+private var bundledFont: Deferred<SharedFont?>? = null
 
 /** Whether anything has asked for the bundled font yet. */
 internal val bundledFontAsked: Boolean get() = bundledFont != null
@@ -1802,9 +1780,9 @@ internal fun forgetBundledFont() {
  * or Karma -- and takes the whole editor down with it. A missing font should cost the typeface,
  * not the editor.
  */
-private fun bundledFontLoad(): Deferred<FontFamily?> = bundledFont ?: fontScope.async {
+private fun bundledFontLoad(): Deferred<SharedFont?> = bundledFont ?: fontScope.async {
     try {
-        FontFamily(Font("JetBrainsMono-Regular", Res.readBytes("font/jetbrains_mono_regular.ttf")))
+        SharedFont("JetBrainsMono-Regular", Res.readBytes("font/jetbrains_mono_regular.ttf"))
     } catch (e: CancellationException) {
         throw e
     } catch (e: Exception) {
@@ -1824,14 +1802,34 @@ private val fontScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
 @Composable
 private fun rememberBundledMonoFont(): FontFamily? {
     val load = remember { bundledFontLoad() }
-    val ready = if (load.isCompleted) load.getCompleted() ?: FontFamily.Monospace else null
+    val ready = if (load.isCompleted) load.getCompleted()?.family ?: FontFamily.Monospace else null
     var family by remember { mutableStateOf(ready) }
     LaunchedEffect(load) {
         if (family != null && load.isCompleted) return@LaunchedEffect
-        family = withTimeoutOrNull(FONT_WAIT_MS) { load.await() } ?: FontFamily.Monospace
-        load.await()?.let { family = it }
+        family = withTimeoutOrNull(FONT_WAIT_MS) { load.await() }?.family ?: FontFamily.Monospace
+        load.await()?.let { family = it.family }
     }
     return family
+}
+
+/**
+ * A font file's [bytes], and the one Skia typeface every editor on the page draws it with. Not
+ * `Font(name, bytes)`: each Compose window makes a typeface of its own from that, in Skia's memory,
+ * and never frees it, so each editor disposed would leave about a font file behind (W-1).
+ *
+ * The typeface is made when an editor first asks for [family], which is from inside a composition
+ * and so after Skia has loaded. Bytes Skia cannot read give the platform's monospace font.
+ */
+internal class SharedFont(private val name: String, private val bytes: ByteArray) {
+    val family: FontFamily by lazy {
+        val typeface = FontMgr.default.makeFromData(Data.makeFromBytes(bytes))
+        if (typeface == null) {
+            println("Aardink: could not read the font $name; using the default monospace font.")
+            FontFamily.Monospace
+        } else {
+            FontFamily(Typeface(typeface, alias = name))
+        }
+    }
 }
 
 /** Whether [bytes] start as a TrueType or OpenType file, or a collection of them, does. */
@@ -1845,7 +1843,7 @@ internal fun isFontFile(bytes: ByteArray): Boolean {
  * The first font in [fontFamily], a CSS font list (`"'Fira Code', monospace"`), that
  * [AardinkWeb.registerFont] registered; null for none.
  */
-internal fun registeredFontIn(fontFamily: String?): FontFamily? = fontFamily?.split(',')
+internal fun registeredFontIn(fontFamily: String?): SharedFont? = fontFamily?.split(',')
     ?.map { it.trim().removeSurrounding("'").removeSurrounding("\"") }
     ?.firstNotNullOfOrNull { AardinkWeb.registeredFonts[it] }
 
@@ -2130,7 +2128,7 @@ internal fun rememberEditorLook(handle: AardinkEditorHandle, options: WebEditorO
     // A registered font named by the options, at once; else the bundled one. Nothing until that is
     // there (or has had its time): no flash of another font. An editor in a registered font never
     // asks for the bundled one, so a page that brings its own font does not fetch it.
-    val registeredFont = remember(options.fontFamily, registrations) { registeredFontIn(options.fontFamily) }
+    val registeredFont = remember(options.fontFamily, registrations) { registeredFontIn(options.fontFamily)?.family }
     val fontFamily = registeredFont ?: rememberBundledMonoFont()
     val typography = EditorTypography(
         fontFamily = fontFamily ?: FontFamily.Monospace,

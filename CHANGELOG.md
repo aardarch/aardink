@@ -36,8 +36,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Compose Multiplatform 1.13.0 and its Material 3 1.13.0 (based on Jetpack Material 3 1.5.0).
+  An Android app that uses Aardink now compiles against API 37.1
+  (`compileSdk { version = release(37) { minorApiLevel = 1 } }`), as Compose 1.13 requires.
+  Compose 1.13's new hidden input on the web would put what is typed on an empty last line before
+  its line break; the editor shows that input one line break more, so it does not.
+- On the web, an editor whose element leaves the document is torn down, which Compose 1.13 does on
+  its own. Do not move a mounted editor's container elsewhere in the page; mount a new one there.
+
 ### Fixed
 
+- On the web, a disposed editor is released entirely (W-1): it left about 320 KB behind on
+  Compose Multiplatform 1.12, and about 350 KB on 1.13 as released, more with a larger font.
+  Skiko kept each editor's WebGL context registered, and with it the editor; and each editor
+  made a copy of its font in Skia's memory that was never freed. `dispose()` now deletes the
+  registration, and one copy of each font serves every editor. 100 editors mounted and disposed
+  leave the JS heap and the wasm memory as they were (`checklist.mjs --gate W-1`, now in CI).
+  Mounting an editor per view is fine; reusing one is no longer needed.
 - A fast swipe over the text with a finger scrolls and nothing else: it moved the caret to where
   the finger lifted and opened the keyboard when it ended before the long-press timeout (#56). A
   touch, or a stylus that is not writing, that moves past the touch slop is no longer a tap or a

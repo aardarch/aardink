@@ -21,7 +21,9 @@ import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.input.BackspaceCommand
 import androidx.compose.ui.text.input.CommitTextCommand
+import androidx.compose.ui.text.input.SetSelectionCommand
 import com.aardarch.aardink.core.CodeEditorState
 import com.aardarch.aardink.ui.input.EditorImeAdapter
 import com.aardarch.aardink.ui.input.EditorImeGeometry
@@ -38,7 +40,7 @@ import kotlin.test.assertNull
  */
 class EditorTextInputRequestTest {
 
-    private fun requestFor(text: String, caret: Int): Pair<CodeEditorState, EditorTextInputRequest> {
+    private fun requestFor(text: String, caret: Int, padded: Boolean = false): Pair<CodeEditorState, EditorTextInputRequest> {
         val state = CodeEditorState(initialText = "", tokenizeDebounceMs = 0, scope = CoroutineScope(Dispatchers.Unconfined)).apply {
             computeDispatcher = Dispatchers.Unconfined
             loadText(text)
@@ -53,7 +55,7 @@ class EditorTextInputRequestTest {
 
             override fun characterBoundsInRoot(offset: Int): Rect? = null
         }
-        return state to EditorTextInputRequest(EditorImeAdapter(state, windowed = true), geometry)
+        return state to EditorTextInputRequest(EditorImeAdapter(state, windowed = true), geometry, padsTrailingLineBreak = padded)
     }
 
     @Test
@@ -92,5 +94,52 @@ class EditorTextInputRequestTest {
         request.onEditCommand(listOf(CommitTextCommand("c", 1)))
         assertEquals("abc", state.document.text)
         assertEquals(Rect(10f, 20f, 12f, 40f), request.focusedRectInRoot())
+    }
+
+    // The web's hidden input (Compose Multiplatform 1.13) puts the browser's caret before a line
+    // break that ends it, and the edit where that caret is: the extra one gives it a place after.
+    @Test
+    fun `on the web, a window that ends in a line break is shown one more`() {
+        val (_, request) = requestFor("ab\n", 3, padded = true)
+        assertEquals("ab\n\n", request.value().text)
+        assertEquals(TextRange(3), request.value().selection)
+        assertEquals("ab\n", request.state.text, "the desktop's state is the window as it is")
+        val (_, other) = requestFor("ab\ncd", 3, padded = true)
+        assertEquals("ab\ncd", other.value().text, "a window that does not end in one is as it is")
+        val (_, desktop) = requestFor("ab\n", 3)
+        assertEquals("ab\n", desktop.value().text)
+    }
+
+    @Test
+    fun `typing on an empty last line lands after the line break, as the web's input sends it`() {
+        val (state, request) = requestFor("ab\n", 3, padded = true)
+        request.onEditCommand(listOf(SetSelectionCommand(3, 3), CommitTextCommand("x", 1)))
+        assertEquals("ab\nx", state.document.text)
+        assertEquals(TextRange(4), state.selection)
+    }
+
+    @Test
+    fun `a selection on the extra line break is taken back to the text's end`() {
+        val (state, request) = requestFor("ab\n", 3, padded = true)
+        request.onEditCommand(listOf(SetSelectionCommand(4, 4)))
+        assertEquals(TextRange(3), state.selection)
+        request.onEditCommand(listOf(SetSelectionCommand(0, 4)))
+        assertEquals(TextRange(0, 3), state.selection)
+    }
+
+    @Test
+    fun `Backspace on an empty last line takes the line break, as the web's input sends it`() {
+        val (state, request) = requestFor("ab\n", 3, padded = true)
+        request.onEditCommand(listOf(SetSelectionCommand(2, 3), BackspaceCommand()))
+        assertEquals("ab", state.document.text)
+        assertEquals(TextRange(2), state.selection)
+    }
+
+    @Test
+    fun `a selection after an edit in the same commands is measured after it`() {
+        val (state, request) = requestFor("ab\n", 3, padded = true)
+        request.onEditCommand(listOf(CommitTextCommand("xy", 1), SetSelectionCommand(5, 5)))
+        assertEquals("ab\nxy", state.document.text)
+        assertEquals(TextRange(5), state.selection)
     }
 }

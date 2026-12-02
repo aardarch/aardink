@@ -260,19 +260,24 @@ internal class EditorImeAdapter(val state: CodeEditorState, val windowed: Boolea
         }
     }
 
-    /** Compose's skiko `EditCommand`s, in input-method coordinates (desktop and web). */
-    fun apply(commands: List<EditCommand>) {
+    /**
+     * Compose's skiko `EditCommand`s, in input-method coordinates (desktop and web). With
+     * [withinWindow], a selection or composing region past the window's end is taken to its end:
+     * for an input method shown more text than the window holds.
+     */
+    fun apply(commands: List<EditCommand>, withinWindow: Boolean = false) {
         edit {
             val offset = windowStart
+            fun at(index: Int) = offset + if (withinWindow) index.coerceAtMost(windowLengthIn(this)) else index
             for (command in commands) {
                 when (command) {
                     is CommitTextCommand -> commitText(command.text, command.newCursorPosition)
 
                     is SetComposingTextCommand -> setComposingText(command.text, command.newCursorPosition)
 
-                    is SetComposingRegionCommand -> setComposingRegion(offset + command.start, offset + command.end)
+                    is SetComposingRegionCommand -> setComposingRegion(at(command.start), at(command.end))
 
-                    is SetSelectionCommand -> setSelection(offset + command.start, offset + command.end)
+                    is SetSelectionCommand -> setSelection(at(command.start), at(command.end))
 
                     is DeleteSurroundingTextCommand -> deleteSurroundingText(command.lengthBeforeCursor, command.lengthAfterCursor)
 

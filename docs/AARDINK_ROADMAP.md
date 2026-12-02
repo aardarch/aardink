@@ -84,11 +84,15 @@ is no 1.0: each release raises the minor (§9).
 
 ### 1.3 Open items from 0.6
 
-- Compose Multiplatform was pinned at 1.12.1; 1.12.2 came out on 2026-10-15. 1.13, which fixes
-  the W-1 leak (about 320 KB per disposed web editor), is at `1.13.0-alpha02` (published
-  2026-10-06), so the leak stays until 1.13 is stable. `checklist.mjs` W-1 already measures the
-  heap over 50 mount and dispose cycles, but only reports it; a check that fails on a leak is owed
-  with 1.13.
+- Compose Multiplatform was pinned at 1.12.1; 1.12.2 came out on 2026-10-15. **Done
+  2026-12-02:** 1.13.0 (stable 2026-12-01) is adopted, and W-1 is fixed. 1.13 alone did not fix
+  it, as expected here: Skiko's `GL.contexts` and a per-window copy of the font kept about 350 KB
+  per editor, and `dispose()` now releases both (`docs/WEB_INTEGRATION.md`, W-1).
+  `checklist.mjs --gate W-1` fails CI on a leak; it lets garbage collection settle first, since
+  one forced GC right after the cycles reported about 14 MB per 50 editors with nothing leaking.
+  1.13's web input is a `contenteditable` element (compose-multiplatform-core#3167) that takes
+  an edit's place from the browser's caret, which a browser never puts after a final line break:
+  `editorImePadsTrailingLineBreak` shows it one more. Not reported upstream yet.
 - **Chrome 155 broke the web performance gate**, which failed on `main` from 2026-10-07 to
   2026-10-21. The same 0.6.1 code measured key to idle p95 16 ms on Chrome 154.0.8037.92 and
   232 ms on 155.0.8059.39; `setValueToIdleMs` went from 18 to about 85 ms and the longest task
@@ -141,7 +145,8 @@ About five small PRs.
 Separately, in whichever patch follows the first **stable** CMP 1.13: adopt it, make
 `checklist.mjs` W-1 (which already measures the 50-cycle heap) fail on a leak, remove the "reuse one editor" guidance from the README and
 `WEB_INTEGRATION.md`, and run the canary with `cmp-version` pinned to the candidate as the
-pre-release gate. This is not tied to 0.7.
+pre-release gate. This is not tied to 0.7. **Done 2026-12-02** (§1.3); the canary had failed
+since 2026-10-12 because 1.13 needs compileSdk 37.1, which the libraries now use.
 
 ## 5. 0.7: host integration and the shared XML schema
 
@@ -556,8 +561,8 @@ The work:
 
 ### 9.6 Backlog, not in a version
 
-- Compose Multiplatform 1.13, which fixes the W-1 leak, and a W-1 heap check that fails on a leak:
-  in the first minor after 1.13's stable release (§4).
+- ~~Compose Multiplatform 1.13, which fixes the W-1 leak, and a W-1 heap check that fails on a
+  leak~~: done 2026-12-02 (§1.3).
 - On the web, a document of 60,000 lines with code lenses takes about 400 ms to settle after a key
   (§16.1).
 - TypeScript colours a template literal as one string, `${}` and all; CSS reads the `.png` in
@@ -1055,8 +1060,8 @@ lands.
 
 Not carried:
 
-- CMP 1.13 and a W-1 heap check that fails on a leak (§4). 1.13 is at `1.13.0-beta02` on
-  2026-11-14 and still goes in the patch after its stable release, not tied to 0.10.
+- CMP 1.13 and a W-1 heap check that fails on a leak (§4). 1.13 was at `1.13.0-beta02` on
+  2026-11-14; adopted after its stable release, with W-1 fixed, on 2026-12-02 (§1.3).
 
 ### Choices behind the ledger
 

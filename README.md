@@ -210,9 +210,8 @@ hover, diagnostics, inlay hints and code lenses answered by JavaScript functions
 `registerInlineCompletionsProvider` an assistant's ghost text.
 
 > **On the web:** a keystroke settles in about 10 ms, and nearly always under 35 ms, whatever the size of the document (measured
-> in [`docs/WEB_INTEGRATION.md`](docs/WEB_INTEGRATION.md#performance)). A disposed editor is not
-> fully released until Compose Multiplatform 1.13, so reuse one editor rather than mounting a new
-> one per view.
+> in [`docs/WEB_INTEGRATION.md`](docs/WEB_INTEGRATION.md#performance)). A disposed editor is
+> released entirely, so mounting one per view is fine.
 
 ## Theming
 

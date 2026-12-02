@@ -187,8 +187,7 @@ class AardinkWebTest {
         assertSame(own, container.firstElementChild)
     }
 
-    // One editor for both: every mount takes a WebGL context, which Compose Multiplatform 1.12
-    // does not give back on dispose (W-1), and headless Chrome runs out of them.
+    // One editor for both: every mount takes a WebGL context, and headless Chrome has few.
     @Test
     fun `the editor follows its container's size until it is disposed`() = runTest {
         val handle = mount()
