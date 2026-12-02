@@ -20,8 +20,7 @@ Aardink runs in the browser as Kotlin/Wasm through Compose Multiplatform. This p
 Kotlin side (`com.aardarch:aardink-editor-web`), turning it into an npm package, using that
 package from a Vite app, and what the browser verification checklist found.
 
-**Before adopting it, read [Known limitations](#known-limitations):** a disposed editor is not
-fully released until Compose Multiplatform 1.13.
+**Before adopting it, read [Known limitations](#known-limitations).**
 
 > Compose Multiplatform for the web is **Beta**. Expect the rendering layer underneath Aardink
 > to change between Compose releases.
@@ -84,7 +83,7 @@ There are two ways in:
 | `format(then)` | The language's formatter, as one undo step changing only what differs; `then` gets whether anything changed. |
 | `focus` | Moves the keyboard focus to the editor. |
 | `tokenize(languageId, text)` | For debugging a grammar: the tokens per line as JSON, in the shape of Monaco's `tokenize`. A grammar's comments and strings, being the editor's own, come back as `comment` and `string`, and the built-in languages' tokens under Monaco's standard names. |
-| `dispose` / `isDisposed` | Stop the editor's work and take its element out of the container (the editor mounts into an element of its own inside it). Idempotent. The container itself is left for you to remove or reuse. **See W-1 below: on Compose Multiplatform 1.12 memory is not fully released.** |
+| `dispose` / `isDisposed` | Stop the editor's work and take its element out of the container (the editor mounts into an element of its own inside it). Idempotent. The container itself is left for you to remove or reuse. The editor's memory is released entirely (W-1). |
 | `preloadFont()` | Starts fetching the bundled font, so the first editor shows in it at once; `preloadAardink()` in the npm package calls it. |
 | `registerLanguage(definitionJson, providers)` | Adds a language highlighted by a `DeclarativeGrammar` (a Monarch subset); `extends` takes a built-in language's service and folding, `inheritCompletions: false` leaves out its completions, `triggerCharacters` open the completion list, `schema` (an `XmlSchema` as JSON) gives an XML dialect completions, hover and checks from its vocabulary, and `configuration` (VS Code's `language-configuration.json`) gives it closing pairs, surrounding and Enter indentation. `WebLanguageProviders` answers completions (`{ suggestions, incomplete: false }` to be asked once per word), hover, diagnostics, document symbols, colours, inlay hints and code lenses as JSON, and runs a lens's command. Editors mounted with the default registry see it. |
 | `registerLanguage(definitionJson, dispatcher)` | The same with one function answering for every provider, as the [export template](#the-export-template) has it. |
@@ -642,7 +641,7 @@ covers W-1, part of W-2, W-3, W-7, W-8 and W-10 (`node checklist.mjs W-2 W-10` r
 
 | ID | Check | Result |
 | --- | --- | --- |
-| W-1 | Mount + dispose 50×, heap | **Leaks ~320 KB per disposed editor** (275 KB in 0.5). JS heap after forced GC goes 9.1 → 25.1 → 41.2 MB over two batches of 50; no canvases or other elements are left behind, since `dispose` removes the editor's own element. Each `ComposeViewport` adds `resize`, `focus`, `blur`, `visibilitychange` and `dragend` listeners to `window` that Compose 1.12.1 never removes, and there is no public API to tear a viewport down. Removing those listeners by hand does not free the memory, so something inside the scene (such as the Recomposer's snapshot observers) also holds it. **Reuse one editor with `setValue`/`updateOptions` instead of mounting a new one per view.** Tracked upstream as [CMP-9090](https://youtrack.jetbrains.com/issue/CMP-9090) and [CMP-10507](https://youtrack.jetbrains.com/issue/CMP-10507); fixed for Compose Multiplatform 1.13, which disposes a viewport when its element leaves the DOM ([compose-multiplatform-core#3242](https://github.com/JetBrains/compose-multiplatform-core/pull/3242)). |
+| W-1 | Mount + dispose 100×, memory | **Released entirely.** After garbage collection settles, 100 editors mounted and disposed leave the JS heap at 10.7 → 10.8 MB, the wasm memory (Skia's) at 16.4 MB, and no canvas reachable; `checklist.mjs --gate W-1` fails CI otherwise. Compose Multiplatform 1.12 kept ~320 KB per editor, and 1.13.0 as released ~350 KB, although it disposes a viewport whose element leaves the DOM ([compose-multiplatform-core#3242](https://github.com/JetBrains/compose-multiplatform-core/pull/3242)): Skiko never deletes a WebGL context from Emscripten's `GL.contexts`, which holds the canvas and the whole Compose window, and each Compose window makes a typeface of its own from a font's bytes, in wasm memory, and never frees it (about one font file per editor). `dispose()` deletes the context's registration, and one typeface per font serves every editor. |
 | W-2 | IME composition: CJK, macOS dead keys, Android Chrome Gboard | **Automated part passes:** `checklist.mjs W-2` drives composition through the DevTools protocol (`Input.imeSetComposition` / `Input.insertText`), the path Chrome's own IME bridge uses: kana → kanji, a second composition, a simulated dead key and Pinyin-style letters all commit exactly (4/4). **Real IMEs still manual:** Windows/macOS CJK, macOS dead keys and press-and-hold, Android Chrome with Gboard. |
 | W-3 | Paste: 100 KB latency, CRLF, Firefox permission prompt | A 101 KB paste reports its change after ~21 ms. **CRLF used to be kept verbatim**; typed and pasted text is now normalised to LF. The editor takes pasted text from the browser's `paste` event, which needs no permission; Firefox and Safari: **manual**. |
 | W-4 | Selection: mouse drag, Shift+arrows, double-click, touch handles | **Manual.** |
@@ -655,8 +654,8 @@ covers W-1, part of W-2, W-3, W-7, W-8 and W-10 (`node checklist.mjs W-2 W-10` r
 
 ## Known limitations
 
-- A disposed editor is not fully released (W-1) on Compose Multiplatform 1.12; reuse editors.
-  `dispose()` takes the editor's element out of the page, which from 1.13 frees it entirely.
+- An editor whose element leaves the document is torn down (Compose Multiplatform 1.13 does it
+  on its own), so a mounted editor's container cannot be moved; see [Host page CSS](#host-page-css).
 - The console shows "Accessing `memory` via `wasmExports` is deprecated" once, when the editor
   loads its font. Kotlin 2.4.20's glue logs it the first time anything reads `wasmExports.memory`,
   and Compose Multiplatform's resources library (1.12.1, unchanged in 1.13.0-alpha01) reads it to

@@ -630,11 +630,14 @@ async function serverTypingCheck(page) {
     await sleep(300);
     await page.evaluate(() => window.__smokeEditor.setPosition({ lineNumber: 1, column: 7 }));
     await sleep(100);
-    await page.keyboard.type(" don't (a) [b] {c} \"d\"");
+    // A key every 30 ms, faster than anyone types: with none between them, keys come faster than
+    // a frame, and some land out of order, with Compose Multiplatform 1.12 too. That race is not
+    // what this checks.
+    await page.keyboard.type(" don't (a) [b] {c} \"d\"", { delay: 30 });
     await sleep(300);
     await page.keyboard.press('Enter');
     await sleep(100);
-    await page.keyboard.type('next');
+    await page.keyboard.type('next', { delay: 30 });
     await sleep(300);
     await page.evaluate(() => window.__smokeEditor.setSelections([{
       selectionStartLineNumber: 2, selectionStartColumn: 1, positionLineNumber: 2, positionColumn: 5,

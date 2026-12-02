@@ -213,9 +213,8 @@ Read these before adopting the package; the
 [integration guide](https://github.com/aardarch/aardink/blob/main/docs/WEB_INTEGRATION.md) has
 the measurements and the device checklist.
 
-- **A disposed editor is not fully released** (about 320 KB each) until Aardink moves to Compose
-  Multiplatform 1.13. Reuse one editor with `setValue` and `updateOptions` rather than mounting
-  one per view.
+- **Do not move a mounted editor's container** elsewhere in the page: an editor whose element
+  leaves the document is torn down. Mount a new one there instead.
 - A theme rule's `background` is ignored; its `foreground` and `fontStyle` apply.
 - A language from `registerLanguage`, and the built-in language it `extends`, answer before a
   language server: with `extends: 'json'`, JSON's formatter and outline come ahead of the server's.

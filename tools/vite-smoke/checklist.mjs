@@ -15,31 +15,60 @@
  */
 
 // The automatable part of the web verification checklist (docs/WEB_INTEGRATION.md, W-1..W-10),
-// run against the production build of this Vite app in headless Chrome. Prints measurements;
-// it does not fail on thresholds, because the numbers are for a human to record and compare.
+// run against the production build of this Vite app in headless Chrome. Prints measurements for
+// a human to record and compare. With --gate, W-1 alone also fails the run when disposed editors
+// are not released (CI runs `node checklist.mjs --gate W-1`); the other numbers never fail it.
 // Latency gates live in perf.mjs.
 //
-//   pnpm build && node checklist.mjs [W-1 W-2 ...]   # no ids = every check
+//   pnpm build && node checklist.mjs [--gate] [W-1 W-2 ...]   # no ids = every check
 
 import { freshPage, largeKotlin, MOUNT, startHarness } from './harness.mjs';
 
 const only = process.argv.slice(2).filter((a) => /^W-\d+$/.test(a));
 const wanted = (id) => only.length === 0 || only.includes(id);
+const gate = process.argv.includes('--gate');
 
 const harness = await startHarness();
 const open = (options = {}) => freshPage(harness, options);
 const record = (id, text) => console.log(`${id}: ${text}`);
 
 try {
-  // ── W-1: mount + dispose 50×, heap after forced GC ─────────────────────────
+  // ── W-1: mount + dispose 2 × 50, what is left after garbage collection settles ──
+  // One forced GC right after the cycles leaves much that is already unreachable (about 14 MB per
+  // 50 editors even with nothing leaking), so each measurement waits and collects a few times.
+  // The JS heap is not all of it: Skia's memory is the wasm module's linear memory, an
+  // ArrayBuffer, which grows and never shrinks, so its growth is what Skia did not free.
   if (wanted('W-1')) {
     const page = await open();
     const cdp = await page.createCDPSession();
     await cdp.send('Performance.enable');
-    const heapMb = async () => {
-      await cdp.send('HeapProfiler.collectGarbage');
+    const measure = async () => {
+      for (let i = 0; i < 4; i++) {
+        await new Promise((r) => setTimeout(r, 500));
+        await cdp.send('HeapProfiler.collectGarbage');
+      }
       const { metrics } = await cdp.send('Performance.getMetrics');
-      return metrics.find((m) => m.name === 'JSHeapUsedSize').value / 2 ** 20;
+      let chunks = '';
+      const onChunk = ({ chunk }) => { chunks += chunk; };
+      cdp.on('HeapProfiler.addHeapSnapshotChunk', onChunk);
+      await cdp.send('HeapProfiler.takeHeapSnapshot', { reportProgress: false });
+      cdp.off('HeapProfiler.addHeapSnapshotChunk', onChunk);
+      const snapshot = JSON.parse(chunks);
+      const fields = snapshot.snapshot.meta.node_fields;
+      const nameAt = fields.indexOf('name');
+      const sizeAt = fields.indexOf('self_size');
+      let buffers = 0;
+      let canvases = 0; // in the page or not: one a disposed editor left reachable counts
+      for (let i = 0; i < snapshot.nodes.length; i += fields.length) {
+        const name = snapshot.strings[snapshot.nodes[i + nameAt]];
+        if (name === 'system / JSArrayBufferData') buffers += snapshot.nodes[i + sizeAt];
+        else if (name.startsWith('<canvas')) canvases++;
+      }
+      return {
+        heap: metrics.find((m) => m.name === 'JSHeapUsedSize').value / 2 ** 20,
+        buffers: buffers / 2 ** 20,
+        canvases,
+      };
     };
     const cycle = (n) => page.evaluate(async (n) => {
       for (let i = 0; i < n; i++) {
@@ -51,15 +80,33 @@ try {
         editor.dispose();
         box.remove();
       }
-      return document.querySelectorAll('canvas').length;
     }, n);
     await cycle(5); // warm-up: first mounts allocate one-off caches
-    const before = await heapMb();
+    const before = await measure();
     await cycle(50);
-    const after50 = await heapMb();
-    const canvases = await cycle(50);
-    const after100 = await heapMb();
-    record('W-1', `JS heap after forced GC: ${before.toFixed(1)} MB → ${after50.toFixed(1)} MB (+50 mount/dispose) → ${after100.toFixed(1)} MB (+50 more); ${canvases} canvas element(s) left in the page`);
+    const after50 = await measure();
+    await cycle(50);
+    const after100 = await measure();
+    const mb = (from, to, key) => `${from[key].toFixed(1)} → ${to[key].toFixed(1)} MB`;
+    record('W-1', `after settled GC, warm-up → +50 → +100 mount/dispose: JS heap ${mb(before, after50, 'heap')} → ${after100.heap.toFixed(1)} MB; ` +
+      `ArrayBuffers (mostly wasm memory) ${mb(before, after50, 'buffers')} → ${after100.buffers.toFixed(1)} MB; ` +
+      `canvas elements reachable ${before.canvases} → ${after50.canvases} → ${after100.canvases}`);
+    if (gate) {
+      // S5 (docs/spikes/0.6-input-renderer.md): under 1 MB per 50 editors, none of them kept. The
+      // one canvas reachable before any is disposed stays one, so canvases count from the warm-up's.
+      // Over 100, so that a one-off allocation in the first 50 cannot fail it alone.
+      const failures = [];
+      for (const [key, name] of [['heap', 'JS heap'], ['buffers', 'wasm memory']]) {
+        const grown = after100[key] - before[key];
+        if (grown >= 2) failures.push(`${name} grew ${grown.toFixed(1)} MB over 100 (gate: under 2)`);
+      }
+      const kept = after100.canvases - before.canvases;
+      if (kept > 0) failures.push(`${kept} more canvas element(s) reachable than before (gate: none)`);
+      if (failures.length > 0) {
+        console.error(`W-1 gate failed: ${failures.join('; ')}`);
+        process.exitCode = 1;
+      }
+    }
     await page.close();
   }
 
