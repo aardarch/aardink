@@ -24,5 +24,13 @@ export default defineConfig({
     chunkSizeWarningLimit: 3500,
     // Top-level await in the Kotlin module needs an ES2022 target.
     target: 'es2022',
+    rolldownOptions: {
+      // Skiko's Emscripten loader evals the JavaScript of the Skiko extensions it can load, and
+      // Aardink loads none. Drop just that warning, so a direct eval anywhere else still shows.
+      onLog(level, log, handler) {
+        if (log.code === 'EVAL' && log.id?.endsWith('/@aardarch/aardink-web/kotlin/skiko.mjs')) return;
+        handler(level, log);
+      },
+    },
   },
 });

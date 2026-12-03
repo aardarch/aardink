@@ -187,12 +187,24 @@ export default defineConfig({
   // The dev-server pre-bundler would move the package into .vite/deps and break the
   // new URL(..., import.meta.url) references the loader relies on.
   optimizeDeps: { exclude: ['@aardarch/aardink-web'] },
-  build: { target: 'es2022', chunkSizeWarningLimit: 3500 },
+  build: {
+    target: 'es2022',
+    chunkSizeWarningLimit: 3500,
+    rolldownOptions: {
+      // Skiko's Emscripten loader evals the JavaScript of Skiko extensions; Aardink loads none.
+      onLog(level, log, handler) {
+        if (log.code === 'EVAL' && log.id?.endsWith('/@aardarch/aardink-web/kotlin/skiko.mjs')) return;
+        handler(level, log);
+      },
+    },
+  },
 });
 ```
 
 `vite build` prints two harmless warnings about `node:fs` and `node:url` being externalised:
-the Kotlin loader has Node and Deno branches that never run in a browser. Serve `.wasm` with
+the Kotlin loader has Node and Deno branches that never run in a browser. Without the `onLog`
+filter, Vite 8 also warns twice about a direct `eval` in `skiko.mjs`. That code is in Emscripten's
+loader for Skiko extensions, which Aardink does not use; the filter drops only those two warnings. Serve `.wasm` with
 `Content-Type: application/wasm`.
 
 ## The page

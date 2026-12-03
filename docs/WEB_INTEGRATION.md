@@ -192,13 +192,25 @@ export default defineConfig({
   // The dev-server pre-bundler rewrites the package into .vite/deps, which breaks the relative
   // new URL('./x.wasm', import.meta.url) references the loader relies on.
   optimizeDeps: { exclude: ['@aardarch/aardink-web'] },
-  build: { target: 'es2022', chunkSizeWarningLimit: 3500 },
+  build: {
+    target: 'es2022',
+    chunkSizeWarningLimit: 3500,
+    rolldownOptions: {
+      // Skiko's Emscripten loader evals the JavaScript of Skiko extensions; Aardink loads none.
+      onLog(level, log, handler) {
+        if (log.code === 'EVAL' && log.id?.endsWith('/@aardarch/aardink-web/kotlin/skiko.mjs')) return;
+        handler(level, log);
+      },
+    },
+  },
 });
 ```
 
 `vite build` emits both `.wasm` files and the font as hashed assets. It prints two harmless
 warnings about `node:fs` and `node:url` being externalised: the Kotlin loader has Node and Deno
-branches that never run in a browser. [`tools/vite-smoke/`](../tools/vite-smoke/) is a complete,
+branches that never run in a browser. Without the `onLog` filter, Vite 8 also warns twice about a
+direct `eval` in `skiko.mjs`. That code is in Emscripten's loader for Skiko extensions, which
+Aardink does not use; the filter drops only those two warnings. [`tools/vite-smoke/`](../tools/vite-smoke/) is a complete,
 minimal example. CI runs it on every change: `pnpm smoke` builds it and drives it in headless
 Chrome, failing on any failed check or failed request.
 
