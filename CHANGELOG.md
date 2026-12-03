@@ -41,7 +41,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Compose Multiplatform 1.13.0 and its Material 3 1.13.0 (based on Jetpack Material 3 1.5.0).
   An Android app that uses Aardink now compiles against API 37.1
   (`compileSdk { version = release(37) { minorApiLevel = 1 } }`), as Compose 1.13 requires.
-  Compose 1.13's new hidden input on the web would put what is typed on an empty last line before
+- Compose 1.13's new hidden input on the web would put what is typed on an empty last line before
   its line break; the editor shows that input one line break more, so it does not.
 - On the web, an editor whose element leaves the document is torn down, which Compose 1.13 does on
   its own. Do not move a mounted editor's container elsewhere in the page; mount a new one there.
