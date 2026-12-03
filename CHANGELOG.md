@@ -36,6 +36,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.12.1] - 2026-12-03
+
 ### Changed
 
 - Compose Multiplatform 1.13.0 and its Material 3 1.13.0 (based on Jetpack Material 3 1.5.0).
