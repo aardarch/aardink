@@ -20,7 +20,7 @@ compose-multiplatform-material3 = "1.13.0"
 jvm = "21"
 
 # BOMs
-androidx-compose-bom = "2026.11.01"
+androidx-compose-bom = "2026.12.00"
 
 # Library versions
 androidx-activity = "1.13.0"
