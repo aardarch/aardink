@@ -5,11 +5,11 @@
 
 # Plugin versions
 plugin-agp = "9.5.3"
-plugin-kotlin = "2.4.21"
+plugin-kotlin = "2.5.0"
 plugin-spotless = "8.12.0"
 plugin-vanniktech-maven-publish = "0.37.0"
-plugin-dokka = "2.3.0"
-plugin-roborazzi = "1.80.0" # https://github.com/takahirom/roborazzi/releases
+plugin-dokka = "2.3.1"
+plugin-roborazzi = "1.81.0" # https://github.com/takahirom/roborazzi/releases
 plugin-compose-multiplatform = "1.13.0" # https://github.com/JetBrains/compose-multiplatform/releases
 # Material 3 for Compose Multiplatform: from CMP 1.13 it shares CMP's version (1.13.0 is based on
 # Jetpack Material 3 1.5.0), but it is still its own key, which canary.yml rewrites on its own.
@@ -20,7 +20,7 @@ compose-multiplatform-material3 = "1.13.0"
 jvm = "21"
 
 # BOMs
-androidx-compose-bom = "2026.11.01"
+androidx-compose-bom = "2026.12.00"
 
 # Library versions
 androidx-activity = "1.13.0"
