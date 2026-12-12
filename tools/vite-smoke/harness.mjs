@@ -57,9 +57,22 @@ export async function startHarness() {
   };
 }
 
+/**
+ * Makes `page` report no touch points from its next navigation on. The editor reads
+ * `navigator.maxTouchPoints` to pick its touch layout, and Chrome on a Windows machine with a
+ * touch screen reports the screen's points even headless; `hasTouch: false` and
+ * `--touch-events=disabled` leave that number as it is.
+ */
+export async function withoutTouch(page) {
+  await page.evaluateOnNewDocument(() => {
+    Object.defineProperty(Navigator.prototype, 'maxTouchPoints', { get: () => 0, configurable: true });
+  });
+}
+
 /** A page that has loaded the app and finished the in-page smoke checks; `options.query` is appended to the URL. */
 export async function freshPage(harness, options = {}) {
   const page = await harness.browser.newPage();
+  await withoutTouch(page);
   await page.setViewport({ width: options.width ?? 1000, height: options.height ?? 600, deviceScaleFactor: options.dpr ?? 1 });
   await page.goto(harness.url + (options.query ?? ''), { waitUntil: 'load' });
   await page.waitForFunction(() => window.__aardinkSmoke?.done, { timeout: 60000 });
