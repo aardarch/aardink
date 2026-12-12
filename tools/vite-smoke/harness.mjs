@@ -40,7 +40,10 @@ export async function startHarness() {
   const browser = await puppeteer.launch({
     executablePath: findChrome(),
     headless: true,
-    args: ['--no-sandbox'],
+    // CI runners have no GPU, and from Chrome 159 headless Chrome on Linux no longer falls back to
+    // SwiftShader, its software renderer, unless asked: without the opt-in there is no WebGL
+    // context and Skiko never draws. See editor-web/karma.config.d/webgl-contexts.js.
+    args: ['--no-sandbox', '--enable-unsafe-swiftshader'],
     // Puppeteer turns the popup blocker off; smoke.mjs checks that a link gets past it.
     ignoreDefaultArgs: ['--disable-popup-blocking'],
   });
