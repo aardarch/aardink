@@ -2002,68 +2002,6 @@ public final class com/aardarch/aardink/ui/CompletionDropdownKt {
 	public static final fun CompletionDropdown (Ljava/util/List;ZLkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;II)V
 }
 
-public final class com/aardarch/aardink/ui/ComposableSingletons$AnnotationTooltipKt {
-	public static final field INSTANCE Lcom/aardarch/aardink/ui/ComposableSingletons$AnnotationTooltipKt;
-	public fun <init> ()V
-	public final fun getLambda$2054702110$com_aardarch_editor ()Lkotlin/jvm/functions/Function3;
-}
-
-public final class com/aardarch/aardink/ui/ComposableSingletons$ColorPickerKt {
-	public static final field INSTANCE Lcom/aardarch/aardink/ui/ComposableSingletons$ColorPickerKt;
-	public fun <init> ()V
-	public final fun getLambda$-1191654949$com_aardarch_editor ()Lkotlin/jvm/functions/Function3;
-	public final fun getLambda$-1366612078$com_aardarch_editor ()Lkotlin/jvm/functions/Function3;
-}
-
-public final class com/aardarch/aardink/ui/ComposableSingletons$EditorHoverCardKt {
-	public static final field INSTANCE Lcom/aardarch/aardink/ui/ComposableSingletons$EditorHoverCardKt;
-	public fun <init> ()V
-	public final fun getLambda$-1475229987$com_aardarch_editor ()Lkotlin/jvm/functions/Function3;
-	public final fun getLambda$1948915710$com_aardarch_editor ()Lkotlin/jvm/functions/Function3;
-}
-
-public final class com/aardarch/aardink/ui/ComposableSingletons$FindReplacePanelKt {
-	public static final field INSTANCE Lcom/aardarch/aardink/ui/ComposableSingletons$FindReplacePanelKt;
-	public fun <init> ()V
-	public final fun getLambda$-1071760755$com_aardarch_editor ()Lkotlin/jvm/functions/Function3;
-	public final fun getLambda$-1208523824$com_aardarch_editor ()Lkotlin/jvm/functions/Function2;
-	public final fun getLambda$-2127814215$com_aardarch_editor ()Lkotlin/jvm/functions/Function2;
-	public final fun getLambda$-879358342$com_aardarch_editor ()Lkotlin/jvm/functions/Function2;
-	public final fun getLambda$-886760771$com_aardarch_editor ()Lkotlin/jvm/functions/Function2;
-	public final fun getLambda$1037828969$com_aardarch_editor ()Lkotlin/jvm/functions/Function2;
-	public final fun getLambda$1279933214$com_aardarch_editor ()Lkotlin/jvm/functions/Function3;
-	public final fun getLambda$1599792862$com_aardarch_editor ()Lkotlin/jvm/functions/Function2;
-	public final fun getLambda$1943925650$com_aardarch_editor ()Lkotlin/jvm/functions/Function2;
-	public final fun getLambda$2125406190$com_aardarch_editor ()Lkotlin/jvm/functions/Function2;
-	public final fun getLambda$239803317$com_aardarch_editor ()Lkotlin/jvm/functions/Function3;
-	public final fun getLambda$367700913$com_aardarch_editor ()Lkotlin/jvm/functions/Function2;
-	public final fun getLambda$921652892$com_aardarch_editor ()Lkotlin/jvm/functions/Function2;
-}
-
-public final class com/aardarch/aardink/ui/ComposableSingletons$GoToLineDialogKt {
-	public static final field INSTANCE Lcom/aardarch/aardink/ui/ComposableSingletons$GoToLineDialogKt;
-	public fun <init> ()V
-	public final fun getLambda$-1619233343$com_aardarch_editor ()Lkotlin/jvm/functions/Function3;
-	public final fun getLambda$-1671889508$com_aardarch_editor ()Lkotlin/jvm/functions/Function2;
-	public final fun getLambda$-929401853$com_aardarch_editor ()Lkotlin/jvm/functions/Function3;
-	public final fun getLambda$1581831659$com_aardarch_editor ()Lkotlin/jvm/functions/Function2;
-}
-
-public final class com/aardarch/aardink/ui/ComposableSingletons$RenameDialogKt {
-	public static final field INSTANCE Lcom/aardarch/aardink/ui/ComposableSingletons$RenameDialogKt;
-	public fun <init> ()V
-	public final fun getLambda$-1608205315$com_aardarch_editor ()Lkotlin/jvm/functions/Function2;
-	public final fun getLambda$-996476187$com_aardarch_editor ()Lkotlin/jvm/functions/Function3;
-	public final fun getLambda$1890765159$com_aardarch_editor ()Lkotlin/jvm/functions/Function3;
-	public final fun getLambda$780687916$com_aardarch_editor ()Lkotlin/jvm/functions/Function2;
-}
-
-public final class com/aardarch/aardink/ui/ComposableSingletons$VirtualizedEditorBodyKt {
-	public static final field INSTANCE Lcom/aardarch/aardink/ui/ComposableSingletons$VirtualizedEditorBodyKt;
-	public fun <init> ()V
-	public final fun getLambda$258456501$com_aardarch_editor ()Lkotlin/jvm/functions/Function2;
-}
-
 public final class com/aardarch/aardink/ui/CursorBlinking : java/lang/Enum {
 	public static final field Blink Lcom/aardarch/aardink/ui/CursorBlinking;
 	public static final field Smooth Lcom/aardarch/aardink/ui/CursorBlinking;
@@ -2476,36 +2414,5 @@ public final class com/aardarch/aardink/ui/WrappingIndent : java/lang/Enum {
 	public static fun getEntries ()Lkotlin/enums/EnumEntries;
 	public static fun valueOf (Ljava/lang/String;)Lcom/aardarch/aardink/ui/WrappingIndent;
 	public static fun values ()[Lcom/aardarch/aardink/ui/WrappingIndent;
-}
-
-public final class com/aardarch/aardink/ui/view/ComposableSingletons$EditorSelectionUiKt {
-	public static final field INSTANCE Lcom/aardarch/aardink/ui/view/ComposableSingletons$EditorSelectionUiKt;
-	public fun <init> ()V
-	public final fun getLambda$-1266161523$com_aardarch_editor ()Lkotlin/jvm/functions/Function3;
-	public final fun getLambda$-1479778609$com_aardarch_editor ()Lkotlin/jvm/functions/Function3;
-	public final fun getLambda$-1541422857$com_aardarch_editor ()Lkotlin/jvm/functions/Function2;
-	public final fun getLambda$-1598717661$com_aardarch_editor ()Lkotlin/jvm/functions/Function3;
-	public final fun getLambda$-1693395695$com_aardarch_editor ()Lkotlin/jvm/functions/Function3;
-	public final fun getLambda$-1956749674$com_aardarch_editor ()Lkotlin/jvm/functions/Function2;
-	public final fun getLambda$-255637672$com_aardarch_editor ()Lkotlin/jvm/functions/Function2;
-	public final fun getLambda$-369368364$com_aardarch_editor ()Lkotlin/jvm/functions/Function2;
-	public final fun getLambda$-771618052$com_aardarch_editor ()Lkotlin/jvm/functions/Function2;
-	public final fun getLambda$1410328087$com_aardarch_editor ()Lkotlin/jvm/functions/Function3;
-	public final fun getLambda$1922890805$com_aardarch_editor ()Lkotlin/jvm/functions/Function2;
-	public final fun getLambda$1930657875$com_aardarch_editor ()Lkotlin/jvm/functions/Function2;
-	public final fun getLambda$221578959$com_aardarch_editor ()Lkotlin/jvm/functions/Function2;
-	public final fun getLambda$560896496$com_aardarch_editor ()Lkotlin/jvm/functions/Function3;
-	public final fun getLambda$588031758$com_aardarch_editor ()Lkotlin/jvm/functions/Function2;
-	public final fun getLambda$59423336$com_aardarch_editor ()Lkotlin/jvm/functions/Function3;
-	public final fun getLambda$752144570$com_aardarch_editor ()Lkotlin/jvm/functions/Function2;
-	public final fun getLambda$774513582$com_aardarch_editor ()Lkotlin/jvm/functions/Function3;
-}
-
-public final class com/aardarch/aardink/ui/view/ComposableSingletons$EditorViewportKt {
-	public static final field INSTANCE Lcom/aardarch/aardink/ui/view/ComposableSingletons$EditorViewportKt;
-	public fun <init> ()V
-	public final fun getLambda$-1336372763$com_aardarch_editor ()Lkotlin/jvm/functions/Function2;
-	public final fun getLambda$-1431152387$com_aardarch_editor ()Lkotlin/jvm/functions/Function2;
-	public final fun getLambda$896854781$com_aardarch_editor ()Lkotlin/jvm/functions/Function3;
 }
 
