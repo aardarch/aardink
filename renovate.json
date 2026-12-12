@@ -9,6 +9,14 @@
   },
   "packageRules": [
     {
+      "description": "Mend's hosted Renovate shares IPs, so Maven Central (repo.maven.apache.org) answers its lookups with 429. Read Maven Central through Google's mirror of it instead, and keep Google Maven for androidx/AGP artifacts. Every plugin marker in libs.versions.toml resolves from one of these two; if a plugin is added whose marker is only on the Gradle Plugin Portal, add a gradle/plugin rule for that ID with https://plugins.gradle.org/m2/ (not for all plugins: the portal redirects to Maven Central and brings the 429s back).",
+      "matchDatasources": ["maven"],
+      "registryUrls": [
+        "https://dl.google.com/dl/android/maven2/",
+        "https://maven-central.storage-download.googleapis.com/maven2/"
+      ]
+    },
+    {
       "matchUpdateTypes": ["major"],
       "groupName": "major updates",
       "groupSlug": "major"
