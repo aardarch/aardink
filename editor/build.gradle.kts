@@ -197,7 +197,14 @@ spotless {
 
 // ── Publishing ────────────────────────────────────────────────────────────────
 
-if (providers.gradleProperty("signingInMemoryKey").orNull == null) {
+// Only Maven Central needs signatures: publishToMavenLocal (the consumer smoke test) runs
+// unsigned, so it works without the release key. A bare publish also reaches Central.
+val signForMavenCentral =
+    gradle.startParameter.taskNames.any {
+        "MavenCentral" in it || it.substringAfterLast(':') == "publish"
+    }
+
+if (signForMavenCentral && providers.gradleProperty("signingInMemoryKey").orNull == null) {
     signing {
         useGpgCmd()
     }
@@ -213,7 +220,7 @@ mavenPublishing {
         ),
     )
     publishToMavenCentral(automaticRelease = true)
-    signAllPublications()
+    if (signForMavenCentral) signAllPublications()
 
     pom {
         name.set("Aardink")
