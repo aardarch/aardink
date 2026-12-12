@@ -1,11 +1,12 @@
 #!/usr/bin/env pwsh
+#Requires -Version 7.0
 <#
 .SYNOPSIS
     Pre-push verification script for Aardink.
     Mirrors the CI pipeline checks so issues are caught locally before push.
 
 .DESCRIPTION
-    Runs secret scan, licence headers, formatting, lint, unit tests (JVM + wasmJs),
+    Runs secret scan, license headers, formatting, lint, unit tests (JVM + wasmJs),
     and (optionally) the sample app build and consumer smoke test.
     Autofixes (Spotless) are applied by default. Use -NoFix to run check-only.
     Use -SkipBuild to skip the sample APK build (faster iteration).
@@ -25,6 +26,14 @@ param(
     [switch]$SkipWasm
 )
 
+# VS Code's Run button dot-sources the file. Dot-sourced, `exit` would close the terminal and
+# StrictMode, $ErrorActionPreference and the helper functions would leak into the session, so
+# run again in a child scope, where `exit` ends only the script and sets $LASTEXITCODE.
+if ($MyInvocation.InvocationName -eq '.') {
+    & $PSCommandPath @PSBoundParameters
+    return
+}
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Continue'
 
@@ -33,7 +42,7 @@ $ProjectRoot = Split-Path -Parent $PSScriptRoot
 $Gradlew = Join-Path $ProjectRoot 'gradlew.bat'
 
 if (-not (Test-Path $Gradlew)) {
-    Write-Error "gradlew.bat not found at $Gradlew — run this script from the aardink repo root."
+    Write-Error "gradlew.bat not found at $Gradlew - run this script from the aardink repo root."
     exit 1
 }
 
@@ -64,7 +73,7 @@ try {
             $Results[$Name] = 'PASS'
         }
         catch {
-            Write-Fail "$Name — $_"
+            Write-Fail "$Name - $_"
             $Results[$Name] = 'FAIL'
             $script:Failures++
         }
@@ -101,7 +110,7 @@ try {
 
         if ($Hits.Count -gt 0) {
             $Hits | ForEach-Object { Write-Warn "  Possible secret: $($_.Path):$($_.LineNumber)" }
-            throw "$($Hits.Count) potential secret(s) found — review before pushing."
+            throw "$($Hits.Count) potential secret(s) found - review before pushing."
         }
     }
 

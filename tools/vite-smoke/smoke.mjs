@@ -22,7 +22,7 @@
 
 import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync } from 'node:fs';
-import { MOUNT, startHarness } from './harness.mjs';
+import { MOUNT, startHarness, withoutTouch } from './harness.mjs';
 import { startLoopbackLsp } from './loopback-lsp.mjs';
 
 // Which binaries ran, so a failure on CI can be compared with a local build of the same commit.
@@ -89,6 +89,7 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
  */
 async function desktopPage() {
   const page = await browser.newPage();
+  await withoutTouch(page);
   await page.setViewport({ width: 900, height: 500 });
   watch(page);
   await page.evaluateOnNewDocument(() => {
@@ -596,6 +597,22 @@ async function linkPixel(page) {
 }
 
 /**
+ * Waits until what is drawn in `clip` differs from `before`, a screenshot of it, and then holds
+ * still for two looks in a row; false after `timeout` ms. A completion list is drawn in a frame of
+ * its own, later on a busy machine, and fills in as each provider answers: a fixed pause raced it.
+ */
+async function untilDrawnAndStill(page, clip, before, timeout = 5000) {
+  let last = before;
+  for (const end = Date.now() + timeout; Date.now() < end;) {
+    await sleep(150);
+    const now = await page.screenshot({ clip, encoding: 'base64' });
+    if (now !== before && now === last) return true;
+    last = now;
+  }
+  return false;
+}
+
+/**
  * connectLanguageServer against a real WebSocket: editors open before and created after it, what
  * the server knows reaching the text beside a host's providers, the end of a session, a connection
  * that drops and one that never comes up.
@@ -712,19 +729,23 @@ async function languageServerCheck(page) {
 
     setPhase('language server: completions');
     await page.mouse.click(600, 20);
+    // The text is one line, so below it is empty until a completion list is drawn there.
+    const belowLine = { x: 0, y: 30, width: 900, height: 200 };
+    const empty = await page.screenshot({ clip: belowLine, encoding: 'base64' });
+    const listShown = () => untilDrawnAndStill(page, belowLine, empty);
     await page.keyboard.type('.');
     const asked = await server.until(() => server.count('textDocument/completion') >= 1);
     const methods = server.methods();
     checks['an edit reaches the server ahead of the completion it set off'] = asked &&
       methods.indexOf('textDocument/didChange') < methods.indexOf('textDocument/completion') && methods.includes('textDocument/didChange');
-    await sleep(500);
+    await listShown();
     await page.keyboard.press('ArrowDown');
     await sleep(100);
     await page.keyboard.press('Enter');
     await sleep(300);
     checks['a server\'s completion is accepted into the text'] = (await value()) === 'open before.served';
     await page.keyboard.type('.');
-    await sleep(800);
+    await listShown();
     await page.keyboard.press('Enter');
     await sleep(300);
     checks['a host\'s provider still answers, ahead of the server'] = (await value()) === 'open before.served.hosted';
@@ -802,7 +823,7 @@ async function languageServerCheck(page) {
       .catch(() => { checks['a dropped server\'s squiggles go with it'] = false; });
     // `.` was the server's trigger character, and went with it. The language's own stays.
     await page.keyboard.type('@');
-    await sleep(800);
+    await listShown();
     await page.keyboard.press('Enter');
     await sleep(300);
     checks['after a drop the editor goes on with its language\'s own answers'] = (await value()) === 'open before.served.hostedx@hosted';
