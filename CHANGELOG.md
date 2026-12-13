@@ -36,6 +36,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.13.0] - 2026-12-13
+
 Several documents behind one editor. See [docs/MIGRATION_0.13.md](docs/MIGRATION_0.13.md).
 
 ### Added
