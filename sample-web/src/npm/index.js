@@ -51,6 +51,174 @@ export function preloadAardink() {
 
 let generatedIds = 0;
 
+/** The AardinkModel objects handed out, by URI, so that one model is always one object. */
+const modelObjects = new Map();
+
+/** The AardinkEditor objects by their Kotlin id, for an opener's `source`. */
+const editorObjects = new Map();
+
+/** The AardinkModel for the live model `uri`, or null for none (an empty or unknown URI). */
+function modelObject(k, uri) {
+  if (!uri) return null;
+  const known = modelObjects.get(uri);
+  if (known) return known;
+  const first = JSON.parse(k.aardinkModelInfo(uri));
+  if (first.disposed) return null;
+  const info = () => JSON.parse(k.aardinkModelInfo(uri));
+  const contentListeners = new Set();
+  const disposeListeners = new Set();
+  let disposed = false;
+  k.aardinkOnWillDisposeModel(uri, () => {
+    for (const listener of [...disposeListeners]) listener();
+    disposed = true;
+    modelObjects.delete(uri);
+    contentListeners.clear();
+    disposeListeners.clear();
+  });
+  // As Monaco's: a disposed model refuses to be used. Another model may have its URI by now, and this
+  // object must not reach it.
+  const live = () => {
+    if (disposed) throw new Error(`Aardink: the model ${uri} is disposed`);
+  };
+  const model = {
+    id: first.id,
+    uri,
+    getValue: () => (live(), k.aardinkModelGetValue(uri)),
+    setValue: (text) => (live(), k.aardinkModelSetValue(uri, String(text))),
+    getLanguageId: () => (live(), info().languageId),
+    getLineCount: () => (live(), info().lineCount),
+    getLineContent: (line) => (live(), k.aardinkModelGetLineContent(uri, line)),
+    getVersionId: () => (live(), info().versionId),
+    getAlternativeVersionId: () => (live(), info().alternativeVersionId),
+    onDidChangeContent(listener) {
+      live();
+      if (contentListeners.size === 0) {
+        k.aardinkOnDidChangeModelContent(uri, (json) => {
+          const event = JSON.parse(json);
+          for (const each of [...contentListeners]) each(event);
+        });
+      }
+      contentListeners.add(listener);
+      return {
+        dispose() {
+          contentListeners.delete(listener);
+          if (contentListeners.size === 0 && !disposed) k.aardinkOnDidChangeModelContent(uri, null);
+        },
+      };
+    },
+    onWillDispose(listener) {
+      disposeListeners.add(listener);
+      return { dispose: () => disposeListeners.delete(listener) };
+    },
+    isDisposed: () => disposed,
+    dispose: () => {
+      if (!disposed) k.aardinkModelDispose(uri);
+    },
+  };
+  modelObjects.set(uri, model);
+  return model;
+}
+
+/** A model's URI from an AardinkModel, a Monaco-style Uri (by its toString()) or a string. */
+function uriOf(model) {
+  if (model == null) return '';
+  if (typeof model === 'object' && typeof model.isDisposed === 'function' && model.isDisposed()) {
+    throw new Error(`Aardink: the model ${model.uri} is disposed`);
+  }
+  return typeof model === 'object' && 'uri' in model ? String(model.uri) : String(model);
+}
+
+/**
+ * Makes a model, as Monaco's `createModel(value, language, uri)`: a document apart from any editor,
+ * shown by `createEditor(container, onChange, { model })` or `editor.setModel(model)`. See index.d.ts.
+ */
+export async function createModel(value, language, uri) {
+  const k = await load();
+  const info = JSON.parse(k.aardinkCreateModel(String(value ?? ''), language ?? null, uri == null ? null : String(uri)));
+  if (info.error) throw new Error(`Aardink: ${info.error}`);
+  return modelObject(k, info.uri);
+}
+
+/** The live model with `uri`, or null, as Monaco's `getModel`. */
+export async function getModel(uri) {
+  const k = await load();
+  return modelObject(k, String(uri));
+}
+
+/** Every live model, editors' own included, as Monaco's `getModels`. */
+export async function getModels() {
+  const k = await load();
+  return JSON.parse(k.aardinkModels()).map((uri) => modelObject(k, uri));
+}
+
+/** Sets a model's language, as Monaco's `setModelLanguage`. */
+export async function setModelLanguage(model, languageId) {
+  const k = await load();
+  k.aardinkModelSetLanguage(uriOf(model), String(languageId));
+}
+
+/** Monaco's `setModelMarkers(model, owner, markers)`, whether an editor shows the model or not. */
+export async function setModelMarkers(model, owner, markers) {
+  const k = await load();
+  k.aardinkModelSetMarkers(uriOf(model), String(owner), JSON.stringify((markers ?? []).map(toKotlinDiagnostic)));
+}
+
+const createdListeners = new Set();
+
+/** Calls `listener` with each new model, as Monaco's `onDidCreateModel`. */
+export async function onDidCreateModel(listener) {
+  const k = await load();
+  if (createdListeners.size === 0) {
+    k.aardinkOnDidCreateModel((json) => {
+      const model = modelObject(k, JSON.parse(json).uri);
+      if (model) for (const each of [...createdListeners]) each(model);
+    });
+  }
+  createdListeners.add(listener);
+  return {
+    dispose() {
+      createdListeners.delete(listener);
+      if (createdListeners.size === 0) k.aardinkOnDidCreateModel(null);
+    },
+  };
+}
+
+const openers = [];
+
+/**
+ * Adds an opener, as Monaco's `registerEditorOpener`: a definition, a reference or a link in another
+ * file goes to the openers in turn until one answers true (or a promise of it). See index.d.ts.
+ */
+export async function registerEditorOpener(opener) {
+  const k = await load();
+  if (openers.length === 0) {
+    k.aardinkOnOpenEditor((editorId, uri, rangeJson) => {
+      const source = editorObjects.get(editorId) ?? null;
+      const range = JSON.parse(rangeJson);
+      const position = range.startLineNumber === range.endLineNumber && range.startColumn === range.endColumn
+        ? { lineNumber: range.startLineNumber, column: range.startColumn }
+        : range;
+      (async () => {
+        for (const each of [...openers]) {
+          try {
+            if (await each.openCodeEditor(source, uri, position)) return;
+          } catch (error) {
+            console.error('Aardink: an editor opener failed', error);
+          }
+        }
+      })();
+    });
+  }
+  openers.push(opener);
+  return {
+    dispose() {
+      const at = openers.indexOf(opener);
+      if (at >= 0) openers.splice(at, 1);
+      if (openers.length === 0) k.aardinkOnOpenEditor(null);
+    },
+  };
+}
+
 /** A selection with Monaco's range fields too: start is whichever end comes first. */
 function withRange(s) {
   const forward = s.selectionStartLineNumber < s.positionLineNumber ||
@@ -155,13 +323,13 @@ const PROVIDERS = new Map([
   ['completions', (providers) => providers.provideCompletionItems],
   ['hover', (providers) => providers.provideHover],
   ['diagnostics', (providers) => providers.provideDiagnostics &&
-    ((text) => Promise.resolve(providers.provideDiagnostics(text)).then((list) => (list == null ? null : list.map(toKotlinDiagnostic))))],
+    ((text, ...rest) => Promise.resolve(providers.provideDiagnostics(text, ...rest)).then((list) => (list == null ? null : list.map(toKotlinDiagnostic))))],
   ['documentSymbols', (providers) => providers.provideDocumentSymbols],
   ['documentColors', (providers) => providers.provideDocumentColors],
   ['inlayHints', (providers) => providers.provideInlayHints],
   ['codeLenses', (providers) => providers.provideCodeLenses],
   // A click is about a command, so no text comes with it.
-  ['runCodeLensCommand', (providers) => providers.runCodeLensCommand && ((_text, id, args) => providers.runCodeLensCommand(id, args))],
+  ['runCodeLensCommand', (providers) => providers.runCodeLensCommand && ((_text, id, args, ...rest) => providers.runCodeLensCommand(id, args, ...rest))],
   ['formatOnType', (providers) => providers.provideOnTypeFormattingEdits],
   ['definition', (providers) => providers.provideDefinition],
   ['references', (providers) => providers.provideReferences],
@@ -170,17 +338,29 @@ const PROVIDERS = new Map([
   ['signatureHelp', (providers) => providers.provideSignatureHelp],
   // Monaco's context: the markers as Monaco has them.
   ['codeActions', (providers) => providers.provideCodeActions &&
-    ((text, range, markers) => providers.provideCodeActions(text, range, { markers: markers.map(fromKotlinDiagnostic) }))],
+    ((text, range, markers, ...rest) => providers.provideCodeActions(text, range, { markers: markers.map(fromKotlinDiagnostic) }, ...rest))],
   ['rename', (providers) => providers.provideRenameEdits],
   ['resolveRename', (providers) => providers.resolveRenameLocation],
   ['foldingRanges', (providers) => providers.provideFoldingRanges],
   // A Uint32Array's JSON is an object, so the numbers go as an array.
   ['semanticTokens', (providers) => providers.provideDocumentSemanticTokens &&
-    ((text) => Promise.resolve(providers.provideDocumentSemanticTokens(text))
+    ((text, ...rest) => Promise.resolve(providers.provideDocumentSemanticTokens(text, ...rest))
       .then((tokens) => (tokens == null ? null : { ...tokens, data: Array.from(tokens.data ?? []) })))],
-  ['resolveCompletionItem', (providers) => providers.resolveCompletionItem && ((_text, item) => providers.resolveCompletionItem(item))],
+  ['resolveCompletionItem', (providers) => providers.resolveCompletionItem && ((_text, item, ...rest) => providers.resolveCompletionItem(item, ...rest))],
   ['resolveCodeLens', (providers) => providers.resolveCodeLens],
 ]);
+
+/**
+ * A provider's arguments, with the trailing `{ aardinkModel: uri }` the Kotlin side adds turned into
+ * the AardinkModel asked about: a provider gets the model as its last argument.
+ */
+function withModel(k, args) {
+  const last = args[args.length - 1];
+  if (last && typeof last === 'object' && typeof last.aardinkModel === 'string') {
+    return [...args.slice(0, -1), modelObject(k, last.aardinkModel)];
+  }
+  return args;
+}
 
 /** Monaco's legend of a semantic tokens provider: `getLegend()`, or a `legend` given as data. */
 function semanticLegend(providers) {
@@ -193,7 +373,13 @@ function answer(provider, ...args) {
   if (!provider) return Promise.resolve(null);
   return Promise.resolve()
     .then(() => provider(...args))
-    .then((value) => (value == null ? null : JSON.stringify(value)));
+    .then((value) => (value == null ? null : JSON.stringify(value, resourceAsUri)));
+}
+
+/** A workspace edit's `resource` as its URI string: an AardinkModel, a Monaco-style Uri or a string. */
+function resourceAsUri(key, value) {
+  if (key !== 'resource' || value == null || typeof value !== 'object') return value;
+  return typeof value.uri === 'string' ? value.uri : String(value);
 }
 
 /**
@@ -210,6 +396,7 @@ export async function registerLanguage(definition, providers = {}) {
       extends: definition.extends,
       displayName: definition.displayName,
       extensions: definition.extensions,
+      filenames: definition.filenames,
       inheritCompletions: definition.inheritCompletions,
       schema: definition.schema,
       configuration: JSON.parse(JSON.stringify(definition.configuration ?? null, regexAsPattern)),
@@ -221,7 +408,7 @@ export async function registerLanguage(definition, providers = {}) {
       provided: [...PROVIDERS.keys()].filter((name) => PROVIDERS.get(name)(providers)),
       grammar,
     }),
-    (method, text, argsJson) => answer(PROVIDERS.get(method)?.(providers), text, ...JSON.parse(argsJson)),
+    (method, text, argsJson) => answer(PROVIDERS.get(method)?.(providers), text, ...withModel(k, JSON.parse(argsJson))),
   );
   if (error) throw new Error(`Aardink: ${error}`);
 }
@@ -357,7 +544,12 @@ function toKotlinOptions(options) {
 export async function createEditor(container, onChange, options = {}) {
   const k = await load();
   if (!container.id) container.id = `aardink-editor-${++generatedIds}`;
-  const id = k.aardinkCreate(container.id, options.value ?? '', JSON.stringify(toKotlinOptions(options)));
+  const optionsJson = JSON.stringify(toKotlinOptions(options));
+  // As Monaco: `model: null` is an editor with no model; a model of its own only when none is named.
+  const id = 'model' in options
+    ? k.aardinkCreateWithModel(container.id, uriOf(options.model), optionsJson)
+    : k.aardinkCreate(container.id, options.value ?? '', optionsJson);
+  if (id === 0) throw new Error('Aardink: the model is disposed or shown in another editor');
   return buildEditor(k, id, onChange, () => k.aardinkDispose(id));
 }
 
@@ -402,6 +594,7 @@ function buildEditor(k, id, onChange, stop) {
   if (onChange) contentListeners.add(onChange);
 
   let disposed = false;
+  const modelListeners = new Set();
   // What the last host action run returned, so getAction().run() can wait for it: the Kotlin
   // side calls `run` as a () -> Unit and drops the value.
   let actionResult;
@@ -607,9 +800,35 @@ function buildEditor(k, id, onChange, stop) {
     showFind: () => k.aardinkShowFind(id),
     undo: () => k.aardinkUndo(id),
     redo: () => k.aardinkRedo(id),
+    getModel: () => modelObject(k, k.aardinkGetModel(id)),
+    setModel(model) {
+      const error = k.aardinkSetModel(id, uriOf(model));
+      if (error) throw new Error(`Aardink: ${error}`);
+    },
+    onDidChangeModel(listener) {
+      if (modelListeners.size === 0 && !disposed) {
+        k.aardinkOnDidChangeModel(id, (json) => {
+          const event = JSON.parse(json);
+          for (const each of [...modelListeners]) each(event);
+        });
+      }
+      modelListeners.add(listener);
+      return {
+        dispose() {
+          modelListeners.delete(listener);
+          if (modelListeners.size === 0 && !disposed) k.aardinkOnDidChangeModel(id, null);
+        },
+      };
+    },
+    saveViewState: () => JSON.parse(k.aardinkSaveViewState(id)),
+    restoreViewState(state) {
+      if (state) k.aardinkRestoreViewState(id, JSON.stringify(state));
+    },
     dispose() {
       if (disposed) return;
       disposed = true;
+      editorObjects.delete(id);
+      modelListeners.clear();
       contentListeners.clear();
       cursorListeners.clear();
       diagnosticsListeners.clear();
@@ -622,6 +841,7 @@ function buildEditor(k, id, onChange, stop) {
       stop();
     },
   };
+  editorObjects.set(id, editor);
   return editor;
 }
 
@@ -681,6 +901,11 @@ export async function createDiffEditor(container, options = {}) {
       k.aardinkDiffGoTo(diffId, target !== 'previous');
     },
     revertChange: (index) => k.aardinkDiffRevert(diffId, index),
+    getModel: () => ({ original: originalEditor.getModel(), modified: modifiedEditor.getModel() }),
+    setModel(model) {
+      const error = k.aardinkDiffSetModel(diffId, uriOf(model?.original), uriOf(model?.modified));
+      if (error) throw new Error(`Aardink: ${error}`);
+    },
     updateOptions: (patch) => k.aardinkDiffUpdateOptions(diffId, JSON.stringify(toKotlinDiffOptions(patch))),
     dispose() {
       if (disposed) return;

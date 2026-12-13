@@ -36,6 +36,45 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+Several documents behind one editor. See [docs/MIGRATION_0.13.md](docs/MIGRATION_0.13.md).
+
+### Added
+
+- `CodeEditorState.saveViewState()` and `restoreViewState(viewState)`: the selections, the first
+  visible line and its offset, the horizontal scroll and the folded lines, in a new `EditorViewState`.
+  A restore on a state no layout shows waits until one does; folds whose ranges are not known yet are
+  folded when they arrive.
+- `CodeEditorState(uri = ...)` names the document. A `Location` with the state's URI is shown in this
+  editor, read at its line and column when it has no range; one elsewhere still goes to
+  `onNavigateToLocation`.
+- On the web, models apart from editors, as Monaco's: `createModel(value, language, uri)`, `getModel`,
+  `getModels`, `setModelLanguage`, `setModelMarkers`, `onDidCreateModel`, and an `AardinkModel` with its
+  text, language, versions, change and dispose events. `createEditor(container, onChange, { model })`,
+  `editor.getModel()`, `setModel(model)`, `onDidChangeModel`, `saveViewState()` and
+  `restoreViewState(state)`; the diff editor's `setModel({ original, modified })` and `getModel()`.
+  A model shows in one editor at a time.
+- `registerEditorOpener`: Go to Definition and references into another file go to the page's openers,
+  which can show that file's model.
+- `registerLanguage` takes `filenames`, and `createModel` finds a language by the URI's file name or
+  extension.
+- A language's providers get the model asked about as their last argument. A rename or code action
+  with edits to other models applies to all of them, each one undo step, or to none.
+- `LspLanguageService.syncedVersion()`: the version of the document the server has once every edit
+  so far has gone out. On the web, a server's edit to another model that names an older version is
+  refused, all of it.
+- A test that one `LspClient` follows several documents, each under its own URI.
+
+### Changed
+
+- **Breaking:** `CodeEditorState` gains a last constructor parameter, `uri`; recompile.
+- **Breaking:** `CodeEditorLayout` given another state starts afresh: its popups close and the host's
+  `FoldState` unfolds, where both carried over to the new document. Focus stays.
+- **Breaking:** on the web, `connectLanguageServer` follows every model of its language, whether an
+  editor shows it or not, each under its own URI, and applies a server's edits to other files when each
+  is a live model. Markers, decorations and the language belong to the model an editor shows.
+- **Breaking:** a wasm module built from the export template must copy the model exports.
+- On the web, `setValue`, `replaceValue` and `executeEdits` do nothing on an editor with no model.
+
 ## [0.12.1] - 2026-12-03
 
 ### Changed

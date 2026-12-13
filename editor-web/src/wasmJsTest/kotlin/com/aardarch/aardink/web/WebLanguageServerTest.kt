@@ -110,6 +110,8 @@ private class FakeServer(private val capabilities: String = EVERYTHING, private 
             for (payload in transport.sendChannel) {
                 val message = Json.parseToJsonElement(payload).jsonObject
                 heard += message
+                // The client's answer to a request of the server's: nothing to answer.
+                if ("method" !in message) continue
                 val id = message["id"] ?: continue
                 val result = when (val method = message.method) {
                     "initialize" -> """{"capabilities":$capabilities}"""
@@ -128,6 +130,14 @@ private class FakeServer(private val capabilities: String = EVERYTHING, private 
         val params = """{"uri":"$uri","diagnostics":[{"range":${range(0, 0, 0, 1)},"message":"$message","severity":1}]}"""
         transport.receiveChannel.trySend("""{"jsonrpc":"2.0","method":"textDocument/publishDiagnostics","params":$params}""")
     }
+
+    /** Asks the client [method] with [params], as the server; [answerTo] waits for its answer. */
+    fun request(id: Int, method: String, params: String) {
+        transport.receiveChannel.trySend("""{"jsonrpc":"2.0","id":$id,"method":"$method","params":$params}""")
+    }
+
+    /** The client's answer to the request [id], once it has come. */
+    fun answerTo(id: Int): JsonObject? = heard.firstOrNull { "method" !in it && it["id"]?.jsonPrimitive?.content == id.toString() }
 
     /** The socket going away under the client. */
     fun drop() {
@@ -196,6 +206,90 @@ class WebLanguageServerTest {
 
     private fun edit(handle: AardinkEditorHandle, at: Int, text: String) {
         handle.state.value.applyTextEdits(listOf(TextEdit(at until at, text)))
+    }
+
+    @Test
+    fun `a model no editor shows is a document under its own uri, closed when it is disposed`() = runTest {
+        language("toy-models")
+        val server = FakeServer()
+        connect("toy-models", server)
+        val named = AardinkWeb.createModel("named", "toy-models", "file:///work/a.toy")
+        val unnamed = AardinkWeb.createModel("unnamed", "toy-models")
+        try {
+            awaitUntil { server.methods.count { it == "textDocument/didOpen" } == 2 }
+            val uris = server.params("textDocument/didOpen").map { it.documentUri }
+            assertEquals("file:///work/a.toy", uris[0])
+            assertTrue(uris[1].startsWith("file:///aardink/model-"), "an inmemory model gets a file uri: ${uris[1]}")
+
+            AardinkWeb.disposeModel(named)
+            awaitUntil { "textDocument/didClose" in server.methods }
+            assertEquals("file:///work/a.toy", server.params("textDocument/didClose").single().documentUri)
+        } finally {
+            AardinkWeb.disposeModel(named)
+            AardinkWeb.disposeModel(unnamed)
+        }
+    }
+
+    @Test
+    fun `a model created under a name the server gave another takes it, and the other opens again under a new one`() = runTest {
+        language("toy-names")
+        val server = FakeServer()
+        connect("toy-names", server)
+        val unnamed = AardinkWeb.createModel("unnamed", "toy-names")
+        var named: AardinkModelHandle? = null
+        try {
+            awaitUntil { "textDocument/didOpen" in server.methods }
+            val given = server.params("textDocument/didOpen").single().documentUri
+            named = AardinkWeb.createModel("named", "toy-names", given)
+            awaitUntil { server.methods.count { it == "textDocument/didOpen" } == 3 }
+
+            val opened = server.params("textDocument/didOpen").map { it["textDocument"]!!.jsonObject }
+            assertEquals(given, opened[1]["uri"]!!.jsonPrimitive.content)
+            assertEquals("named", opened[1]["text"]!!.jsonPrimitive.content)
+            assertNotEquals(given, opened[2]["uri"]!!.jsonPrimitive.content)
+            assertEquals("unnamed", opened[2]["text"]!!.jsonPrimitive.content)
+            // The server never has two documents under one name.
+            val closed = server.methods.indexOf("textDocument/didClose")
+            val reopened = server.methods.withIndex().filter { it.value == "textDocument/didOpen" }[1].index
+            assertTrue(closed in 0 until reopened, "${server.methods}")
+            assertEquals(given, server.params("textDocument/didClose").single().documentUri)
+        } finally {
+            AardinkWeb.disposeModel(unnamed)
+            named?.let(AardinkWeb::disposeModel)
+        }
+    }
+
+    @Test
+    fun `a server's edit applies at the version of the text it names, and not at an older one`() = runTest {
+        language("toy-apply")
+        val server = FakeServer()
+        connect("toy-apply", server)
+        val model = AardinkWeb.createModel("one", "toy-apply", "file:///work/apply.toy")
+        try {
+            awaitUntil { "textDocument/didOpen" in server.methods }
+            val opened = server.params("textDocument/didOpen").single()["textDocument"]!!.jsonObject["version"]!!.jsonPrimitive.int
+            fun applyEdit(id: Int, version: Int, text: String) = server.request(
+                id,
+                "workspace/applyEdit",
+                """{"edit":{"documentChanges":[{"textDocument":{"uri":"file:///work/apply.toy","version":$version},""" +
+                    """"edits":[{"range":${range(0, 0, 0, 3)},"newText":"$text"}]}]}}""",
+            )
+            suspend fun applied(id: Int): Boolean {
+                awaitUntil { server.answerTo(id) != null }
+                return server.answerTo(id)!!["result"]!!.jsonObject["applied"]!!.jsonPrimitive.content.toBoolean()
+            }
+
+            applyEdit(901, opened, "two")
+            assertTrue(applied(901))
+            assertEquals("two", AardinkWeb.getModelValue(model))
+
+            // Worked out against the text before that edit: stale, so nothing of it applies.
+            applyEdit(902, opened, "six")
+            assertFalse(applied(902))
+            assertEquals("two", AardinkWeb.getModelValue(model))
+        } finally {
+            AardinkWeb.disposeModel(model)
+        }
     }
 
     @Test
@@ -739,7 +833,7 @@ class WebLanguageServerTest {
     fun `dispose closes each document, shuts the server down and leaves the editor as it was`() = runTest {
         language("toy-dispose")
         val handle = mount("name", "toy-dispose")
-        val own = handle.language.value.languageService
+        val own = handle.languageService
         val server = FakeServer()
         val connection = connect("toy-dispose", server)
         val adapter = served(handle)
@@ -822,7 +916,7 @@ class WebLanguageServerTest {
     fun `a server that cannot be reached leaves the editor working and its handle harmless`() = runTest {
         language("toy-refused")
         val handle = mount("name", "toy-refused")
-        val own = handle.language.value.languageService
+        val own = handle.languageService
         val connection = connectTo("toy-refused") { error("connection refused") }
 
         awaitUntil { AardinkWeb.languageServers.isEmpty() }
@@ -903,6 +997,7 @@ class WebLanguageServerTest {
     fun `a connection that drops hands the editor back to its language, which goes on working`() = runTest {
         language("toy-dropped", WebLanguageProviders(completions = { _, _, _ -> """[{ "label": "hosted" }]""" }))
         val handle = mount("name", "toy-dropped")
+        val own = handle.languageService
         val reported = mutableListOf<String>()
         AardinkWeb.onDiagnosticsChange(handle) { reported += it }
         val server = FakeServer { method -> if (method == "textDocument/completion") """[{"label":"served"}]""" else null }
@@ -915,7 +1010,7 @@ class WebLanguageServerTest {
 
         awaitUntil { handle.languageServers.isEmpty() }
         assertTrue(AardinkWeb.languageServers.isEmpty())
-        assertEquals(handle.language.value.languageService, handle.languageService)
+        assertSame(own, handle.languageService, "the model's own service again")
         // Its squiggles go with it, and the language still answers.
         awaitUntil { reported.last() == "[]" }
         val items = withContext(Dispatchers.Main) { handle.languageService!!.completions(handle.state.value.document.snapshot(), 0) }

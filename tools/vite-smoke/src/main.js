@@ -20,9 +20,12 @@ import {
   connectLanguageServer,
   createDiffEditor,
   createEditor,
+  createModel,
+  getModels,
   defineTheme,
   registerFont,
   registerInlineCompletionsProvider,
+  registerEditorOpener,
   registerLanguage,
   tokenize,
   version,
@@ -30,7 +33,18 @@ import {
 
 const report = (window.__aardinkSmoke = { done: false, checks: {}, error: null, version });
 // checklist.mjs drives further editors through the same public API.
-window.__aardink = { connectLanguageServer, createDiffEditor, createEditor, defineTheme, registerFont, registerInlineCompletionsProvider, registerLanguage };
+window.__aardink = {
+  connectLanguageServer,
+  createDiffEditor,
+  createEditor,
+  createModel,
+  defineTheme,
+  getModels,
+  registerEditorOpener,
+  registerFont,
+  registerInlineCompletionsProvider,
+  registerLanguage,
+};
 
 function waitFor(condition, timeoutMs = 10000) {
   return new Promise((resolve, reject) => {

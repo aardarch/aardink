@@ -23,11 +23,16 @@ import com.aardarch.aardink.core.FoldingProvider
 import com.aardarch.aardink.core.FormattingOptions
 import com.aardarch.aardink.core.LanguageService
 import com.aardarch.aardink.core.NoOpFoldingProvider
+import com.aardarch.aardink.core.TextEdit
 import com.aardarch.aardink.languages.lsp.DiagnosticsListener
 import com.aardarch.aardink.languages.lsp.LspClient
+import com.aardarch.aardink.languages.lsp.LspClientHost
 import com.aardarch.aardink.languages.lsp.LspFoldingProvider
 import com.aardarch.aardink.languages.lsp.LspLanguageService
+import com.aardarch.aardink.languages.lsp.LspPosition
+import com.aardarch.aardink.languages.lsp.LspTextEdit
 import com.aardarch.aardink.languages.lsp.LspTransport
+import com.aardarch.aardink.languages.lsp.LspWorkspaceEdit
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -38,35 +43,48 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
+import kotlinx.serialization.builtins.ListSerializer
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.intOrNull
 
 /** As long as the layout waits after an edit, and no longer: see [WebLanguageServer.showWhenSettled]. */
 private const val TYPING_PAUSE_MS = 500L
 
+private val serverJson = Json { ignoreUnknownKeys = true }
+
 /**
  * One connection to a language server, for [AardinkWeb.connectLanguageServer]: a client of its own,
- * and an [LspLanguageService] for each editor of its language, attached to that editor's state.
+ * and an [LspLanguageService] for each model of its language, attached to that model's state,
+ * whether an editor shows the model or not.
  *
  * Everything here runs on the page's one thread, as the rest of the bridge does, so none of it is
  * locked. It ends one way or another exactly once: [dispose], a connection that cannot be made, or
- * one that drops. Each hands the editors back to their language's own service, and [onEnded] then
+ * one that drops. Each hands the models back to their language's own service, and [onEnded] then
  * takes it off the list of connections.
+ *
+ * The models are taken up once the server has answered `initialize`; until then the editors show
+ * their language's own service. A connection that ends, however it ends, lets every model go.
  */
 internal class WebLanguageServer(
     private val url: String,
     private val languageId: String,
     private val connect: suspend (url: String) -> LspTransport,
-    private val editors: () -> List<AardinkEditorHandle>,
+    private val models: () -> List<AardinkModelHandle>,
     private val onEnded: (WebLanguageServer) -> Unit,
 ) : DisposableHandle {
 
-    /** An editor being followed: its [document], and what tells it that the server has published. */
+    /** A model being followed: its [document], and what tells it that the server has published. */
     private class Followed(val document: ServerDocument, val onPublished: DiagnosticsListener) {
         /** What is waiting to show a push, while one is. */
         var settling: Job? = null
     }
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
-    private val followed = HashMap<AardinkEditorHandle, Followed>()
+    private val followed = HashMap<AardinkModelHandle, Followed>()
     private var opening: Job? = null
     private var client: LspClient? = null
     private var initialized = false
@@ -74,19 +92,19 @@ internal class WebLanguageServer(
     private var ended = false
     private var nextDocument = 1
 
-    /** Connects, and once the server has answered `initialize` follows the editors there are by then. */
+    /** Connects, and once the server has answered `initialize` follows the models there are by then. */
     fun start() {
         opening = scope.launch {
             try {
-                val connected = LspClient(WatchedTransport(connect(url), ::lost), scope)
+                val connected = LspClient(WatchedTransport(connect(url), ::lost), scope, ModelsHost(this@WebLanguageServer))
                 client = connected
                 val capabilities = connected.initialize(rootUri = null)
                 // A socket gone by the time `initialized` is sent ends the connection inside that
-                // call without failing it, and with nothing left to take any editors back.
+                // call without failing it, and with nothing left to take any models back.
                 if (ended) return@launch
                 triggerCharacters = LspLanguageService.triggerCharactersFrom(capabilities)
                 initialized = true
-                editors().forEach(::follow)
+                models().forEach(::follow)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Throwable) {
@@ -96,34 +114,62 @@ internal class WebLanguageServer(
         }
     }
 
-    /** Starts or stops following [handle], as what it shows now says. */
-    fun follow(handle: AardinkEditorHandle) {
-        val wanted = !handle.disposed.value && (handle.options.value.language == languageId || handle.language.value.id == languageId)
+    /** Starts or stops following [model], as its language and life now say. */
+    fun follow(model: AardinkModelHandle) {
+        val wanted = !model.disposed.value && (model.languageId.value == languageId || model.language.value.id == languageId)
         when {
-            !wanted -> stopFollowing(handle)
-            handle !in followed -> startFollowing(handle)
+            !wanted -> stopFollowing(model)
+            model !in followed -> startFollowing(model)
         }
     }
 
-    private fun startFollowing(handle: AardinkEditorHandle) {
+    /** The model this server knows as [name], if it follows one under that name. */
+    fun modelNamed(name: String): AardinkModelHandle? = followed.entries.firstOrNull { it.value.document.service.documentUri == name }?.key
+
+    /** The service through which this server follows [model], if it does. */
+    fun serviceFor(model: AardinkModelHandle): LspLanguageService? = followed[model]?.document?.service
+
+    private fun startFollowing(model: AardinkModelHandle) {
         val connected = client?.takeIf { initialized } ?: return
-        val extension = handle.registry.byId(languageId)?.fileExtensions?.firstOrNull() ?: languageId
-        val service = LspLanguageService(
-            client = connected,
-            // `file:` as servers such as gopls take no other scheme. The name stands for no file on
-            // any disk: the server has the text from `didOpen`. The extension tells it what it is.
-            documentUri = "file:///aardink/editor-${nextDocument++}.$extension",
-            languageId = languageId,
-        )
+        val name = serverName(model)
+        val holder = modelNamed(name)
+        if (holder != null) {
+            // A model created later under a name this server gave one created without: that one is
+            // closed and opened again under another name, once its close has gone out, so the
+            // server never has two documents under one name.
+            val closing = stopFollowing(holder)
+            scope.launch {
+                closing?.join()
+                follow(model)
+                follow(holder)
+            }
+            return
+        }
+        val service = LspLanguageService(client = connected, documentUri = name, languageId = languageId)
         // This listener comes after the service's own, which has the list by the time this runs.
         val onPublished: DiagnosticsListener = { uri, _, _ ->
-            if (uri == service.documentUri) followed[handle]?.let { showWhenSettled(handle, it) }
+            if (uri == service.documentUri) followed[model]?.let { showWhenSettled(model, it) }
         }
         connected.addDiagnosticsListener(onPublished)
-        service.attach(handle.state.value)
+        service.attach(model.state)
         val document = ServerDocument(service, triggerCharacters.orEmpty())
-        followed[handle] = Followed(document, onPublished)
-        handle.languageServers += document
+        followed[model] = Followed(document, onPublished)
+        model.languageServers += document
+    }
+
+    /**
+     * What the server calls [model]: its URI, or for one created without, a `file:` name, as servers
+     * such as gopls take no other scheme. That name stands for no file on any disk: the server has the
+     * text from `didOpen`. The extension tells it what it is. A name another document has, or a live
+     * model's URI, is skipped.
+     */
+    private fun serverName(model: AardinkModelHandle): String {
+        if (!model.uri.startsWith("inmemory:")) return model.uri
+        val extension = model.registry.byId(languageId)?.fileExtensions?.firstOrNull() ?: languageId
+        while (true) {
+            val name = "file:///aardink/model-${nextDocument++}.$extension"
+            if (modelNamed(name) == null && AardinkWeb.modelByUri(name) == null) return name
+        }
     }
 
     /**
@@ -134,27 +180,90 @@ internal class WebLanguageServer(
      * publishes after every change, each keystroke would pay for a pass over the whole document. So
      * this waits as long as that pause. If the text has moved by then, a pass is still to come and
      * will read the newest list; pushes in the meantime need no wait of their own for the same
-     * reason. If a pass has read the list, there is nothing left to show.
+     * reason. If a pass has read the list, there is nothing left to show. A model no editor shows
+     * waits for one to show it, which reads the list then.
      */
-    private fun showWhenSettled(handle: AardinkEditorHandle, one: Followed) {
+    private fun showWhenSettled(model: AardinkModelHandle, one: Followed) {
         one.document.unread = true
         if (one.settling?.isActive == true) return
-        val version = handle.state.value.textVersion
+        val version = model.state.textVersion
         one.settling = scope.launch {
             delay(TYPING_PAUSE_MS)
-            if (one.document.unread && handle.state.value.textVersion == version) AardinkWeb.revalidate(handle)
+            val editor = model.shownIn ?: return@launch
+            if (one.document.unread && model.state.textVersion == version) AardinkWeb.revalidate(editor)
         }
     }
 
-    /** Returns what closes the document on the server, if [handle] was being followed. */
-    private fun stopFollowing(handle: AardinkEditorHandle): Job? {
-        val one = followed.remove(handle) ?: return null
+    /** Returns what closes the document on the server, if [model] was being followed. */
+    private fun stopFollowing(model: AardinkModelHandle): Job? {
+        val one = followed.remove(model) ?: return null
         val service = one.document.service
         one.settling?.cancel()
-        handle.languageServers -= one.document
+        model.languageServers -= one.document
         service.client.removeDiagnosticsListener(one.onPublished)
         service.detach()
         return scope.launch { service.didClose() }
+    }
+
+    /**
+     * A server's edit reaching several documents, for `workspace/applyEdit` and the part of a rename
+     * or code action outside the document it was asked about: applied to the models it names, each
+     * one undo step, only if every document is a live model, every part is a text edit, and every
+     * `TextDocumentEdit` that names a version is about the text that model has now.
+     */
+    private class ModelsHost(private val server: WebLanguageServer) : LspClientHost {
+        /** One document's edits, and the version of it the server worked them out against, if it said. */
+        private class Part(val uri: String, val edits: List<LspTextEdit>, val version: Int?)
+
+        override suspend fun applyWorkspaceEdit(edit: LspWorkspaceEdit, label: String?): Boolean {
+            val parts = ArrayList<Part>()
+            for ((uri, edits) in edit.changes.orEmpty()) parts += Part(uri, edits, version = null)
+            when (val changes = edit.documentChanges) {
+                null, JsonNull -> Unit
+
+                is JsonArray -> for (entry in changes) {
+                    // A TextDocumentEdit; a create, rename or delete of a file is not one, and is refused.
+                    val change = entry as? JsonObject ?: return false
+                    val document = change["textDocument"] as? JsonObject ?: return false
+                    val uri = (document["uri"] as? JsonPrimitive)?.content ?: return false
+                    val edits =
+                        change["edits"]?.let {
+                            runCatching { serverJson.decodeFromJsonElement(ListSerializer(LspTextEdit.serializer()), it) }.getOrNull()
+                        }
+                            ?: return false
+                    parts += Part(uri, edits, (document["version"] as? JsonPrimitive)?.intOrNull)
+                }
+
+                else -> return false
+            }
+            val models = parts.map { part -> server.modelNamed(part.uri) ?: AardinkWeb.modelByUri(part.uri) ?: return false }
+            // The text version of each model whose version was checked, read before the check: an edit
+            // since then makes the server's edits stale, however the check came out.
+            val checked = HashMap<AardinkModelHandle, Int>()
+            for ((index, part) in parts.withIndex()) {
+                val version = part.version ?: continue
+                val model = models[index]
+                // A model this server does not follow is one it has no version of.
+                val service = server.serviceFor(model) ?: return false
+                val before = model.state.textVersion
+                if (service.syncedVersion() != version) return false
+                if (model !in checked) checked[model] = before
+            }
+            if (checked.any { (model, before) -> model.state.textVersion != before }) return false
+            // From here on nothing waits, so no edit can come between the check and the edits.
+            val byModel = LinkedHashMap<AardinkModelHandle, MutableList<TextEdit>>()
+            for ((index, part) in parts.withIndex()) {
+                val model = models[index]
+                val document = model.state.document
+                fun offset(position: LspPosition): Int {
+                    val line = position.line.coerceIn(0, document.lineCount - 1)
+                    return (document.lineStart(line) + position.character).coerceIn(document.lineStart(line), document.lineEnd(line))
+                }
+                byModel.getOrPut(model) { ArrayList() } +=
+                    part.edits.map { TextEdit(offset(it.range.start) until offset(it.range.end), it.newText) }
+            }
+            return applyToModels(byModel)
+        }
     }
 
     /** Closes every document and ends the session as the protocol asks. Safe to call twice. */

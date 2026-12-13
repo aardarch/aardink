@@ -22,6 +22,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -122,6 +123,7 @@ import kotlinx.serialization.builtins.nullable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.addJsonArray
@@ -145,63 +147,79 @@ import org.w3c.dom.events.KeyboardEvent
 
 /**
  * One editor mounted by [AardinkWeb.mount]. Opaque to hosts: every operation goes through
- * [AardinkWeb], which keeps the JavaScript-facing surface a flat list of functions.
+ * [AardinkWeb], which keeps the JavaScript-facing surface a flat list of functions. It shows one
+ * [AardinkModelHandle] at a time; what belongs to the document (its text, language, undo history,
+ * markers and decorations) is the model's, and what belongs to the view (options, find, the diff
+ * lane's baseline, listeners and actions) is the editor's.
  */
 class AardinkEditorHandle internal constructor(
     internal val registry: LanguageRegistry,
     internal val themes: Map<String, EditorTheme>,
     internal val scope: CoroutineScope,
-    initialState: CodeEditorState,
-    initialLanguage: LanguageDefinition,
+    initialModel: AardinkModelHandle,
     initialOptions: WebEditorOptions,
 ) {
     internal val findReplaceState = FindReplaceState()
     internal val foldState = FoldState()
 
-    // One state for the editor's life: a language change sets its tokenizer, which keeps the text,
-    // the selection and the undo history.
-    internal val state: MutableState<CodeEditorState> = mutableStateOf(initialState)
-    internal val language: MutableState<LanguageDefinition> = mutableStateOf(initialLanguage)
+    /** The model shown, or the editor's empty placeholder while [hasModel] is false. */
+    internal val model: MutableState<AardinkModelHandle> = mutableStateOf(initialModel)
+
+    /** False after `setModel(null)`: the editor shows an empty, read-only placeholder. */
+    internal val hasModel: MutableState<Boolean> = mutableStateOf(true)
+
+    /** The empty model shown while there is none, made the first time it is needed. */
+    internal var placeholder: AardinkModelHandle? = null
+
+    /** The shown model's state; a language change sets its tokenizer, which keeps the text, the selection and the undo history. */
+    internal val state: State<CodeEditorState> = object : State<CodeEditorState> {
+        override val value: CodeEditorState get() = model.value.state
+    }
+
+    /** The shown model's language. */
+    internal val language: State<LanguageDefinition> = object : State<LanguageDefinition> {
+        override val value: LanguageDefinition get() = model.value.language.value
+    }
     internal val options: MutableState<WebEditorOptions> = mutableStateOf(initialOptions)
 
     /** Set for the original side of a diff editor that is not `originalEditable`: edits through the API are refused as in a read-only editor. */
     internal var readOnlyOverride: Boolean = false
 
-    /** The language servers following this editor, oldest first; see [AardinkWeb.connectLanguageServer]. */
-    internal val languageServers = mutableStateListOf<ServerDocument>()
+    /** The diff editor this is a side of, whose diff follows the model this side shows; null for an editor of its own. */
+    internal var diff: AardinkDiffHandle? = null
+
+    /** The language servers following the shown model, oldest first; see [AardinkWeb.connectLanguageServer]. */
+    internal val languageServers get() = model.value.languageServers
 
     /** The language's service with those servers', which is what answers in this editor. */
-    internal val languageService: LanguageService? by derivedStateOf {
-        servedLanguage(language.value.languageService, languageServers.toList())
-    }
+    internal val languageService: LanguageService? get() = model.value.languageService
 
     /** The language's folding, or a server's where one folds. */
-    internal val foldingProvider: FoldingProvider by derivedStateOf {
-        servedFolding(language.value.foldingProvider, languageServers.toList())
-    }
+    internal val foldingProvider: FoldingProvider get() = model.value.foldingProvider
 
     /** The host's diagnostics, or null while the language's own are shown. */
-    internal val diagnostics: MutableState<List<Diagnostic>?> = mutableStateOf(null)
+    internal val diagnostics: MutableState<List<Diagnostic>?> get() = model.value.diagnostics
 
     /** The host's diagnostics by owner, as Monaco's `setModelMarkers` keeps them; shown with the language's own. */
-    internal val ownerDiagnostics = mutableStateMapOf<String, List<Diagnostic>>()
+    internal val ownerDiagnostics get() = model.value.ownerDiagnostics
 
-    /** The language's own diagnostics, collected here while owners' are shown (the layout then shows a list it is given). */
-    internal val languageDiagnostics: MutableState<List<Diagnostic>> = mutableStateOf(emptyList())
+    /** The language's own diagnostics, collected while owners' are shown (the layout then shows a list it is given). */
+    internal val languageDiagnostics: MutableState<List<Diagnostic>> get() = model.value.languageDiagnostics
 
     internal var onScrollChange: ((String) -> Unit)? = null
     internal var onOpenLink: ((String) -> Unit)? = null
+    internal var onDidChangeModel: ((String) -> Unit)? = null
 
     /** The host's workspace search, as state: whether there is one decides whether the command can run. */
     internal val onSearchWorkspace: MutableState<((String) -> Unit)?> = mutableStateOf(null)
     internal val disposed: MutableState<Boolean> = mutableStateOf(false)
 
     /**
-     * The [CodeEditorState.textVersion] last reported to [onChange]. Set when a state is created,
-     * not when the composition first observes it: an edit made between [AardinkWeb.mount] and
-     * the first frame must still be reported.
+     * The [CodeEditorState.textVersion] last reported to [onChange]. Set when a model is shown, not
+     * when the composition first observes it: an edit made between [AardinkWeb.mount] and the first
+     * frame must still be reported, and showing another model is not a change of its text.
      */
-    internal var reportedTextVersion: Int = initialState.textVersion
+    internal var reportedTextVersion: Int = initialModel.state.textVersion
 
     internal var onChange: ((String) -> Unit)? = null
     internal var onContentChange: ((String, Int, String, String) -> Unit)? = null
@@ -226,11 +244,30 @@ class AardinkEditorHandle internal constructor(
     internal val hostActions = mutableStateListOf<WebAction>()
     internal var nextCommandId = 1
 
+    private val contentListener: (List<ContentChange>) -> Unit = { pendingChanges += it }
+    private val selectionListener: (List<TextRange>, SelectionChangeReason) -> Unit = { _, reason ->
+        onSelectionChange?.invoke(AardinkWeb.selectionEventJson(this, reason))
+    }
+
     init {
-        initialState.addContentListener { pendingChanges += it }
-        initialState.addSelectionListener { _, reason ->
-            onSelectionChange?.invoke(AardinkWeb.selectionEventJson(this, reason))
-        }
+        listenTo(initialModel)
+    }
+
+    /** Hears of [shown]'s edits and selections, for the editor's listeners. */
+    internal fun listenTo(shown: AardinkModelHandle) {
+        shown.shownIn = this
+        shown.state.addContentListener(contentListener)
+        shown.state.addSelectionListener(selectionListener)
+        reportedTextVersion = shown.state.textVersion
+        pendingChanges.clear()
+    }
+
+    /** Stops hearing of [shown]'s, which this editor no longer shows. */
+    internal fun stopListeningTo(shown: AardinkModelHandle) {
+        if (shown.shownIn === this) shown.shownIn = null
+        shown.state.removeContentListener(contentListener)
+        shown.state.removeSelectionListener(selectionListener)
+        pendingChanges.clear()
     }
 
     /** What the diff lane compares the text with; "" for no diff lane. */
@@ -356,11 +393,13 @@ object AardinkWeb {
 
     /**
      * Connects to the language server at the WebSocket [url], which carries one JSON-RPC message per
-     * frame, and has it follow every editor of [languageId]: those open now, those created later, and
-     * those switched to that language. Each is a document of its own to the server, under a generated
-     * `file:///aardink/` URI, kept up to date edit by edit. [languageId] is the language's id here and
-     * the one the server is told, and it need not be one this page knows: an editor asked for an
-     * unknown language shows plain text, but the server still follows it.
+     * frame, and has it follow every model of [languageId], whether an editor shows it or not: those
+     * there are now, those created later, and those switched to that language. Each is a document of
+     * its own to the server, under its model's URI, or a generated `file:///aardink/` one for a model
+     * created without, kept up to date edit by edit, and closed when the model is disposed or changes
+     * language. [languageId] is the language's id here and the one the server is told, and it need not
+     * be one this page knows: a model asked for an unknown language shows plain text, but the server
+     * still follows it.
      *
      * What the server knows joins what the language has rather than replacing it. A language from
      * [registerLanguage] keeps the first word, so the host's providers answer first, the server
@@ -369,9 +408,14 @@ object AardinkWeb {
      * Folding is the server's if it folds. Connecting a second server to a language adds to the
      * first, which answers first.
      *
+     * A rename, a code action or a `workspace/applyEdit` reaching other files is applied when every
+     * file is a live model, each model one undo step, and refused otherwise; creating, renaming and
+     * deleting files are refused. A definition or reference in another file goes to the page's opener
+     * ([onOpenEditor]).
+     *
      * Never fails. A connection that cannot be made, or that drops later, is said on the console and
      * the editors go on as they were, with their language's own service. Nothing reconnects by itself:
-     * call this again for that. A rename reaching other files, and `workspace/applyEdit`, are refused.
+     * call this again for that.
      *
      * Returns the handle to end it with: `dispose()` closes each document and shuts the server down.
      */
@@ -380,7 +424,8 @@ object AardinkWeb {
 
     /** [connectLanguageServer] over whatever [connect] opens. */
     internal fun connectLanguageServer(url: String, languageId: String, connect: suspend (url: String) -> LspTransport): DisposableHandle {
-        val server = WebLanguageServer(url, languageId, connect, editors = { mountedEditors.toList() }, onEnded = { languageServers -= it })
+        val server =
+            WebLanguageServer(url, languageId, connect, models = { liveModels.values.toList() }, onEnded = { languageServers -= it })
         languageServers += server
         server.start()
         return server
@@ -443,13 +488,16 @@ object AardinkWeb {
      * [LanguageDefinition]s and [EditorTheme]s — this is how a grammar stays in the product that
      * owns it rather than in Aardink.
      *
+     * The editor shows a model of its own with [initialText] in [WebEditorOptions.language], as
+     * Monaco's `create` with a `value`: listed by [models], and disposed with the editor, or when the
+     * editor is given another model.
+     *
      * The editor follows the container's size, also when only the container changes (a splitter
      * dragged, a container mounted into while hidden and shown later): each such change sends the
      * window a `resize` event, which is what Compose measures on.
      *
      * Returns immediately; the first frame renders on the next animation frame.
      */
-    @OptIn(ExperimentalComposeUiApi::class)
     fun mount(
         containerId: String,
         initialText: String,
@@ -457,31 +505,64 @@ object AardinkWeb {
         registry: LanguageRegistry = this.registry,
         themes: Map<String, EditorTheme> = registeredThemes,
     ): AardinkEditorHandle {
-        val container = requireNotNull(document.getElementById(containerId)) {
-            "No element with id '$containerId' in the document"
-        }
-        // The editor's tokenization runs here rather than in CodeEditorState's default scope,
-        // which is never cancelled: dispose() has to be able to stop it.
-        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
-        val language = resolveLanguage(registry, options.language)
-        val handle = AardinkEditorHandle(
-            registry = registry,
-            themes = themes,
-            scope = scope,
-            initialState = CodeEditorState(initialText, tokenizer = language.tokenizer, scope = scope),
-            initialLanguage = language,
-            initialOptions = options,
-        )
-        startViewport(handle, container, { event -> altCharacterKey(handle, event) }) { EditorContent(handle) }
-        mountedEditors += handle
-        followedByServers(handle)
+        val container = containerOf(containerId)
+        val model = newModel(initialText, options.language, uri = null, registry)
+        val handle = mountWith(container, model, options, registry, themes)
+        model.owner = handle
         return handle
     }
 
     /**
-     * Mounts a diff editor, as Monaco's `createDiffEditor` with the two texts as `original` and
-     * `modified` (Monaco takes models, which come later). The original is shown on the left, or above
-     * the modified text when the container is narrower than `renderSideBySideInlineBreakpoint`.
+     * Renders an editor showing [model] into the element with id [containerId], as Monaco's `create`
+     * with a `model`; with null it shows no model until [setEditorModel] gives it one. The model stays
+     * when the editor is disposed. [WebEditorOptions.language] is ignored: the model has its language.
+     *
+     * @throws IllegalStateException if [model] is disposed, or shown in another editor: a model shows
+     *   in one editor at a time.
+     */
+    fun mount(
+        containerId: String,
+        model: AardinkModelHandle?,
+        options: WebEditorOptions = WebEditorOptions(),
+        themes: Map<String, EditorTheme> = registeredThemes,
+    ): AardinkEditorHandle {
+        val container = containerOf(containerId)
+        model?.let(::checkShowable)
+        val shown = model ?: newModel("", options.language, uri = null, registry, placeholder = true)
+        val handle = mountWith(container, shown, options.copy(language = shown.languageId.value), shown.registry, themes)
+        if (model == null) {
+            handle.placeholder = shown
+            handle.hasModel.value = false
+        }
+        return handle
+    }
+
+    @OptIn(ExperimentalComposeUiApi::class)
+    private fun mountWith(
+        container: Element,
+        model: AardinkModelHandle,
+        options: WebEditorOptions,
+        registry: LanguageRegistry,
+        themes: Map<String, EditorTheme>,
+    ): AardinkEditorHandle {
+        // The editor's own work runs here, so dispose() can stop it; the model's runs in the model's scope.
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+        val handle =
+            AardinkEditorHandle(registry = registry, themes = themes, scope = scope, initialModel = model, initialOptions = options)
+        startViewport(handle, container, { event -> altCharacterKey(handle, event) }) { EditorContent(handle) }
+        mountedEditors += handle
+        return handle
+    }
+
+    private fun containerOf(containerId: String): Element = requireNotNull(document.getElementById(containerId)) {
+        "No element with id '$containerId' in the document"
+    }
+
+    /**
+     * Mounts a diff editor, as Monaco's `createDiffEditor`, with the two texts as `original` and
+     * `modified`, each in a model of the diff editor's own; [diffSetModels] shows two other models. The
+     * original is shown on the left, or above the modified text when the container is narrower than
+     * `renderSideBySideInlineBreakpoint`.
      *
      * [optionsJson] is a JSON object of [WebEditorOptions] fields, which both sides share, and of the
      * diff editor's own, in Monaco's names: `renderSideBySide`, `renderSideBySideInlineBreakpoint` (CSS
@@ -500,41 +581,380 @@ object AardinkWeb {
         registry: LanguageRegistry = this.registry,
         themes: Map<String, EditorTheme> = registeredThemes,
     ): AardinkDiffHandle {
-        val container = requireNotNull(document.getElementById(containerId)) {
-            "No element with id '$containerId' in the document"
-        }
+        val container = containerOf(containerId)
         val options = parseOptions(optionsJson)
         val diffOptions = json.decodeFromString(WebDiffOptions.serializer(), optionsJson)
-        val language = resolveLanguage(registry, options.language)
         fun side(text: String): AardinkEditorHandle {
+            val model = newModel(text, options.language, uri = null, registry)
             val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
-            return AardinkEditorHandle(
-                registry = registry,
-                themes = themes,
-                scope = scope,
-                initialState = CodeEditorState(text, tokenizer = language.tokenizer, scope = scope),
-                initialLanguage = language,
-                initialOptions = options,
-            )
+            return AardinkEditorHandle(registry = registry, themes = themes, scope = scope, initialModel = model, initialOptions = options)
+                .also { model.owner = it }
         }
         val originalSide = side(original)
         val modifiedSide = side(modified)
-        val state = DiffEditorState(originalSide.state.value, modifiedSide.state.value)
         originalSide.readOnlyOverride = !diffOptions.originalEditable
-        val diff = AardinkDiffHandle(originalSide, modifiedSide, state, diffOptions)
+        val diff =
+            AardinkDiffHandle(originalSide, modifiedSide, DiffEditorState(originalSide.state.value, modifiedSide.state.value), diffOptions)
+        originalSide.diff = diff
+        modifiedSide.diff = diff
+        listenToDiff(diff)
+        // The modified side owns the viewport; the keys that are Alt and a character go to the side with the focus.
+        startViewport(modifiedSide, container, { event -> altCharacterKey(diff.focusedSide(), event) }) { DiffContent(diff) }
+        mountedEditors += originalSide
+        mountedEditors += modifiedSide
+        return diff
+    }
+
+    /** Has [diff]'s listener hear of each new diff of its current state. */
+    private fun listenToDiff(diff: AardinkDiffHandle) {
+        val state = diff.state
         val listener: (TextDiffResult) -> Unit = { result ->
             diff.lineChangesJson = lineChangesJson(state.original.document, state.modified.document, result.changes)
             diff.onDidUpdateDiff?.invoke()
         }
         diff.diffListener = listener
         state.addDiffListener(listener)
-        // The modified side owns the viewport; the keys that are Alt and a character go to the side with the focus.
-        startViewport(modifiedSide, container, { event -> altCharacterKey(diff.focusedSide(), event) }) { DiffContent(diff) }
-        mountedEditors += originalSide
-        mountedEditors += modifiedSide
-        followedByServers(originalSide)
-        followedByServers(modifiedSide)
-        return diff
+    }
+
+    /**
+     * Shows [original] and [modified] in the diff editor, as Monaco's `diffEditor.setModel({ original,
+     * modified })`: each side shows its model as [setEditorModel] would, the models the diff editor made
+     * for itself are disposed, and the diff is worked out anew.
+     *
+     * @throws IllegalStateException if either model is disposed or shown in an editor other than its side.
+     */
+    fun diffSetModels(diff: AardinkDiffHandle, original: AardinkModelHandle, modified: AardinkModelHandle) {
+        require(original !== modified) { "The diff editor's two sides need two models" }
+        checkShowable(original, except = diff.original)
+        checkShowable(modified, except = diff.modified)
+        // Each side's switch has the diff follow it.
+        setEditorModel(diff.original, original)
+        setEditorModel(diff.modified, modified)
+    }
+
+    /**
+     * Has [diff] compare what its two sides show now: after a side's [setEditorModel], through the
+     * diff editor or a side's own editor, and after a model a side shows is disposed (the side then
+     * shows its empty placeholder).
+     */
+    private fun followSides(diff: AardinkDiffHandle) {
+        if (diff.disposed) return
+        val original = diff.original.state.value
+        val modified = diff.modified.state.value
+        if (diff.state.original === original && diff.state.modified === modified) return
+        diff.diffListener?.let(diff.state::removeDiffListener)
+        diff.diffListener = null
+        diff.lineChangesJson = "[]"
+        diff.stateHolder.value = DiffEditorState(original, modified)
+        listenToDiff(diff)
+    }
+
+    /** The two models [diff] shows, original first. */
+    fun diffModels(diff: AardinkDiffHandle): Pair<AardinkModelHandle, AardinkModelHandle> =
+        diff.original.model.value to diff.modified.model.value
+
+    // ── Models ───────────────────────────────────────────────────────────────
+
+    /** Every live model by its URI, in the order they were made. */
+    private val liveModels = LinkedHashMap<String, AardinkModelHandle>()
+    private var nextModel = 1
+    private var onDidCreateModel: ((AardinkModelHandle) -> Unit)? = null
+
+    /** What [registerEditorOpener]'s openers are called through, once. */
+    private var onOpenEditor: ((AardinkEditorHandle, String, String) -> Unit)? = null
+
+    /**
+     * Makes a model, as Monaco's `createModel(value, language, uri)`: a document that lives until
+     * [disposeModel], shown in an editor by [mount] or [setEditorModel]. Without [languageId] the
+     * language is the one [uri]'s file name or extension names ([LanguageRegistry.byFileName]), else
+     * plain text. Without [uri] it is `inmemory://model/N`. A server connected for its language opens
+     * it at once, whether an editor shows it or not.
+     *
+     * @throws IllegalArgumentException if a live model has [uri] already.
+     */
+    fun createModel(text: String, languageId: String? = null, uri: String? = null): AardinkModelHandle {
+        require(uri == null || uri !in liveModels) { "A model with the uri '$uri' exists already" }
+        val language = languageId ?: uri?.let { registry.byFileName(it.substringBefore('?').substringBefore('#'))?.id } ?: "plaintext"
+        return newModel(text, language, uri, registry)
+    }
+
+    private fun newModel(
+        text: String,
+        languageId: String,
+        uri: String?,
+        registry: LanguageRegistry,
+        placeholder: Boolean = false,
+    ): AardinkModelHandle {
+        var number = nextModel++
+        // A model named by its creator may have taken a name this would give.
+        while (uri == null && "inmemory://model/$number" in liveModels) number = nextModel++
+        val model = AardinkModelHandle(
+            uri = uri ?: "inmemory://model/$number",
+            id = "\$model$number",
+            registry = registry,
+            initialText = text,
+            initialLanguageId = languageId,
+            initialLanguage = resolveLanguage(registry, languageId),
+            owner = null,
+            placeholder = placeholder,
+        )
+        if (!placeholder) {
+            liveModels[model.uri] = model
+            followedByServers(model)
+            onDidCreateModel?.invoke(model)
+        }
+        return model
+    }
+
+    /** The live model with [uri], as Monaco's `getModel(uri)`, or null. */
+    fun modelByUri(uri: String): AardinkModelHandle? = liveModels[uri]
+
+    /** Every live model, as Monaco's `getModels()`, in the order they were made. */
+    fun models(): List<AardinkModelHandle> = liveModels.values.toList()
+
+    /**
+     * Disposes [model], as Monaco's `model.dispose()`: [onWillDisposeModel] hears of it first, an
+     * editor showing it then shows no model, a server following it closes it, and its background work
+     * stops. Safe to call more than once.
+     */
+    fun disposeModel(model: AardinkModelHandle) {
+        if (model.disposed.value) return
+        model.onWillDispose?.invoke()
+        model.onWillDispose = null
+        model.shownIn?.let { editor -> setEditorModel(editor, null) }
+        model.disposed.value = true
+        if (!model.placeholder) liveModels.remove(model.uri)
+        followedByServers(model)
+        model.onDidChangeContent = null
+        model.release()
+    }
+
+    /** Whether [disposeModel] has run for [model]. */
+    fun isModelDisposed(model: AardinkModelHandle): Boolean = model.disposed.value
+
+    /** [model]'s text. */
+    fun getModelValue(model: AardinkModelHandle): String = model.state.document.text
+
+    /** Replaces [model]'s text and clears its undo history, as Monaco's `model.setValue`. */
+    fun setModelValue(model: AardinkModelHandle, text: String) {
+        model.state.loadText(text)
+    }
+
+    /** The 1-based [line]'s text in [model], without its line break; "" for a line it does not have. */
+    fun getModelLineContent(model: AardinkModelHandle, line: Int): String {
+        val document = model.state.document
+        return if (line in 1..document.lineCount) document.lineText(line - 1) else ""
+    }
+
+    /**
+     * What [model] is, as JSON: `{ uri, id, languageId, lineCount, versionId, alternativeVersionId,
+     * disposed }`, Monaco's getters in one call.
+     */
+    fun modelInfoJson(model: AardinkModelHandle): String = buildJsonObject {
+        put("uri", model.uri)
+        put("id", model.id)
+        put("languageId", model.languageId.value)
+        put("lineCount", model.state.document.lineCount)
+        put("versionId", model.state.textVersion)
+        put("alternativeVersionId", model.state.alternativeVersionId)
+        put("disposed", model.disposed.value)
+    }.toString()
+
+    /**
+     * Sets [model]'s language, as Monaco's `setModelLanguage`: the text, selections and undo history
+     * stay, the editor showing it unfolds, and servers take it up or let it go as the new language
+     * says. An id this page does not know shows as plain text, though a server for it still follows it.
+     */
+    fun setModelLanguage(model: AardinkModelHandle, languageId: String) {
+        if (model.disposed.value || languageId == model.languageId.value) return
+        model.languageId.value = languageId
+        val language = resolveLanguage(model.registry, languageId)
+        if (language.id != model.language.value.id) {
+            // The same state with a new tokenizer: text, selection and undo history survive.
+            model.state.tokenizer = language.tokenizer
+            model.language.value = language
+            model.shownIn?.foldState?.unfoldAll()
+        }
+        model.shownIn?.let { editor -> editor.options.value = editor.options.value.copy(language = languageId) }
+        followedByServers(model)
+    }
+
+    /**
+     * Monaco's `setModelMarkers(model, owner, markers)`: [diagnosticsJson], a JSON array of
+     * [WebDiagnostic], as [owner]'s in [model], whether an editor shows it or not; see
+     * [setDiagnosticsForOwner].
+     */
+    fun setModelMarkersJson(model: AardinkModelHandle, owner: String, diagnosticsJson: String) {
+        val list = toDiagnostics(model.state.document, parseDiagnostics(diagnosticsJson))
+        if (list.isEmpty()) model.ownerDiagnostics.remove(owner) else model.ownerDiagnostics[owner] = list
+    }
+
+    /**
+     * Registers [model]'s one content listener, replacing any previous one; `null` removes it. Called
+     * at once for each edit, as Monaco's `onDidChangeContent`, with `{ versionId, isUndoing, isRedoing,
+     * isFlush, changes }` as JSON, the changes as [onContentChange] reports them.
+     */
+    fun onDidChangeModelContent(model: AardinkModelHandle, callback: ((eventJson: String) -> Unit)?) {
+        model.onDidChangeContent = callback
+    }
+
+    /** Registers [model]'s one listener for [disposeModel], called before it is disposed; `null` removes it. */
+    fun onWillDisposeModel(model: AardinkModelHandle, callback: (() -> Unit)?) {
+        model.onWillDispose = callback
+    }
+
+    /** Registers the one listener for each new model, editors' own included, as Monaco's `onDidCreateModel`; `null` removes it. */
+    fun onDidCreateModel(callback: ((AardinkModelHandle) -> Unit)?) {
+        onDidCreateModel = callback
+    }
+
+    /** The model [handle] shows, as Monaco's `editor.getModel()`; null while it shows none. */
+    fun editorModel(handle: AardinkEditorHandle): AardinkModelHandle? = handle.model.value.takeIf { handle.hasModel.value }
+
+    /**
+     * Shows [model] in [handle], as Monaco's `editor.setModel`: the editor closes its popups and
+     * unfolds, keeps its options and listeners, and calls [onDidChangeModel]. A model the editor made
+     * for itself is disposed when it lets go of it. With null the editor shows no model: it is empty
+     * and read-only. Save the view state first ([saveViewStateJson]) to come back to it.
+     *
+     * @throws IllegalStateException if [model] is disposed, or shown in another editor.
+     */
+    fun setEditorModel(handle: AardinkEditorHandle, model: AardinkModelHandle?) {
+        if (handle.disposed.value) return
+        val old = handle.model.value
+        val hadModel = handle.hasModel.value
+        if (model === old && hadModel) return
+        if (model == null && !hadModel) return
+        model?.let { checkShowable(it, except = handle) }
+        val shown = model ?: handle.placeholder ?: newModel("", "plaintext", uri = null, handle.registry, placeholder = true).also {
+            handle.placeholder = it
+        }
+        handle.stopListeningTo(old)
+        handle.model.value = shown
+        handle.hasModel.value = model != null
+        handle.listenTo(shown)
+        handle.options.value = handle.options.value.copy(language = shown.languageId.value)
+        if (hadModel && old.owner === handle) {
+            old.owner = null
+            disposeModel(old)
+        }
+        handle.diff?.let(::followSides)
+        handle.onDidChangeModel?.invoke(
+            buildJsonObject {
+                put("oldModelUrl", if (hadModel) JsonPrimitive(old.uri) else JsonNull)
+                put("newModelUrl", if (model != null) JsonPrimitive(model.uri) else JsonNull)
+            }.toString(),
+        )
+    }
+
+    /** Refuses a model that is disposed, or that an editor other than [except] shows. */
+    private fun checkShowable(model: AardinkModelHandle, except: AardinkEditorHandle? = null) {
+        check(!model.disposed.value) { "The model ${model.uri} is disposed" }
+        val shownIn = model.shownIn
+        check(shownIn == null || shownIn === except || shownIn.disposed.value) {
+            "The model ${model.uri} is shown in another editor; a model shows in one editor at a time"
+        }
+    }
+
+    /** Registers [handle]'s one listener for [setEditorModel], called with `{ oldModelUrl, newModelUrl }` as JSON; `null` removes it. */
+    fun onDidChangeModel(handle: AardinkEditorHandle, callback: ((eventJson: String) -> Unit)?) {
+        handle.onDidChangeModel = callback
+    }
+
+    /**
+     * Where [handle] is looking at its model, as Monaco's `saveViewState()`: the selections (Monaco's,
+     * 1-based), the line at the top and how far into it, the horizontal scroll and the folds, as JSON,
+     * or `"null"` while it shows no model. Give it to [restoreViewStateJson] after showing the model again.
+     */
+    fun saveViewStateJson(handle: AardinkEditorHandle): String {
+        if (!handle.hasModel.value) return "null"
+        val saved = handle.state.value.saveViewState()
+        return buildJsonObject {
+            put("cursorState", json.encodeToJsonElement(selectionsJsonSerializer, getSelections(handle)))
+            put(
+                "viewState",
+                buildJsonObject {
+                    put("firstLine", saved.firstVisibleLine + 1)
+                    put("firstLineOffset", saved.firstLineOffset)
+                    put("scrollLeft", saved.scrollLeft)
+                },
+            )
+            put("folded", buildJsonArray { saved.foldedLines.forEach { add(JsonPrimitive(it + 1)) } })
+        }.toString()
+    }
+
+    /** Puts back what [saveViewStateJson] returned, as Monaco's `restoreViewState`; `"null"` or what it cannot read does nothing. */
+    fun restoreViewStateJson(handle: AardinkEditorHandle, viewStateJson: String) {
+        if (!handle.hasModel.value) return
+        val root = runCatching { json.parseToJsonElement(viewStateJson) }.getOrNull() as? JsonObject ?: return
+        val state = handle.state.value
+        val document = state.document
+        val selections = (root["cursorState"] as? JsonArray)?.let {
+            runCatching { json.decodeFromJsonElement(selectionsJsonSerializer, it) }.getOrNull()
+        }.orEmpty().map { selection ->
+            fun offset(line: Int, column: Int) =
+                document.lineColToOffset((line - 1).coerceIn(0, document.lineCount - 1), (column - 1).coerceAtLeast(0))
+            TextRange(
+                offset(selection.selectionStartLineNumber, selection.selectionStartColumn),
+                offset(selection.positionLineNumber, selection.positionColumn),
+            )
+        }
+        val view = root["viewState"] as? JsonObject
+        fun number(name: String) = (view?.get(name) as? JsonPrimitive)?.content?.toFloatOrNull()
+        state.restoreViewState(
+            com.aardarch.aardink.core.EditorViewState(
+                selections = selections,
+                firstVisibleLine = ((number("firstLine") ?: 1f).toInt() - 1).coerceAtLeast(0),
+                firstLineOffset = number("firstLineOffset") ?: 0f,
+                scrollLeft = number("scrollLeft") ?: 0f,
+                foldedLines = (root["folded"] as? JsonArray).orEmpty().mapNotNull {
+                    (it as? JsonPrimitive)?.content?.toIntOrNull()?.minus(1)
+                },
+            ),
+        )
+    }
+
+    /**
+     * Registers the one function that opens another file, for [registerEditorOpener]'s openers: called
+     * with the editor a definition, a reference or a link was followed in, the target's URI (a model's,
+     * where one has that name for a language server) and where in it, Monaco's `IRange` as JSON
+     * (1-based, an empty range for a place); `null` removes it, and nothing opens another file then.
+     */
+    fun onOpenEditor(callback: ((source: AardinkEditorHandle, uri: String, rangeJson: String) -> Unit)?) {
+        onOpenEditor = callback
+    }
+
+    /** [location], in another file, to the page's opener. */
+    internal fun openEditor(source: AardinkEditorHandle, location: Location) {
+        val open = onOpenEditor ?: return
+        val uri = modelUriForServerName(location.uri) ?: location.uri
+        val line = (location.line ?: 0) + 1
+        val column = (location.column ?: 0) + 1
+        open(source, uri, """{"startLineNumber":$line,"startColumn":$column,"endLineNumber":$line,"endColumn":$column}""")
+    }
+
+    /** The URI of the model a language server knows as [name], for a model created without one. */
+    internal fun modelUriForServerName(name: String): String? {
+        if (name in liveModels) return name
+        return languageServers.firstNotNullOfOrNull { it.modelNamed(name) }?.uri
+    }
+
+    /**
+     * Applies [edits], Monaco's `IWorkspaceTextEdit`s (`{ resource, textEdit: { range, text } }`) grouped
+     * by URI, to the live models of those URIs, each one undo step, or to none of them: false when a
+     * URI is no live model's, or an edit cannot be read.
+     */
+    internal fun applyMonacoEdits(edits: Map<String, List<JsonObject>>): Boolean {
+        val byModel = edits.entries.associate { (uri, list) ->
+            val model = modelByUri(modelUriForServerName(uri) ?: uri) ?: return false
+            model to list.map { textEdit ->
+                TextEdit(
+                    rangeIn(model.state.document, textEdit["range"]) ?: return false,
+                    (textEdit["text"] as? JsonPrimitive)?.content.orEmpty(),
+                )
+            }
+        }
+        return applyToModels(byModel)
     }
 
     /** Replaces the original text, the modified text, or both, clearing each one's undo history, as [setValue] does. `null` leaves a side as it is. */
@@ -648,10 +1068,10 @@ object AardinkWeb {
 
     /**
      * Replaces the whole text and clears undo history, like Monaco's `setValue`. Fires `onChange`.
-     * For a replacement the user can undo, use [replaceValue].
+     * For a replacement the user can undo, use [replaceValue]. With no model shown, nothing happens.
      */
     fun setValue(handle: AardinkEditorHandle, text: String) {
-        handle.state.value.loadText(text)
+        if (handle.hasModel.value) handle.state.value.loadText(text)
     }
 
     /**
@@ -662,7 +1082,7 @@ object AardinkWeb {
      * [getAlternativeVersionId] to its value then. Works in a read-only editor, as [setValue] does.
      * Returns whether the text changed.
      */
-    fun replaceValue(handle: AardinkEditorHandle, text: String): Boolean = handle.state.value.replaceText(text)
+    fun replaceValue(handle: AardinkEditorHandle, text: String): Boolean = handle.hasModel.value && handle.state.value.replaceText(text)
 
     /**
      * Applies [edits] as one undo step, keeping the history, as Monaco's `executeEdits`: each is
@@ -677,7 +1097,7 @@ object AardinkWeb {
      * @throws IllegalArgumentException if two edits overlap.
      */
     fun executeEdits(handle: AardinkEditorHandle, edits: List<WebEdit>, endSelections: List<WebSelection>? = null): Boolean {
-        if (handle.options.value.readOnly || handle.readOnlyOverride) return false
+        if (handle.options.value.readOnly || handle.readOnlyOverride || !handle.hasModel.value) return false
         val state = handle.state.value
         val document = state.document
         val textEdits = edits.map { edit ->
@@ -748,26 +1168,19 @@ object AardinkWeb {
     fun currentOptions(handle: AardinkEditorHandle): WebEditorOptions = handle.options.value
 
     /**
-     * Replaces every option. Changing [WebEditorOptions.language] keeps the text, the selection
-     * and the undo history: the editor's state takes the new language's tokenizer.
+     * Replaces every option. Changing [WebEditorOptions.language] sets the shown model's language,
+     * as [setModelLanguage] does: the text, the selection and the undo history stay.
      */
     fun updateOptions(handle: AardinkEditorHandle, options: WebEditorOptions) {
-        if (options.language != handle.options.value.language) {
-            val language = resolveLanguage(handle.registry, options.language)
-            if (language.id != handle.language.value.id) {
-                // The same state with a new tokenizer: text, selection and undo history survive.
-                handle.state.value.tokenizer = language.tokenizer
-                handle.language.value = language
-                handle.foldState.unfoldAll()
-            }
-        }
+        val languageChanged = options.language != handle.options.value.language
         handle.options.value = options
-        followedByServers(handle)
+        if (languageChanged && handle.hasModel.value) setModelLanguage(handle.model.value, options.language)
     }
 
-    /** Every connection takes up or lets go of [handle], as what it shows now says. */
-    private fun followedByServers(handle: AardinkEditorHandle) {
-        languageServers.toList().forEach { it.follow(handle) }
+    /** Every connection takes up or lets go of [model], as its language and life now say. */
+    private fun followedByServers(model: AardinkModelHandle) {
+        if (model.placeholder) return
+        languageServers.toList().forEach { it.follow(model) }
     }
 
     /**
@@ -1530,13 +1943,18 @@ object AardinkWeb {
     /**
      * Stops the editor: removes its composition, cancels its background work and drops the
      * listeners. Safe to call more than once. The container element itself is left in place for
-     * the host to remove or reuse.
+     * the host to remove or reuse. A model the editor made for itself is disposed with it; one from
+     * [createModel] stays, for another editor to show.
      */
     fun dispose(handle: AardinkEditorHandle) {
         if (handle.disposed.value) return
         handle.disposed.value = true
         mountedEditors -= handle
-        followedByServers(handle)
+        val shown = handle.model.value
+        handle.stopListeningTo(shown)
+        if (shown.owner === handle) disposeModel(shown)
+        handle.placeholder?.let(::disposeModel)
+        handle.onDidChangeModel = null
         // The window first, then its canvas's WebGL context, then the element: out of the page,
         // Compose Multiplatform 1.13 would dispose the window too, but only after it is out.
         handle.stopFollowingSize?.let(::callStop)
@@ -1610,7 +2028,9 @@ private fun EditorContent(handle: AardinkEditorHandle) {
     val service = handle.languageService
     val options = handle.options.value
     // By the language asked for, as a server follows it: an unknown one shows as plain text.
-    val inlineSources = AardinkWeb.inlineCompletionSources(options.language) ?: AardinkWeb.inlineCompletionSources(handle.language.value.id)
+    val inlineSources =
+        AardinkWeb.inlineCompletionSources(handle.model.value.languageId.value)
+            ?: AardinkWeb.inlineCompletionSources(handle.language.value.id)
     val inlineCompletions = remember(inlineSources) { inlineSources?.let(::WebInlineCompletions) }
     var showGoToLine by remember { mutableStateOf(false) }
     EditorEffects(handle, state, service)
@@ -1658,9 +2078,10 @@ private fun EditorContent(handle: AardinkEditorHandle) {
                 onCursorChange = { line, column -> handle.onCursorChange?.invoke(line, column) },
                 onDiagnosticsChange = { diagnostics -> AardinkWeb.reportDiagnostics(handle, diagnostics) },
                 keyboardToolbarPlacement = KeyboardToolbarPlacement.platformDefault,
-                options = editorOptionsOf(options),
+                options = editorOptionsOf(options).let { if (handle.hasModel.value) it else it.copy(readOnly = true) },
                 onRequestGoToLine = { showGoToLine = true },
                 onOpenLink = remember(handle) { { target -> AardinkWeb.openLink(handle, target) } },
+                onNavigateToLocation = remember(handle) { { location -> AardinkWeb.openEditor(handle, location) } },
                 inlineCompletionProvider = inlineCompletions,
                 onSearchWorkspace = handle.onSearchWorkspace.value?.let { listener ->
                     { query, find -> listener(searchWorkspaceJson(query, find)) }

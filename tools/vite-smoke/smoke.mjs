@@ -1395,6 +1395,104 @@ async function grammarCheck(page) {
  * A language configuration from JavaScript, RegExp literals included: typing over a selection
  * surrounds it, and Enter follows a rule whose regex has a flag.
  */
+/**
+ * Models: createModel with a language found by a file name, an editor showing one, setModel and back
+ * with a view state, a provider told which model it is asked about, and F12 to a place in another
+ * model handed to an editor opener, which shows it.
+ */
+async function modelsCheck(page) {
+  setPhase('models');
+  const state = await page.evaluate(async (mount) => {
+    window.__smokeEditor?.dispose();
+    window.__smokeDiff?.dispose();
+    document.getElementById('check')?.remove();
+    const { createEditor, createModel, getModels, registerEditorOpener, registerLanguage } = window.__aardink;
+    const asked = [];
+    await registerLanguage(
+      { id: 'toy-models', filenames: ['Toyfile'], extensions: ['.toym'], grammar: { tokenizer: { root: [] } } },
+      {
+        provideDefinition: (_text, _line, _column, model) => {
+          asked.push(model?.uri);
+          return { uri: 'file:///work/b.toym', range: { startLineNumber: 2, startColumn: 1, endLineNumber: 2, endColumn: 4 } };
+        },
+      },
+    );
+    const a = await createModel('call far\nsecond', undefined, 'file:///work/Toyfile');
+    const b = await createModel('one\nfar away', undefined, 'file:///work/b.toym');
+    const editor = await createEditor(eval(mount), undefined, { model: a });
+    window.__smokeEditor = editor;
+    editor.setSelections([{ selectionStartLineNumber: 2, selectionStartColumn: 2, positionLineNumber: 2, positionColumn: 4 }]);
+    const saved = editor.saveViewState();
+    editor.setModel(b);
+    const switched = editor.getValue();
+    editor.setModel(a);
+    editor.restoreViewState(saved);
+    await new Promise((r) => setTimeout(r, 300));
+    const restored = editor.getSelections()[0];
+    let shownElsewhere = false;
+    try {
+      const other = document.createElement('div');
+      await createEditor(other, undefined, { model: a });
+    } catch {
+      shownElsewhere = true;
+    }
+    const opened = [];
+    await registerEditorOpener({
+      openCodeEditor(source, uri, place) {
+        opened.push({ same: source === editor, uri, line: place?.startLineNumber ?? place?.lineNumber });
+        source.setModel(b);
+        return true;
+      },
+    });
+    editor.setSelections([{ selectionStartLineNumber: 1, selectionStartColumn: 7, positionLineNumber: 1, positionColumn: 7 }]);
+    window.__models = { asked, opened, a, b };
+    return {
+      languages: [a.getLanguageId(), b.getLanguageId()],
+      switched,
+      restored: [restored.positionLineNumber, restored.positionColumn],
+      shownElsewhere,
+      listed: (await getModels()).filter((m) => m === a || m === b).length,
+      sameObject: editor.getModel() === a,
+    };
+  }, MOUNT);
+  await page.mouse.click(300, 20);
+  await page.evaluate(() => window.__smokeEditor.setSelections([{ selectionStartLineNumber: 1, selectionStartColumn: 7, positionLineNumber: 1, positionColumn: 7 }]));
+  await page.keyboard.press('F12');
+  await page.waitForFunction(() => window.__models.opened.length > 0, { timeout: 10000 }).catch(() => {});
+  const after = await page.evaluate(() => ({
+    asked: window.__models.asked,
+    opened: window.__models.opened,
+    shows: window.__smokeEditor.getModel()?.uri,
+  }));
+  const stale = await page.evaluate(async () => {
+    const { createModel } = window.__aardink;
+    const old = await createModel('old', 'plaintext', 'file:///work/stale.txt');
+    old.dispose();
+    const replacement = await createModel('new', 'plaintext', 'file:///work/stale.txt');
+    let refused = false;
+    try {
+      old.setValue('through a stale object');
+    } catch {
+      refused = true;
+    }
+    old.dispose();
+    const kept = !replacement.isDisposed() && replacement.getValue() === 'new';
+    replacement.dispose();
+    return { refused, kept };
+  });
+  return {
+    'a model\'s language comes from its file name or extension': state.languages.join() === 'toy-models,toy-models',
+    'setModel shows another model\'s text': state.switched === 'one\nfar away',
+    'a view state brings the selection back': state.restored.join() === '2,4',
+    'a model shown in one editor is refused by another': state.shownElsewhere,
+    'getModels lists the models, one object each': state.listed === 2 && state.sameObject,
+    'a provider is told which model it is asked about': after.asked.includes('file:///work/Toyfile'),
+    'F12 to another model goes to the opener, which shows it':
+      after.opened[0]?.same === true && after.opened[0]?.uri === 'file:///work/b.toym' && after.opened[0]?.line === 2 && after.shows === 'file:///work/b.toym',
+    'a disposed model\'s object refuses to be used, and leaves a new model under its uri alone': stale.refused && stale.kept,
+  };
+}
+
 async function configurationCheck(page) {
   setPhase('language configuration');
   const value = () => page.evaluate(() => window.__smokeEditor.getValue());
@@ -1481,6 +1579,7 @@ try {
     ...(await providersCheck(desktop)),
     ...(await fontCheck(desktop)),
     ...(await diffCheck(desktop)),
+    ...(await modelsCheck(desktop)),
   };
   Object.assign(interactions, editorChecks);
   for (const [name, ok] of Object.entries(editorChecks)) console.log(`  ${ok ? 'ok  ' : 'FAIL'} ${name}`);

@@ -160,7 +160,7 @@ pnpm; skipped with `-SkipWasm`), the sample build, the Roborazzi screenshot chec
 - **Public API discipline** — run `./gradlew updateAbiAll` after any intentional API change
   and commit the updated dumps under `*/api/`. Every public symbol added, changed or removed
   must be in the current version's API ledger, [docs/AARDINK_ROADMAP.md](docs/AARDINK_ROADMAP.md)
-  §17 for 0.12 (0.10's is §16, 0.9's is §15, 0.8's is §14, 0.7's is §11; the 0.6 ledger is [docs/AARDINK_0.6_PLAN.md](docs/AARDINK_0.6_PLAN.md) §5), and,
+  §18 for 0.13 (0.12's is §17, 0.10's is §16, 0.9's is §15, 0.8's is §14, 0.7's is §11; the 0.6 ledger is [docs/AARDINK_0.6_PLAN.md](docs/AARDINK_0.6_PLAN.md) §5), and,
   if it breaks consumers, in that version's `docs/MIGRATION_0.x.md`. Nothing public is added
   without that.
 - **License:** Apache 2.0 — all new files must include the Apache 2.0 header
@@ -230,11 +230,12 @@ The `editor` module is intentionally language-agnostic:
 | `CodeEditorLayout` | Top-level composable — the main entry point for consumers |
 | `EditorOptions` | The editor's switches: read-only, soft wrap, gutter, minimap, sticky scroll, brackets, tabs; `inlayHints`, `codeLens`, `semanticHighlighting` (off by default) |
 | `CodeEditorState` / `rememberCodeEditorState()` | State holder: text, `selections`, `applyTextEdits()`, undo (`canUndo`, `pushUndoStop`, `alternativeVersionId`) |
+| `EditorViewState` / `CodeEditorState.saveViewState` | Where the reader is (selections, scroll, folds), to switch documents in one layout and come back; `CodeEditorState(uri)` names a document |
 | `ContentChange` / `CodeEditorState.addContentListener` | Edits as they happen, with ranges and inserted text; `addSelectionListener` for selections |
 | `EditorCommand` / `CodeEditorState.execute` | What a key or menu does, for a host's buttons; `availableCommands` to enable them |
 | `DeclarativeGrammar` / `DeclarativeTokenizer` | Highlighting from a Monarch grammar as JSON, one grammar embedding another through a resolver by id (`:languages`) |
 | `LanguageConfiguration` / `LanguageDefinition.withConfiguration` | VS Code's `language-configuration.json`: closing pairs, surround, Enter rules, comments, folding markers (`:languages`) |
-| `AardinkWeb` | The browser bridge (`:editor-web`); the npm package wraps it in a Monaco-shaped API, with `connectLanguageServer` and `registerInlineCompletionsProvider` |
+| `AardinkWeb` | The browser bridge (`:editor-web`); the npm package wraps it in a Monaco-shaped API, with models (`createModel`, `setModel`, `registerEditorOpener`), `connectLanguageServer` and `registerInlineCompletionsProvider` |
 | `LanguageService` | Interface — completions (with `resolveCompletion`), diagnostics, hover, formatting, code actions, definition, signature help, rename, inlay hints, code lenses (`CodeLens`), semantic tokens |
 | `InlayHint` / `CodeLens` | A label inside a line; a clickable title in a row above one (a blank title: not known yet, asked again on screen) |
 | `InlineCompletionProvider` / `InlineCompletion` | Ghost text at the caret, for an assistant: `CodeEditorLayout(inlineCompletionProvider)`, Tab to accept |
@@ -270,7 +271,7 @@ The single source of truth for the published version is `VERSION_NAME` in
 `gradle.properties`. `editor`, `languages`, `languages-lsp` and `editor-web` read it through the
 vanniktech Maven Publish plugin, and `:sample-web` stamps it into the npm package — never
 hardcode a version in `build.gradle.kts`. Between releases `VERSION_NAME` is the next version
-with a `-SNAPSHOT` suffix (now `0.12.0-SNAPSHOT`); `create-release.ps1` suggests the version
+with a `-SNAPSHOT` suffix (now `0.13.0-SNAPSHOT`); `create-release.ps1` suggests the version
 without the suffix, and the first commit after a release moves `VERSION_NAME` to the next
 `-SNAPSHOT`.
 

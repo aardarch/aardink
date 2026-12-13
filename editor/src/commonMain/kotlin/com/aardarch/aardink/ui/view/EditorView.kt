@@ -329,6 +329,30 @@ internal class EditorView(val state: CodeEditorState) : DocumentChangeListener {
     private var revealCenter = false
     private var revealRequests by mutableIntStateOf(0)
 
+    /** A horizontal scroll to put back in the next layout pass, from [restoreTop]; NaN for none. */
+    private var restoredScrollX = Float.NaN
+
+    /** The line at the top of the view and how far into it the view has scrolled, as of the last layout pass (or [restoreTop]). */
+    val topLine: Int get() = anchorLine
+
+    /** See [topLine]. */
+    val topLineOffset: Float get() = anchorOffset
+
+    /**
+     * Scrolls so that [line] is at the top, [offset] pixels into it, and the view [scrollX] across,
+     * in the next layout pass: a saved view state put back. Folds and wrap are those of that pass, so
+     * this lands on the same text whatever the width.
+     */
+    fun restoreTop(line: Int, offset: Float, scrollX: Float) {
+        anchorLine = line.coerceAtLeast(0)
+        anchorOffset = offset.coerceAtLeast(0f)
+        restoreAnchor = true
+        restoredScrollX = scrollX.coerceAtLeast(0f)
+        revealTarget = -1
+        smoothScroll = null
+        revealRequests++
+    }
+
     /** What the last layout pass put on screen. */
     var frame by mutableStateOf(ViewFrame.Empty)
         private set
@@ -586,6 +610,10 @@ internal class EditorView(val state: CodeEditorState) : DocumentChangeListener {
             )
         }
         if (scroll.contentWidth != contentWidth) scroll.contentWidth = contentWidth
+        if (!restoredScrollX.isNaN()) {
+            scrollX = restoredScrollX
+            restoredScrollX = Float.NaN
+        }
         scrollX = if (style.softWrap) 0f else scrollX.coerceIn(0f, (contentWidth - width).coerceAtLeast(0f))
         if (scrollY != scroll.scrollY) scroll.placeY(scrollY)
         if (scrollX != scroll.scrollX) scroll.placeX(scrollX)

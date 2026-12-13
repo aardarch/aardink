@@ -22,6 +22,7 @@ package com.aardarch.aardink.sampleweb
 
 import com.aardarch.aardink.web.AardinkDiffHandle
 import com.aardarch.aardink.web.AardinkEditorHandle
+import com.aardarch.aardink.web.AardinkModelHandle
 import com.aardarch.aardink.web.AardinkWeb
 import kotlinx.coroutines.DisposableHandle
 import kotlinx.coroutines.await
@@ -360,5 +361,130 @@ fun aardinkDiffDispose(id: Int) {
     handles.remove(entry.modifiedId)
     AardinkWeb.diffDispose(entry.diff)
 }
+
+// ── Models: Monaco's createModel, getModel and setModel. A model is named by its URI. ──
+
+private fun model(uri: String): AardinkModelHandle =
+    AardinkWeb.modelByUri(uri) ?: error("No Aardink model with the uri '$uri'; it was never created or is already disposed")
+
+/** [text] as a JSON string. */
+private fun jsonString(text: String): String = buildString {
+    append('"')
+    for (c in text) {
+        when {
+            c == '"' || c == '\\' -> append('\\').append(c)
+            c < ' ' -> append("\\u").append(c.code.toString(16).padStart(4, '0'))
+            else -> append(c)
+        }
+    }
+    append('"')
+}
+
+/** The id [handles] has [editor] under, or 0. */
+private fun idOf(editor: AardinkEditorHandle): Int = handles.entries.firstOrNull { it.value === editor }?.key ?: 0
+
+/**
+ * Makes a model; see `AardinkWeb.createModel`. [language] and [uri] may be null. Returns its info as
+ * [aardinkModelInfo] does, or `{ "error" }` with what was wrong.
+ */
+@JsExport
+fun aardinkCreateModel(text: String, language: String?, uri: String?): String = try {
+    AardinkWeb.modelInfoJson(AardinkWeb.createModel(text, language, uri))
+} catch (e: IllegalArgumentException) {
+    """{"error":${jsonString(e.message ?: "not a model")}}"""
+}
+
+/** The URIs of every live model, as a JSON array, in the order they were made. */
+@JsExport fun aardinkModels(): String = AardinkWeb.models().joinToString(",", "[", "]") { jsonString(it.uri) }
+
+/** Disposes a model. Safe to call twice; the second call is a no-op. */
+@JsExport
+fun aardinkModelDispose(uri: String) {
+    AardinkWeb.modelByUri(uri)?.let(AardinkWeb::disposeModel)
+}
+
+@JsExport fun aardinkModelGetValue(uri: String): String = AardinkWeb.getModelValue(model(uri))
+
+@JsExport fun aardinkModelSetValue(uri: String, text: String) = AardinkWeb.setModelValue(model(uri), text)
+
+/** A 1-based line's text, "" for a line the model does not have. */
+@JsExport fun aardinkModelGetLineContent(uri: String, line: Int): String = AardinkWeb.getModelLineContent(model(uri), line)
+
+/** JSON `{ uri, id, languageId, lineCount, versionId, alternativeVersionId, disposed }`; for a model gone, `{ uri, disposed: true }`. */
+@JsExport
+fun aardinkModelInfo(uri: String): String =
+    AardinkWeb.modelByUri(uri)?.let(AardinkWeb::modelInfoJson) ?: """{"uri":${jsonString(uri)},"disposed":true}"""
+
+@JsExport fun aardinkModelSetLanguage(uri: String, languageId: String) = AardinkWeb.setModelLanguage(model(uri), languageId)
+
+/** Monaco's module-level `setModelMarkers(model, owner, markers)`, with the markers as a JSON array. */
+@JsExport
+fun aardinkModelSetMarkers(uri: String, owner: String, diagnosticsJson: String) =
+    AardinkWeb.setModelMarkersJson(model(uri), owner, diagnosticsJson)
+
+/** JSON `{ versionId, isUndoing, isRedoing, isFlush, changes }` at each edit of the model, or `null` to stop. */
+@JsExport
+fun aardinkOnDidChangeModelContent(uri: String, callback: ((String) -> Unit)?) = AardinkWeb.onDidChangeModelContent(model(uri), callback)
+
+/** Called before the model is disposed, or `null` to stop. */
+@JsExport fun aardinkOnWillDisposeModel(uri: String, callback: (() -> Unit)?) = AardinkWeb.onWillDisposeModel(model(uri), callback)
+
+/** Called with each new model's info, as [aardinkModelInfo] gives it, or `null` to stop. */
+@JsExport
+fun aardinkOnDidCreateModel(callback: ((String) -> Unit)?) =
+    AardinkWeb.onDidCreateModel(callback?.let { listener -> { created -> listener(AardinkWeb.modelInfoJson(created)) } })
+
+/**
+ * Mounts an editor showing the model [uri], or none for "", as Monaco's `create` with a `model`.
+ * Returns its id, or 0 when the model is disposed or shown in another editor.
+ */
+@JsExport
+fun aardinkCreateWithModel(containerId: String, uri: String, optionsJson: String): Int = try {
+    val handle = AardinkWeb.mount(containerId, if (uri.isEmpty()) null else model(uri), AardinkWeb.parseOptions(optionsJson))
+    val id = nextHandleId++
+    handles[id] = handle
+    id
+} catch (e: IllegalStateException) {
+    0
+}
+
+/** The URI of the model the editor shows, or "" for none. */
+@JsExport fun aardinkGetModel(id: Int): String = AardinkWeb.editorModel(handle(id))?.uri.orEmpty()
+
+/** Shows the model [uri] in the editor, or none for "". Returns "" when it worked, else what was wrong. */
+@JsExport
+fun aardinkSetModel(id: Int, uri: String): String = try {
+    AardinkWeb.setEditorModel(handle(id), if (uri.isEmpty()) null else model(uri))
+    ""
+} catch (e: IllegalStateException) {
+    e.message ?: "the model cannot be shown"
+}
+
+/** JSON `{ oldModelUrl, newModelUrl }` each time the editor shows another model, or `null` to stop. */
+@JsExport fun aardinkOnDidChangeModel(id: Int, callback: ((String) -> Unit)?) = AardinkWeb.onDidChangeModel(handle(id), callback)
+
+/** Where the editor is looking at its model, as JSON, or "null" without one. */
+@JsExport fun aardinkSaveViewState(id: Int): String = AardinkWeb.saveViewStateJson(handle(id))
+
+@JsExport fun aardinkRestoreViewState(id: Int, viewStateJson: String) = AardinkWeb.restoreViewStateJson(handle(id), viewStateJson)
+
+/** Shows two models in the diff editor. Returns "" when it worked, else what was wrong. */
+@JsExport
+fun aardinkDiffSetModel(id: Int, originalUri: String, modifiedUri: String): String = try {
+    AardinkWeb.diffSetModels(diff(id), model(originalUri), model(modifiedUri))
+    ""
+} catch (e: IllegalStateException) {
+    e.message ?: "the models cannot be shown"
+} catch (e: IllegalArgumentException) {
+    e.message ?: "the models cannot be shown"
+}
+
+/**
+ * Called with the editor's id, a URI and a Monaco `IRange` as JSON when a definition, a reference or
+ * a link leads to another file, for the page's openers; `null` to stop. See `AardinkWeb.onOpenEditor`.
+ */
+@JsExport
+fun aardinkOnOpenEditor(callback: ((Int, String, String) -> Unit)?) =
+    AardinkWeb.onOpenEditor(callback?.let { open -> { source, uri, rangeJson -> open(idOf(source), uri, rangeJson) } })
 
 @JsExport fun aardinkVersion(): String = BuildInfo.VERSION

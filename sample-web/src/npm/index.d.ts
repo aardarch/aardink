@@ -16,8 +16,15 @@
 
 /** Editor options. Every field is optional; `updateOptions` changes only the ones you pass. */
 export interface AardinkOptions {
-  /** Initial text. Only read by `createEditor`. */
+  /** Initial text. Only read by `createEditor`, and not with `model`. */
   value?: string;
+  /**
+   * The model to show, as Monaco's `create` with a `model`: one from `createModel`, or `null` for an
+   * editor with no model (read-only and empty until `setModel`). Only read by `createEditor`; without
+   * it the editor makes a model of its own from `value` and `language`, disposed with the editor. A
+   * model shows in one editor at a time: one shown elsewhere, or disposed, makes `createEditor` reject.
+   */
+  model?: AardinkModel | null;
   /** A language id: kotlin, typescript, json, toml, xml, html, css, markdown, plaintext. */
   language?: string;
   /**
@@ -434,7 +441,64 @@ export interface AardinkEditor {
   getSelections(): AardinkSelection[];
   /** Replaces the selections; the first becomes the primary one. */
   setSelections(selections: AardinkSelection[]): void;
+  /** The model shown, or null for none. */
+  getModel(): AardinkModel | null;
+  /**
+   * Shows another model, or none for `null`, as Monaco's `setModel`: the undo history, markers and
+   * decorations stay with each model, and the popups close. A model of the editor's own (one made from
+   * `value`) is disposed when it is replaced. Throws for a model disposed or shown in another editor.
+   * Pair it with `saveViewState`/`restoreViewState` to come back where the reader was.
+   */
+  setModel(model: AardinkModel | null): void;
+  /** Called after `setModel`, with the URIs of the model before and after (null for none). */
+  onDidChangeModel(listener: (event: { oldModelUrl: string | null; newModelUrl: string | null }) => void): { dispose(): void };
+  /**
+   * Where the reader is in the model shown, as Monaco's `saveViewState`: the selections, the scroll
+   * and the folds. Null with no model. Keep one per model to switch between them.
+   */
+  saveViewState(): AardinkViewState | null;
+  /** Puts back a view state from `saveViewState`, after `setModel` too; `null` does nothing. */
+  restoreViewState(state: AardinkViewState | null): void;
   /** Stops the editor. Safe to call twice. Remove or reuse the container yourself. */
+  dispose(): void;
+}
+
+/**
+ * Monaco's `ICodeEditorViewState`, as far as Aardink keeps one: the selections, the first line in
+ * view (1-based) and how far it is scrolled past, the horizontal scroll, and the folded lines (1-based).
+ * Treat it as opaque: store it and give it back.
+ */
+export interface AardinkViewState {
+  cursorState: AardinkSelection[];
+  viewState: { firstLine: number; firstLineOffset: number; scrollLeft: number };
+  folded: number[];
+}
+
+/**
+ * A document apart from any editor, as Monaco's `ITextModel`: from `createModel`, or an editor's own.
+ * It keeps its text, undo history, language and markers while no editor shows it. The same model is
+ * always the same object.
+ */
+export interface AardinkModel {
+  /** A number Aardink gives it, as Monaco's `model.id`. */
+  readonly id: string;
+  /** Its URI as a string: the one given to `createModel`, else `inmemory://model/N`. */
+  readonly uri: string;
+  getValue(): string;
+  /** Replaces the text and clears the undo history, as the editor's `setValue`. */
+  setValue(text: string): void;
+  getLanguageId(): string;
+  getLineCount(): number;
+  /** A 1-based line's text, `''` for a line it does not have. */
+  getLineContent(lineNumber: number): string;
+  getVersionId(): number;
+  getAlternativeVersionId(): number;
+  /** Called at each edit, whether an editor shows the model or not. */
+  onDidChangeContent(listener: (event: AardinkContentChange) => void): { dispose(): void };
+  /** Called just before the model is disposed. */
+  onWillDispose(listener: () => void): { dispose(): void };
+  isDisposed(): boolean;
+  /** Ends the model; an editor showing it is left with no model. Safe to call twice. */
   dispose(): void;
 }
 
@@ -493,7 +557,10 @@ export interface AardinkLanguageDefinition {
    */
   inheritCompletions?: boolean;
   displayName?: string;
+  /** The file extensions it is for, with their dot, e.g. `['.mylang']`: `createModel` picks the language by its URI. */
   extensions?: string[];
+  /** Whole file names it is for, e.g. `['Dockerfile']`, as Monaco's `filenames`. */
+  filenames?: string[];
   /** As in Monaco's language configuration: what Ctrl/Cmd+/ comments with. */
   comments?: { lineComment?: string; blockComment?: [string, string] };
   /**
@@ -737,7 +804,9 @@ export interface AardinkHover {
  * What a registered language knows beyond its grammar. Each gets the whole text and, where it
  * asks about a place, a 1-based line and column; each may answer at once or with a Promise. With
  * `extends`, the built-in language's answers come after these, less any completion with the same
- * `kind` and `label` as one of yours (see `inheritCompletions` to leave them all out).
+ * `kind` and `label` as one of yours (see `inheritCompletions` to leave them all out). Each also
+ * gets, after the arguments below, the AardinkModel asked about as its last argument (Monaco's
+ * `model`), for a provider that needs the URI or other models.
  */
 export interface AardinkLanguageProviders {
   /**
@@ -845,7 +914,8 @@ export interface AardinkLanguageProviders {
   /**
    * Quick fixes and refactorings for `range`, as Monaco's `provideCodeActions`, with the markers of
    * `provideDiagnostics`' last answer that touch it. An action with edits to another file (a
-   * `resource`) is left out; its `command` goes to `runCodeLensCommand` after its edits.
+   * `resource`) is offered when that file is a live model, and applies to every file or none; else it
+   * is left out. Its `command` goes to `runCodeLensCommand` after its edits.
    */
   provideCodeActions?(
     text: string,
@@ -854,7 +924,8 @@ export interface AardinkLanguageProviders {
   ): AardinkCodeAction[] | { actions: AardinkCodeAction[] } | null | Promise<AardinkCodeAction[] | { actions: AardinkCodeAction[] } | null>;
   /**
    * The edits that rename the symbol at a place to `newName`, as Monaco's `provideRenameEdits`, for
-   * F2. Its presence offers rename. `{ rejectReason }`, or edits to another file, rename nothing.
+   * F2. Its presence offers rename. Edits to another file (a `resource`) apply when it is a live
+   * model, each as one undo step; when one is not, or `{ rejectReason }`, nothing is renamed.
    */
   provideRenameEdits?(text: string, line: number, column: number, newName: string): AardinkWorkspaceEdit | { rejectReason: string } | null | Promise<AardinkWorkspaceEdit | { rejectReason: string } | null>;
   /**
@@ -907,9 +978,12 @@ export interface AardinkSignatureHelp {
   activeParameter: number;
 }
 
-/** Monaco's `WorkspaceEdit`, for this text: an edit with a `resource` is another file's. */
+/**
+ * Monaco's `WorkspaceEdit`: an edit with a `resource` (an AardinkModel, its URI, or an object whose
+ * `toString()` is one) that is not the model asked about is another file's.
+ */
 export interface AardinkWorkspaceEdit {
-  edits: { resource?: unknown; textEdit: AardinkTextEdit }[];
+  edits: { resource?: AardinkModel | string | { toString(): string }; textEdit: AardinkTextEdit }[];
 }
 
 /** Monaco's `CodeAction`, as far as the editor reads one. */
@@ -991,8 +1065,10 @@ export function registerTheme(name: string, theme: AardinkThemeData | object): P
  * Resolves once the connection has been asked for, not once it is up. A server that cannot be
  * reached, or that drops later, is said on the console and the editors go on with their language's
  * own service. Nothing reconnects by itself: call this again for that. A rename reaching other
- * files, and `workspace/applyEdit`, are refused. `dispose()` closes each document and shuts the
- * server down.
+ * files applies when each file is a live model, and so does `workspace/applyEdit`; otherwise nothing
+ * of it does. The server follows every model of the language, each under its URI (an `inmemory:` one
+ * under `file:///aardink/model-N` with the language's extension), opened and closed with the model.
+ * `dispose()` closes each document and shuts the server down.
  */
 export function connectLanguageServer(url: string | URL, languageId: string): Promise<{ dispose(): void }>;
 
@@ -1071,6 +1147,41 @@ export function createEditor(
   onChange?: (text: string) => void,
   options?: AardinkOptions,
 ): Promise<AardinkEditor>;
+
+/**
+ * Makes a model, as Monaco's `editor.createModel`. The language is `language`, else the one whose
+ * `extensions` or `filenames` match the URI, else plaintext. Rejects for a URI a live model has.
+ */
+export function createModel(value: string, language?: string | null, uri?: string | { toString(): string } | null): Promise<AardinkModel>;
+
+/** The live model with that URI, or null. */
+export function getModel(uri: string | { toString(): string }): Promise<AardinkModel | null>;
+
+/** Every live model, those editors made for themselves included, in the order they were made. */
+export function getModels(): Promise<AardinkModel[]>;
+
+/** Changes a model's language, as Monaco's `editor.setModelLanguage`. */
+export function setModelLanguage(model: AardinkModel | string, languageId: string): Promise<void>;
+
+/** Monaco's `editor.setModelMarkers`: an owner's markers on a model, shown or not. */
+export function setModelMarkers(model: AardinkModel | string, owner: string, markers: AardinkDiagnostic[]): Promise<void>;
+
+/** Called with each new model, as Monaco's `editor.onDidCreateModel`. */
+export function onDidCreateModel(listener: (model: AardinkModel) => void): Promise<{ dispose(): void }>;
+
+/**
+ * Monaco's `editor.registerEditorOpener`: Go to Definition, a reference or a link that leads to a URI
+ * other than the editor's model asks the openers, in the order they were registered, until one resolves true.
+ * `source` is the editor it came from. Open the file, then `setModel` and reveal the place, in that
+ * editor or another one. With no opener (or none that answers true) nothing happens.
+ */
+export function registerEditorOpener(opener: {
+  openCodeEditor(
+    source: AardinkEditor | null,
+    resource: string,
+    selectionOrPosition?: AardinkRange | { lineNumber: number; column: number },
+  ): boolean | Promise<boolean>;
+}): Promise<{ dispose(): void }>;
 
 /** For debugging a grammar: the tokens of `text` in `languageId`, per line, as Monaco's `tokenize` gives them. */
 export function tokenize(text: string, languageId: string): Promise<{ offset: number; type: string }[][]>;
@@ -1187,6 +1298,13 @@ export interface AardinkDiffEditor {
    * modified side, or text edited since the diff.
    */
   revertChange(index: number): boolean;
+  /** The models shown, as Monaco's `IDiffEditor.getModel()`. */
+  getModel(): { original: AardinkModel | null; modified: AardinkModel | null };
+  /**
+   * Shows two models from `createModel`, as Monaco's `IDiffEditor.setModel`. The ones shown before,
+   * the diff editor's own, are disposed. Throws for a model disposed or shown in another editor.
+   */
+  setModel(model: { original: AardinkModel; modified: AardinkModel }): void;
   /** Changes only the options passed. */
   updateOptions(options: Partial<AardinkDiffOptions>): void;
   /** Stops both editors. Safe to call twice. Remove or reuse the container yourself. */

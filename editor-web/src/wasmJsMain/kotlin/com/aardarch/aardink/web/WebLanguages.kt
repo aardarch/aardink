@@ -72,10 +72,12 @@ import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
+import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.doubleOrNull
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.put
 
 /**
  * What a language registered with [AardinkWeb.registerLanguage] knows beyond its grammar, answered
@@ -169,18 +171,42 @@ class WebLanguageProviders(
     val semanticTokens: (suspend (text: String) -> String?)? = null,
     val resolveCompletionItem: (suspend (itemJson: String) -> String?)? = null,
     val resolveCodeLens: (suspend (text: String, lensJson: String) -> String?)? = null,
-)
+) {
+    /**
+     * The same providers asked about one model, by [AardinkWeb.registerLanguage]'s dispatcher, which
+     * passes the model's URI along; null for providers given in Kotlin, which are asked as they are.
+     */
+    internal var perModel: ((uri: String) -> WebLanguageProviders)? = null
+}
 
 /**
  * [AardinkWeb.registerLanguage]'s one function for every provider, as [WebLanguageProviders]: each
  * goes by its member's name, with what it takes beyond the text as a JSON array. A new provider is
  * one more line here, and one in the npm package's `PROVIDERS`. A template's copy changes in
  * nothing: a dispatcher answers null for a name it does not know, which is no provider.
+ *
+ * Asked about a model ([WebLanguageProviders.perModel]), the arguments end with one more,
+ * `{ "aardinkModel": uri }`, which the npm package turns into the model for the provider.
  */
 internal fun dispatchedProviders(
     dispatcher: suspend (method: String, text: String, argsJson: String) -> String?,
     provided: Set<String>? = null,
-) = WebLanguageProviders(
+    modelUri: String? = null,
+): WebLanguageProviders {
+    val model = modelUri?.let { buildJsonObject { put("aardinkModel", it) }.toString() }
+    val ask: suspend (String, String, String) -> String? = if (model == null) {
+        dispatcher
+    } else {
+        { method: String, text: String, argsJson: String ->
+            dispatcher(method, text, if (argsJson == "[]") "[$model]" else "${argsJson.dropLast(1)},$model]")
+        }
+    }
+    return providersOver(ask, provided).also { providers ->
+        providers.perModel = { uri -> dispatchedProviders(dispatcher, provided, uri) }
+    }
+}
+
+private fun providersOver(dispatcher: suspend (String, String, String) -> String?, provided: Set<String>?) = WebLanguageProviders(
     completions = { text, line, column -> dispatcher("completions", text, "[$line,$column]") },
     hover = { text, line, column -> dispatcher("hover", text, "[$line,$column]") },
     diagnostics = { text -> dispatcher("diagnostics", text, "[]") },
@@ -214,7 +240,9 @@ internal fun dispatchedProviders(
     foldingRanges = provided.ifHas("foldingRanges") { text -> dispatcher("foldingRanges", text, "[]") },
     semanticTokens = provided.ifHas("semanticTokens") { text -> dispatcher("semanticTokens", text, "[]") },
     resolveCompletionItem = provided.ifHas("resolveCompletionItem") { itemJson -> dispatcher("resolveCompletionItem", "", "[$itemJson]") },
-    resolveCodeLens = provided.ifHas("resolveCodeLens") { text, lensJson -> dispatcher("resolveCodeLens", text, "[$lensJson]") },
+    resolveCodeLens = provided.ifHas("resolveCodeLens") { text, lensJson ->
+        dispatcher("resolveCodeLens", text, "[$lensJson]")
+    },
 )
 
 /** [provider] if the page has the provider [name] (see [has]), else null. */
@@ -270,6 +298,13 @@ internal class WebLanguageService private constructor(
     /** This language with [server] between the host's providers and the base: the host, then the server, then the base. */
     fun withServer(server: LanguageService): WebLanguageService = WebLanguageService(js, base, server, inheritCompletions)
 
+    /**
+     * This language for the model [uri]: providers of its own, which remember their last answers for
+     * that model alone, learn which model they are asked about, and can apply a rename or a code
+     * action to the other models it reaches.
+     */
+    fun forModel(uri: String): WebLanguageService = WebLanguageService(js.forModel(uri), base, server, inheritCompletions)
+
     override val completionsAreIncomplete: Boolean
         get() = js.lastIncomplete
 
@@ -308,11 +343,29 @@ private object NoLanguageService : LanguageService {
 private class JsProviderService(
     private val providers: WebLanguageProviders,
     override val triggerCharacters: Set<Char>,
-    autoFormatTriggerCharacters: Set<Char>,
+    private val autoFormatTriggerCharacters: Set<Char>,
     private val semanticLegend: WebSemanticLegend?,
+    /** The model this answers for, whose own edits are in a rename or action's `edits`; null when it is not known. */
+    private val modelUri: String? = null,
 ) : LanguageService {
 
     override val supportsRename: Boolean get() = providers.rename != null
+
+    /** These providers for the model [uri]; see [WebLanguageService.forModel]. */
+    fun forModel(uri: String) =
+        JsProviderService(providers.perModel?.invoke(uri) ?: providers, triggerCharacters, autoFormatTriggerCharacters, semanticLegend, uri)
+
+    /**
+     * Applies the part of [parts] outside this model to the models it names, provided this model's
+     * text is still [asked], what the answer was about: all of it or nothing. True when nothing lies
+     * outside, or all of it was applied.
+     */
+    private fun appliedElsewhere(parts: WorkspaceParts, asked: CodeDocument): Boolean {
+        if (parts.elsewhere.isEmpty()) return true
+        val own = modelUri?.let(AardinkWeb::modelByUri) ?: return false
+        if (!own.state.document.contentEquals(asked)) return false
+        return AardinkWeb.applyMonacoEdits(parts.elsewhere)
+    }
 
     /** The provider's last diagnostics, for a code action provider's `markers`. */
     private var lastDiagnostics: List<WebDiagnostic> = emptyList()
@@ -412,8 +465,10 @@ private class JsProviderService(
         val answer = parsed(asked { providers.rename?.invoke(document.text, line + 1, column + 1, newName) } ?: return emptyList())
             as? JsonObject ?: return emptyList()
         if (answer.given("rejectReason") != null) return emptyList()
-        // Another file's edits leave the rename undone: half a rename is worse than none.
-        return workspaceEdits(document, answer) ?: emptyList()
+        // Other models' edits first, all or none: half a rename is worse than none. This model's
+        // edits are then the editor's to apply, which it does only on the text that was asked about.
+        val parts = workspaceParts(document, answer, modelUri) ?: return emptyList()
+        return if (appliedElsewhere(parts, document)) parts.here else emptyList()
     }
 
     override suspend fun semanticTokens(document: CodeDocument): List<Token> {
@@ -500,18 +555,32 @@ private class JsProviderService(
         return actions.mapNotNull { element ->
             val action = element as? JsonObject ?: return@mapNotNull null
             val title = action.string("title") ?: return@mapNotNull null
-            val edits = (action["edit"] as? JsonObject)?.let { workspaceEdits(document, it) ?: return@mapNotNull null }.orEmpty()
+            val parts = (action["edit"] as? JsonObject)?.let { workspaceParts(document, it, modelUri) ?: return@mapNotNull null }
+                ?: WorkspaceParts(emptyList(), emptyMap())
+            // An action reaching other models is left out unless this one is known, to apply its part after theirs.
+            val own = if (parts.elsewhere.isEmpty()) null else modelUri?.let(AardinkWeb::modelByUri) ?: return@mapNotNull null
             val command = action["command"] as? JsonObject
             val id = command?.string("id")
-            if (edits.isEmpty() && id == null) return@mapNotNull null
+            if (parts.here.isEmpty() && parts.elsewhere.isEmpty() && id == null) return@mapNotNull null
+            val runCommand: (suspend () -> Unit)? = id?.let { commandId ->
+                val argsJson = (command["arguments"] as? JsonArray)?.toString() ?: "[]"
+                suspend { runCommand(commandId, argsJson) }
+            }
             CodeAction(
                 title = title,
                 kind = codeActionKind(action.string("kind")),
-                edits = edits,
+                // With other models, this model's part goes in onApply, after theirs: never half an action.
+                edits = if (own == null) parts.here else emptyList(),
                 isPreferred = (action["isPreferred"] as? JsonPrimitive)?.booleanOrNull == true,
-                onApply = id?.let { commandId ->
-                    val argsJson = (command["arguments"] as? JsonArray)?.toString() ?: "[]"
-                    suspend { runCommand(commandId, argsJson) }
+                onApply = if (own == null) {
+                    runCommand
+                } else {
+                    suspend {
+                        if (appliedElsewhere(parts, document)) {
+                            if (parts.here.isNotEmpty()) own.state.applyTextEdits(parts.here)
+                            runCommand?.invoke()
+                        }
+                    }
                 },
             )
         }
@@ -687,7 +756,7 @@ private val MONACO_KINDS = listOf(
  * Monaco's `IRange` (1-based, end-exclusive), or the `replace` range of its `{ insert, replace }`,
  * as the document range it covers; null when absent or not a range in [document].
  */
-private fun rangeIn(document: CodeDocument, value: JsonElement?): IntRange? {
+internal fun rangeIn(document: CodeDocument, value: JsonElement?): IntRange? {
     val given = value as? JsonObject ?: return null
     val range = given["replace"] as? JsonObject ?: given
     val startLine = range.int("startLineNumber") ?: return null
@@ -785,6 +854,8 @@ internal fun languageFrom(
         throw IllegalArgumentException("grammar.${e.message}", e)
     }
     val extensions = (root["extensions"] as? JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.contentOrNull?.removePrefix(".") }.orEmpty()
+    // Whole names, as Monaco's `filenames`: `createModel` finds the language by its URI with them.
+    val fileNames = (root["filenames"] as? JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.contentOrNull }.orEmpty()
     fun characters(name: String): Set<Char>? = root.given(name)?.let { value ->
         val given = (value as? JsonArray)?.map { (it as? JsonPrimitive)?.takeIf { p -> p.isString }?.content }
         if (given == null || given.any { it == null || it.length != 1 }) {
@@ -820,6 +891,7 @@ internal fun languageFrom(
         id = id,
         displayName = root.string("displayName") ?: id,
         fileExtensions = extensions,
+        fileNames = fileNames,
         tokenizer = DeclarativeTokenizer(grammar) { grammars[it] },
         // A language with no folding of its own folds by indentation, as VS Code does.
         foldingProvider =
@@ -841,7 +913,11 @@ internal fun languageFrom(
             semanticLegend,
         ),
         // The page's folds replace the language's own, as a Monaco folding provider's do.
-        foldingProvider = providers.foldingRanges?.let { WebFoldingProvider(it, configured.foldingProvider) } ?: configured.foldingProvider,
+        foldingProvider =
+        providers.foldingRanges?.let { ask ->
+            WebFoldingProvider(ask, configured.foldingProvider) { uri -> providers.perModel?.invoke(uri)?.foldingRanges }
+        }
+            ?: configured.foldingProvider,
     )
 }
 
@@ -936,6 +1012,9 @@ private fun ChromeColors.orElse(base: ChromeColors): ChromeColors {
     )
 }
 
+/** [this] for the model [uri]: a registered language's folding provider learns which model it is asked about. */
+internal fun FoldingProvider.forModel(uri: String): FoldingProvider = (this as? WebFoldingProvider)?.forModel(uri) ?: this
+
 /** How many lenses that came without a command [LanguageService.codeLenses] resolves at a time. */
 private const val MAX_RESOLVED_LENSES = 100
 
@@ -943,7 +1022,15 @@ private const val MAX_RESOLVED_LENSES = 100
  * The page's folds ([ask], Monaco's `FoldingRange`s), in place of [own]: the language's, used while
  * there is no answer yet, and when the page's provider fails or answers nothing.
  */
-private class WebFoldingProvider(private val ask: suspend (text: String) -> String?, private val own: FoldingProvider) : FoldingProvider {
+private class WebFoldingProvider(
+    private val ask: suspend (text: String) -> String?,
+    private val own: FoldingProvider,
+    /** The page's provider asked about the model with a URI, which it is then told of; null when it cannot be. */
+    private val askFor: (uri: String) -> (suspend (text: String) -> String?)?,
+) : FoldingProvider {
+    /** This provider for the model [uri], which the page's provider learns it is asked about. */
+    fun forModel(uri: String): WebFoldingProvider = askFor(uri)?.let { WebFoldingProvider(it, own, askFor) } ?: this
+
     override fun foldableRanges(document: CodeDocument): List<FoldRange> = own.foldableRanges(document)
 
     override suspend fun requestFoldableRanges(document: CodeDocument): List<FoldRange> {
@@ -997,19 +1084,29 @@ private fun parseLocations(document: CodeDocument, json: String): List<Location>
     }
 }
 
+/** A workspace edit divided: what applies to the document asked about, and other models' text edits by URI. */
+private class WorkspaceParts(val here: List<TextEdit>, val elsewhere: Map<String, List<JsonObject>>)
+
 /**
- * The edits of Monaco's `WorkspaceEdit`, `{ edits: [{ textEdit: { range, text } }] }`, in [document];
- * null when one is another file's (it has a `resource`) or cannot be read, as nothing of it applies then.
+ * The edits of Monaco's `WorkspaceEdit`, `{ edits: [{ resource?, textEdit: { range, text } }] }`: those
+ * without a `resource`, or with [ownUri], in [document], and the rest by their `resource`. Null when
+ * one cannot be read, as nothing of it applies then.
  */
-private fun workspaceEdits(document: CodeDocument, edit: JsonObject): List<TextEdit>? {
-    val edits = edit["edits"] as? JsonArray ?: return emptyList()
-    return edits.map { element ->
+private fun workspaceParts(document: CodeDocument, edit: JsonObject, ownUri: String?): WorkspaceParts? {
+    val edits = edit["edits"] as? JsonArray ?: return WorkspaceParts(emptyList(), emptyMap())
+    val here = ArrayList<TextEdit>()
+    val elsewhere = LinkedHashMap<String, MutableList<JsonObject>>()
+    for (element in edits) {
         val item = element as? JsonObject ?: return null
-        if (item.given("resource") != null) return null
         val textEdit = item["textEdit"] as? JsonObject ?: return null
-        val range = rangeIn(document, textEdit["range"]) ?: return null
-        TextEdit(range, textEdit.string("text").orEmpty())
+        val resource = item.given("resource")?.let { (it as? JsonPrimitive)?.contentOrNull ?: it.toString() }
+        if (resource == null || resource == ownUri) {
+            here += TextEdit(rangeIn(document, textEdit["range"]) ?: return null, textEdit.string("text").orEmpty())
+        } else {
+            elsewhere.getOrPut(resource) { ArrayList() } += textEdit
+        }
     }
+    return WorkspaceParts(here, elsewhere)
 }
 
 /** [edits] (offsets in [text], not overlapping) made to [text]. */

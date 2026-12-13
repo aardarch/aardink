@@ -142,7 +142,7 @@ await registerInlineCompletionsProvider('kotlin', {
 });
 ```
 
-A language server reached over a WebSocket follows every editor of a language, adding what it
+A language server reached over a WebSocket follows every model of a language, adding what it
 knows to what the language has; with `semanticHighlighting: true` its semantic tokens colour the
 text too:
 
@@ -157,6 +157,32 @@ server.dispose(); // closes each document and shuts the server down
 The socket carries one JSON-RPC message per frame, so a server that speaks over stdin and stdout
 needs a bridge in front of it. Nothing reconnects by itself, and a server never changes what typing
 does: Enter, closing pairs and surrounding stay the language's.
+
+Several files behind one editor work as in Monaco: models made apart from editors, `setModel` to
+switch, a view state per model to come back where the reader was, and an opener for Go to Definition
+into another file. A model shows in one editor at a time.
+
+```ts
+import { createEditor, createModel, registerEditorOpener } from '@aardarch/aardink-web';
+
+const a = await createModel(textA, undefined, 'file:///src/a.kt');
+const b = await createModel(textB, undefined, 'file:///src/b.kt');
+const editor = await createEditor(container, undefined, { model: a });
+
+const saved = editor.saveViewState();
+editor.setModel(b);
+// ...
+editor.setModel(a);
+editor.restoreViewState(saved);
+
+await registerEditorOpener({
+  openCodeEditor(source, uri) {
+    const model = uri === b.uri ? b : null;
+    if (model) source.setModel(model);
+    return model != null;
+  },
+});
+```
 
 The editor answers to your keys and actions as Monaco's does, and tells you what changed:
 
@@ -230,6 +256,7 @@ the measurements and the device checklist.
 - A theme rule's `background` is ignored; its `foreground` and `fontStyle` apply.
 - A language from `registerLanguage`, and the built-in language it `extends`, answer before a
   language server: with `extends: 'json'`, JSON's formatter and outline come ahead of the server's.
+- A model shows in one editor at a time; two editors over one document are not possible yet.
 - The page has no save, so a language server never hears `willSave` or `didSave`.
 - Of the keys that type a character with Alt held, only Alt+] and Alt+[ reach the editor:
   `addCommand('Alt+K', ...)` never runs. Use a key with Ctrl or Cmd.

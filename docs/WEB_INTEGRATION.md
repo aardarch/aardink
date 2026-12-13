@@ -90,6 +90,8 @@ There are two ways in:
 | `connectLanguageServer(url, languageId)` | Has the language server at a WebSocket URL follow every editor of a language; see [Language servers](#language-servers). Returns a `DisposableHandle`. |
 | `registerInlineCompletionsProvider(languageId, provider)` | Ghost text from `provider(text, line, column)`, answering Monaco's `{ items }` as JSON, in every editor of a language; see [Inline completions](#inline-completions). Returns a `DisposableHandle`. |
 | `getDocumentSymbolsJson`, `getSymbolPathAtJson`, `setDecorationsJson`, `getDecorationRangesJson`, `setDiagnosticsForOwner`, `getVisibleRangesJson`, `getScrollTop`, `setScrollTop`, `getScrollHeight`, `onScrollChange`, `layout` | The Kotlin side of the npm package's symbols, decorations, owners' markers and scrolling, in Monaco's shapes. |
+| `createModel(text, languageId, uri)`, `modelByUri`, `models`, `disposeModel`, `getModelValue`, `setModelValue`, `setModelLanguage`, `setModelMarkersJson`, `onDidChangeModelContent`, `onWillDisposeModel`, `onDidCreateModel` | Models apart from editors, as Monaco's; see [Models](#models). An `AardinkModelHandle` has its `uri` and `id`. |
+| `mount(containerId, model, options)`, `editorModel`, `setEditorModel`, `onDidChangeModel`, `saveViewStateJson`, `restoreViewStateJson`, `diffSetModels`, `onOpenEditor` | An editor showing a model (or none, for `null`), switching models, its view state, and the hook a place in another file goes to. |
 | `registerTheme(name, themeJson)` | Adds a theme from VS Code theme JSON; its `tokenColors` scopes also colour grammars' token names by dotted prefix. |
 | `setResourceUrl(path, url)` | Fetch a bundled resource (e.g. `BUNDLED_FONT_PATH`) from a URL of your choosing; see [Fonts](#fonts). |
 
@@ -126,7 +128,9 @@ member of `WebLanguageProviders` (`completions`, `hover`, `diagnostics`, `docume
 `documentColors`, `inlayHints`, `codeLenses`, `runCodeLensCommand`), and `argsJson` the provider's
 other arguments as a JSON array: `[line, column]`, 1-based, for `completions` and `hover`, `[range]`,
 Monaco's `IRange`, for `inlayHints`, `[id, args]` for `runCodeLensCommand`, whose `text` is empty and
-whose answer is not read, and `[]` for the rest. Answer null to a name you do not know.
+whose answer is not read, and `[]` for the rest. An editor's providers get one more element last,
+`{ "aardinkModel": uri }`, naming the model asked about; the npm package turns it into the model.
+Answer null to a name you do not know.
 That means no provider, and it is how a later version adds one with no change to your copy.
 
 > With Kotlin 2.4.20, `@JsExport` functions declared in a *dependency* klib do end up in the
@@ -381,9 +385,11 @@ const editor = await createEditor(container, undefined, { language: 'kotlin' });
 server.dispose();
 ```
 
-The server follows every editor of that language: those open already, those created later, and
-those switched to it with `updateOptions`. Each is a document of its own to the server, under a
-generated `file:///aardink/editor-1.kt` URI, kept up to date edit by edit. A language this page does
+The server follows every model of that language, whether an editor shows it or not: those made
+already, those made later, and those switched to it with `updateOptions` or `setModelLanguage`. Each
+is a document of its own to the server, under the model's URI (a model with none, as an editor's own
+has, gets a generated `file:///aardink/model-1.kt`), kept up to date edit by edit, and closed when the
+model is disposed. A language this page does
 not know still works: an editor asked for `python` shows plain text, and a server connected for
 `python` follows it. The WebSocket carries one JSON-RPC message per frame, with no `Content-Length`
 headers, so a server that speaks LSP on stdin and stdout needs a bridge in front of it.
@@ -414,10 +420,55 @@ server that is slow to start holds nothing up. It never rejects on the server's 
 that cannot be reached, or that drops later, is said on the console, and the editors go on with
 their language's own service, its squiggles gone. Nothing reconnects by itself: call it again for
 that. `dispose()` closes each document, sends `shutdown` and `exit`, and leaves the editors running.
-Disposing an editor closes its document and leaves the connection up.
+Disposing an editor closes its own model's document and leaves the connection up.
 
-A rename that reaches other files, and `workspace/applyEdit`, are refused: the page has no other
-files to apply them to.
+A rename that reaches other files, and `workspace/applyEdit`, apply when every file is a live model,
+each as one undo step, and are refused otherwise; file operations (create, rename, delete) are refused.
+A definition or reference in another file goes to the page's openers: see [Models](#models).
+
+## Models
+
+```js
+import { createEditor, createModel, registerEditorOpener } from '@aardarch/aardink-web';
+
+const models = new Map();
+for (const [uri, text] of files) models.set(uri, await createModel(text, undefined, uri));
+const editor = await createEditor(container, undefined, { model: models.get(first) });
+
+const views = new Map();
+function open(model) {
+  views.set(editor.getModel(), editor.saveViewState());
+  editor.setModel(model);
+  editor.restoreViewState(views.get(model) ?? null);
+}
+
+registerEditorOpener({
+  openCodeEditor(source, uri, place) {
+    const model = models.get(uri);
+    if (!model) return false;
+    open(model);
+    source.setPosition({ lineNumber: place?.lineNumber ?? place?.startLineNumber ?? 1, column: place?.column ?? place?.startColumn ?? 1 });
+    return true;
+  },
+});
+```
+
+A model is a document apart from any editor, as Monaco's `ITextModel`: its text, undo history,
+language, markers and decorations stay with it while no editor shows it. `createModel(value, language,
+uri)` takes the language given, else the one whose `extensions` or `filenames` match the URI, else plain
+text; a model without a URI is `inmemory://model/N`. An editor created with `value` makes a model of
+its own, disposed with the editor or when `setModel` replaces it; `model: null` makes an editor with
+none, empty and read-only.
+
+A model shows in one editor at a time: `setModel` and `createEditor({ model })` throw for one another
+editor shows, or one disposed. Disposing a model an editor shows leaves that editor with none. The
+options, find, the baseline and the listeners belong to the editor and stay across `setModel`, and
+`onDidChangeModel` hears of each switch. `saveViewState()` holds the selections, the scroll and the
+folds; keep one per model, and give it back after `setModel`.
+
+A language's providers get the model asked about as their last argument, and a rename or code action
+may return edits to other models with a `resource` (a model, its URI, or an object whose `toString()`
+is one): they apply when every one is a live model, each as one undo step, or not at all.
 
 ### Option names coming from Monaco
 
@@ -513,9 +564,10 @@ diff.getModifiedEditor().onDidChangeContent((text) => save(text));
 
 It takes Monaco's diff options (`renderSideBySide`, `renderSideBySideInlineBreakpoint`,
 `ignoreTrimWhitespace`, `maxComputationTime`, `originalEditable`, `hideUnchangedRegions`,
-`renderIndicators`, `enableSplitViewResizing`) with `createEditor`'s options for both sides. Where
-Monaco takes two models it takes the two texts, and `setOriginalValue` and `setModifiedValue` replace
-them; models come in 0.13. `getLineChanges()` answers in Monaco's `ILineChange` shape, 1-based, with
+`renderIndicators`, `enableSplitViewResizing`) with `createEditor`'s options for both sides. It is
+created with two texts, which `setOriginalValue` and `setModifiedValue` replace; `setModel({ original,
+modified })` shows two models from `createModel` instead (the diff editor's own are disposed then), and
+`getModel()` gives the two shown. `getLineChanges()` answers in Monaco's `ILineChange` shape, 1-based, with
 an end line of 0 on the side of an insertion or a deletion. `goToDiff('next')`, F7 and `trigger` with
 Monaco's ids (`editor.action.accessibleDiffViewer.next` and the rest) move through the changes, and
 `revertChange(index)` puts one back as one undo step.
@@ -677,6 +729,8 @@ covers W-1, part of W-2, W-3, W-7, W-8 and W-10 (`node checklist.mjs W-2 W-10` r
   faces where it has them; otherwise the text renderer slants or thickens the regular face.
 - A language server connection does not reconnect, and the host hears of its end only on the
   console; `showMessage`, `logMessage` and `$/progress` from a server go nowhere.
+- A model shows in one editor at a time: two editors over one document (a split view) are not
+  possible yet.
 - The page has no save, so a server is never sent `willSave` or `didSave`. A server that reports
   only when a file is saved shows nothing.
 - Semantic highlighting from a language server asks for the whole document after each edit, and its

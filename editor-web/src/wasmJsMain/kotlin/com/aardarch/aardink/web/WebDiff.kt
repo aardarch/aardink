@@ -56,10 +56,14 @@ import kotlinx.serialization.json.putJsonArray
 class AardinkDiffHandle internal constructor(
     val original: AardinkEditorHandle,
     val modified: AardinkEditorHandle,
-    internal val state: DiffEditorState,
+    initialState: DiffEditorState,
     initialOptions: WebDiffOptions,
 ) {
     internal val options: MutableState<WebDiffOptions> = mutableStateOf(initialOptions)
+
+    /** The diff of the two models the sides show: a new one when [AardinkWeb.diffSetModels] gives them others. */
+    internal val stateHolder: MutableState<DiffEditorState> = mutableStateOf(initialState)
+    internal val state: DiffEditorState get() = stateHolder.value
 
     /** The changes of the last diff as Monaco's `ILineChange` array, worked out when that diff landed. */
     internal var lineChangesJson: String = "[]"

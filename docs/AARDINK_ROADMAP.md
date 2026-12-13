@@ -16,7 +16,7 @@
 
 # Aardink roadmap
 
-Status: **in progress**, drafted 2026-10-22; the table below is current as of 2026-11-22. Continues
+Status: **in progress**, drafted 2026-10-22; the table below is current as of 2026-12-13. Continues
 [`AARDINK_0.6_PLAN.md`](AARDINK_0.6_PLAN.md), which stays as the record of 0.6. In §1 to §8, facts
 about the code are as of `v0.6.2` (commit `3fbaef6`); §9, from 0.12 on, is as of `v0.11.0`. There
 is no 1.0: each release raises the minor (§9).
@@ -31,8 +31,8 @@ is no 1.0: each release raises the minor (§9).
 | 0.9 | Released 2026-11-08 | §7 items 7.1 to 7.4, with the web side of each, except TypeScript regexp literals (to §8.1) and `onTypeFormatting` (to §8.3). Ledger approved as a whole 2026-11-06 (§15), with `onOpenLink` on the web and `DismissInlineCompletion` added 2026-11-07; what was built where it differs, and the symbols it did not name, are in §15.1. `docs/MIGRATION_0.9.md`. The inline-layout spike passed every step (`docs/spikes/0.9-inline-layout.md`). Scope: the rest of LSP and `connectLanguageServer`, Markdown documentation and the detail pane, inlay hints, code lens, semantic tokens, ghost text, embedded grammars and language configuration. The two opt-in performance costs left open after release went to §8.4. |
 | 0.10 | Released 2026-11-16 | §8, and what earlier versions left open (§16, "Carried in"): more built-in languages (TypeScript regexp literals among them), web provider parity (with the order of a host, a server and a base language), view options, find extras, format on type, the perf thread. Built on one branch, `feat/0.10`; ledger approved as a whole 2026-11-14 (§16); what was built where it differs is in §16.1. `docs/MIGRATION_0.10.md`. `semanticTokens/range` and the rescan of only an HTML body's changed lines were not built: moved to 0.12 (§9.1). |
 | 0.11 | Released 2026-11-20 | Not in the roadmap: stylus handwriting on Android 14 and later, handed to the input method as `BasicTextField` does, and a stylus tip that taps, long-presses and scrolls as a finger does. |
-| 0.12 | Built on branch `feat/0.12`; spike 2026-11-22 (`docs/spikes/0.12-diff-rows.md`), ledger approved as a whole 2026-11-22 (§17; as built in §17.1); not yet released | §9.1: the diff editor, side by side and inline, with the web's `createDiffEditor`; `semanticTokens/range` and the HTML body rescan carried in. |
-| 0.13 | Planned | §9.2: models and view state. |
+| 0.12 | Released 2026-11-23 (0.12.1 on 2026-12-03); spike 2026-11-22 (`docs/spikes/0.12-diff-rows.md`), ledger approved as a whole 2026-11-22 (§17; as built in §17.1) | §9.1: the diff editor, side by side and inline, with the web's `createDiffEditor`; `semanticTokens/range` and the HTML body rescan carried in. |
+| 0.13 | Built on branch `feat/0.13`; ledger approved as a whole 2026-12-13 (§18), with a model refused in a second editor and a server opening every model of its language; as built in §18.1, migration in `docs/MIGRATION_0.13.md`; not yet released | §9.2: models and view state. |
 | 0.14 | Planned | §9.3: accessibility. |
 | 0.15 | Planned | §9.4: i18n. |
 | 0.16 | Planned | §9.5: the API stability policy. |
@@ -1309,6 +1309,123 @@ additions, each forced by the design or found while building it.
 | — | A read-only original refuses `executeEdits` from the web unless `originalEditable` | The state's read-only flag stops typing, not edits through the API |
 | `perf.mjs --diff` | The 5,000-line reference document as the modified side, a change about every 20 lines, side by side; in CI with `--gate`. Key to change is held to the plain run's limits. Key to idle is reported, not gated: the diff runs 300 ms after typing stops, inside the window that ends a key's time, so a key's time takes it in. On the dev machine: about 250 changes found 370 ms after mount, key to change p95 17 to 19 ms. A new original starts with one task of 65 to 96 ms, gated at 100 ms: a profile (`--diff --profile`) shows it is the first slices of the original's full highlighting pass, not the diff, which is one task of 13 to 14 ms, with 20 ms to publish | The highlighting pass is §9.6's, and plain `setValue` has the same task |
 | — | The wasm bundle grows 2.5 % gzipped with the diff editor: `aardink-web.wasm` 1,813,565 bytes against 0.10's 1,769,514. Recorded anew in `bundle-size.json`, as a change meant to grow the bundle is | Over the 2 % ceiling |
+
+## 18. API ledger for 0.13
+
+Drafted on 2026-12-13 from §9.2, against `main` at `v0.12.1`, and approved as a whole the same day. What
+is built where it differs, and the symbols it does not name, will go in §18.1.
+
+### What §9.2 found in the code
+
+| §9.2 item | As of `v0.12.1` |
+| --- | --- |
+| `saveViewState` / `restoreViewState` | Selections are on `CodeEditorState`; the scroll is in the layout's `EditorView`, which a new state throws away; folds are in the host's `FoldState`, one per layout |
+| Several documents behind one layout | `CodeEditorLayout` takes any state and rebuilds its view for a new one, but its popups (completion, hover, references, rename, code actions) are remembered without the state and carry over, and the host's `FoldState` keeps the old document's folds. `CodeDiffEditorLayout` keys on its `DiffEditorState` already. No document has a URI |
+| Web models | One `CodeEditorState` per editor for its life, made with the editor's scope. Markers, the language's diagnostics, the baseline and the servers' documents hang on the editor |
+| A location in another file | Kotlin: definition and references already go to `onNavigateToLocation`, and an LSP rename or code action reaching other files already goes to `LspClientHost.applyWorkspaceEdit`. A `Location` is "this document" only by having a range, so one in this document by URI and line alone (a JS provider's) is treated as another file. Web: nothing opens another file; a JS provider's or a server's edit to another file leaves the rename undone and the action out (§16.1) |
+| `registerLanguage` `filenames` | Not read; no lookup by path on the web |
+| LSP over several documents | Kotlin: one `LspClient` already serves one `LspLanguageService` per document, each its own `didOpen` and `didClose`. Web: one connection follows every editor of its language, one document each, named `file:///aardink/editor-N.ext`; it has no `LspClientHost`, so a server's edit to another file is refused |
+
+### Choices behind the ledger
+
+| Choice | Proposed | Why |
+| --- | --- | --- |
+| How 0.13 lands | One `feat/0.13` branch, one PR, as 0.8 to 0.12 | |
+| The model in Kotlin | `CodeEditorState` is the model; a layout shows another document when it is given another state. No `setModel` | Compose's own idiom; the web needs the name, Kotlin does not |
+| A layout given a new state | Starts afresh for it: popups closed, the host's `FoldState` unfolded (then the new state's restored view state, if one is waiting), focus kept if it had it | As Monaco's `setModel` |
+| What a view state holds | Selections, the first visible line and how far into it the view is scrolled, the horizontal scroll, and the folded ranges' first lines. Not find, not undo (the model keeps that) | Monaco's `ICodeEditorViewState`: cursor, view, folding contribution. The first line rather than a pixel offset survives a new width or font size |
+| When a restore applies | At once on a state that a layout shows; otherwise kept on the state until a layout shows it, so a host restores before or after switching. Folds whose ranges are not known yet are folded when they arrive | `setModel` then `restoreViewState` is Monaco's order, and the layout's first frame comes after it |
+| A URI | `CodeEditorState(uri)`, fixed for its life, null by default. A `Location` with the state's URI is in this document, read by line and column when it has no range | Monaco's `model.uri` is fixed |
+| Web models | `createModel(value, language?, uri?)` makes a model that outlives editors, with its own scope; an editor made with `value` and `language` makes one of its own, disposed with it, as Monaco's. Text, language, markers, decorations, undo and the language's diagnostics belong to the model; options, find, the baseline and listeners to the editor | Monaco's split |
+| A model in two editors at once | Refused: `setModel` and `create({ model })` throw while another live editor shows it | The state has one viewport, one focus flag and one pending navigation; Monaco allows it, so it is in "Not in 0.13" |
+| `setModel(null)` | An empty read-only editor; `getModel()` is `null` | Monaco's |
+| A URI with no language | `createModel(value, undefined, uri)` takes the language from the URI's file name, then its extension (`byFileName`), else plain text | Monaco's |
+| A model without a URI | `inmemory://model/N`, as Monaco names it; a server sees `file:///aardink/model-N.ext` for it, as today | gopls takes no other scheme |
+| Following another file on the web | `registerEditorOpener({ openCodeEditor(source, resource, selectionOrPosition) })`, as Monaco's: a definition, a reference row or a link to another URI goes to the openers in turn until one returns `true` (or a promise of it). With none, nothing happens, as in Monaco | Monaco's hook; the page decides which editor shows what |
+| Edits to other files on the web | A rename or a code action whose edits reach other URIs is applied when every URI is a live model, each model one undo step, and is still left undone otherwise. The same rule answers a server's `workspace/applyEdit` and the edits of its rename. File operations (create, rename, delete) are refused | 0.9's rule: a workspace edit is never half applied |
+| Which models a server opens | Every live model of its language, whether an editor shows it or not, as `monaco-languageclient` does; `didClose` when the model is disposed or changes language | A server answering about another file needs it open |
+
+### `:editor`, new
+
+| Symbol | Item |
+| --- | --- |
+| `EditorViewState(selections: List<TextRange>, firstVisibleLine: Int, firstLineOffset: Float, scrollLeft: Float, foldedLines: List<Int>)` | §9.2 view state |
+| `CodeEditorState.saveViewState(): EditorViewState` and `restoreViewState(viewState: EditorViewState)` | §9.2 view state |
+| `CodeEditorState(uri: String? = null)` (last constructor parameter) and `val uri: String?` | §9.2 URIs |
+
+### `:languages`, new
+
+| Symbol | Item |
+| --- | --- |
+| No new symbol: `LanguageRegistry.byFileName` already takes a path, which a URI's path is | §9.2 `filenames` |
+
+### `:languages-lsp`, new
+
+| Symbol | Item |
+| --- | --- |
+| No new symbol: a test that one client follows several documents, each with its own `didOpen`, changes, diagnostics and `didClose` | §9.2 LSP |
+
+### `:editor-web` and the npm package, new
+
+| Symbol | Item |
+| --- | --- |
+| `createModel(value, language?, uri?): AardinkModel`, `getModel(uri)`, `getModels()`, `setModelLanguage(model, languageId)`, `setModelMarkers(model, owner, markers)`, `onDidCreateModel(listener)` | §9.2 web models |
+| `AardinkModel`: `id`, `uri`, `getValue()`, `setValue(text)`, `getLanguageId()`, `getLineCount()`, `getLineContent(line)`, `getVersionId()`, `getAlternativeVersionId()`, `onDidChangeContent(listener)`, `onWillDispose(listener)`, `isDisposed()`, `dispose()` | §9.2 web models |
+| `create(container, { model })`; `AardinkEditor.getModel()`, `setModel(model \| null)`, `onDidChangeModel(listener)` (`{ oldModelUrl, newModelUrl }`), `saveViewState()`, `restoreViewState(state)` | §9.2 view state, web models |
+| `AardinkDiffEditor.setModel({ original, modified })` and `getModel()`; `createDiffEditor` still takes `original` and `modified` as texts | §9.2 diff `setModel` |
+| `registerEditorOpener(opener)` returning a disposable | §9.2 another file |
+| `registerLanguage({ filenames })` | §9.2 `filenames` |
+| `AardinkModelHandle` and on `AardinkWeb`: `createModel`, `modelByUri`, `models`, `disposeModel`, `getModelValue`, `setModelValue`, `setModelLanguage`, `setModelMarkersJson`, `onDidChangeModelContent`, `onWillDisposeModel`, `onDidCreateModel`, `mount(containerId, model, options)`, `editorModel`, `setEditorModel`, `onDidChangeModel`, `saveViewStateJson`, `restoreViewStateJson`, `diffSetModels`, `onOpenEditor`; template exports `aardinkCreateModel`, `aardinkModelDispose`, `aardinkModelGetValue`, `aardinkModelSetValue`, `aardinkModelInfo`, `aardinkModelSetLanguage`, `aardinkModelSetMarkers`, `aardinkOnDidChangeModelContent`, `aardinkOnWillDisposeModel`, `aardinkOnDidCreateModel`, `aardinkCreateWithModel`, `aardinkGetModel`, `aardinkSetModel`, `aardinkOnDidChangeModel`, `aardinkSaveViewState`, `aardinkRestoreViewState`, `aardinkDiffSetModel`, `aardinkOnOpenEditor` | §9.2 web |
+
+### Breaking
+
+| Symbol | Change | Item |
+| --- | --- | --- |
+| `CodeEditorState` | Gains a constructor parameter (recompile) | §9.2 URIs |
+| `CodeEditorLayout` | A new state closes the popups and unfolds the host's `FoldState`, where both carried over | §9.2 several documents |
+| `connectLanguageServer` | Opens every model of its language, not only those an editor shows; a model's document is named by its URI | §9.2 LSP |
+| Web markers, decorations, language | Belong to the model: an editor's `setModel` shows the new model's | §9.2 web models |
+| Template copies | Copy the new exports | §9.2 web |
+
+### Not in 0.13
+
+- One model in two editors at once (split views over one document).
+- `filenamePatterns`, `firstLine` and `mimetypes` in `registerLanguage`.
+- A model's own `applyEdits` and `pushEditOperations`; the editor's `executeEdits` stays.
+- `monaco.Uri` objects: URIs are strings, and an object is taken by its `toString()`.
+- A Kotlin helper that routes a workspace edit to open states by URI: `LspClientHost` is the host's.
+
+### If the wave overruns
+
+In this order, each to the next minor: `onDidCreateModel`, the diff editor's `setModel`, servers opening
+models no editor shows (they would open the shown ones, as today).
+
+### 18.1 As built
+
+Approved as a whole on 2026-12-13. The wave did not overrun: everything in the ledger is built. The 0.13
+work follows the ledger above, with these differences and additions, each forced by the design or found
+while building it.
+
+| Ledger | Built | Why |
+| --- | --- | --- |
+| `EditorViewState` | As listed, with defaults for all but `selections`; lines are 0-based. The state asks the layout showing it for the scroll and folds through an internal host, and keeps them when the layout lets it go, so `saveViewState()` on a state no layout shows gives where it was last seen | One answer whether shown or not |
+| A restore while shown | Sets the selections, then the first line and its offset and the horizontal scroll, without a reveal, and folds the lines given; folds whose ranges are not known yet are folded when the folding provider's answer arrives, and are dropped with the next new state | The folding answer comes after the first frame |
+| A layout given a new state | As listed. The layout keys its content on the state, so everything remembered under it (popups, the view, the inlay and lens caches) starts afresh; focus is handed to the new content after one frame if the old had it | Compose's `key` is the reset |
+| A `Location` with the state's URI | As listed. One with an empty range and a line is read at that line and column, and gets the range of the word there (one character where there is none) | A JS provider's or a server's location carries a line, not offsets |
+| `registerLanguage({ filenames })` | Read into `LanguageDefinition.fileNames`, which 0.12 had added for Kotlin | |
+| `createModel` | The language is the one given, else `byFileName` on the URI with its query and fragment dropped, else plain text. A URI a live model has is refused; it is free again once that model is disposed | |
+| A model without a URI | `inmemory://model/N`, and `id` is `$modelN`, as Monaco's | |
+| `AardinkModel` | As listed. `setValue` clears the model's undo history, as the editor's and Monaco's do. One object per model: `getModel`, `getModels`, `editor.getModel()` and a provider's argument give the same one | So a host can compare models with `===` |
+| An editor with no model | Read-only and empty. `setValue`, `replaceValue` and `executeEdits` do nothing; `saveViewState()` is `null` | Monaco's |
+| `createEditor(container, onChange, { model })` | As listed; `model: null` makes an editor with no model. Without `model` the editor makes its own from `value` and `language`, disposed with it or when `setModel` replaces it | |
+| `saveViewState()` on the web | `{ cursorState, viewState: { firstLine, firstLineOffset, scrollLeft }, folded }`: the selections as `getSelections` gives them, the first line and folded lines 1-based. Monaco's own shape is not copied, as its view state is opaque too; a host stores it and gives it back | |
+| `registerEditorOpener` | As listed. The opener gets the editor the place came from (or `null` for one the page cannot name), the URI, and a position for a point or a range otherwise. A server's name for a model (`file:///aardink/model-N.ext`) is turned back into the model's URI first | The page knows models by their URIs |
+| Providers and their model | Each provider of `registerLanguage` gets the `AardinkModel` asked about as its last argument, as Monaco's providers get `model` first. On the Kotlin side `dispatchedProviders` adds `{ "aardinkModel": uri }` after the arguments, and each model's service asks through its own copy of the providers | A provider that answers across files needs the URI |
+| Edits to other files on the web | As listed. A `resource` may be a model, its URI or an object whose `toString()` is one. A rename applies other models' edits first, all or none, and then its own; a code action reaching other models is offered and applies them when chosen | 0.9's rule |
+| Which models a server opens | As listed. A model is opened under its own URI, unless that is `inmemory:`, which a server gets as `file:///aardink/model-N.ext`, skipping a name another document or a live model has. A model created later under a name already given takes it: the other is closed and opened again under a new one | gopls takes no other scheme |
+| A server's edits to other files | All or none, as listed; a `TextDocumentEdit` that names a version applies only if the server has that version of the model's text now, and refuses the whole edit otherwise | An edit worked out for older text would land in the wrong place |
+| A model's language service | Each model wraps its language's service in one of its own (with the model's URI), so `handle.languageService` is not the language's object; a server ending gives the model its own back | The URI rides with the service |
+| — | `LspLanguageService.syncedVersion()`, which the version check above reads. `AardinkModelHandle.id` and `uri`; on `AardinkWeb`: `isModelDisposed`, `getModelLineContent`, `modelInfoJson` and `diffModels`. Template exports `aardinkModels` and `aardinkModelGetLineContent`. npm exports the type `AardinkViewState` | The npm lines need them |
 
 ## 13. Verification
 
