@@ -12,10 +12,12 @@
          conventional-commit-derived suggestion as default).
       3. Reject if the tag already exists locally or on origin.
       4. Run ./pre-push.ps1 -NoFix (full CI-equivalent gate).
-      5. Bump VERSION_NAME in gradle.properties.
+      5. Bump VERSION_NAME in gradle.properties, build the npm package again with that version
+         and record its sizes in tools/vite-smoke/bundle-size.json, so the next version's 2%
+         ceiling is over what this release ships and not over an older one.
       6. In CHANGELOG.md: rename ## [Unreleased] to ## [X.Y.Z] - YYYY-MM-DD and insert
          a fresh empty ## [Unreleased] above it.
-      7. Stage gradle.properties + CHANGELOG.md, commit `chore(release): vX.Y.Z`,
+      7. Stage gradle.properties + CHANGELOG.md (+ bundle-size.json), commit `chore(release): vX.Y.Z`,
          create annotated tag vX.Y.Z with the extracted CHANGELOG section as the message.
 .PARAMETER Version
     Target version, with or without leading 'v' (e.g. 0.2.0 or v0.2.0). If omitted,
@@ -24,7 +26,9 @@
     Permit cutting a release when the [Unreleased] section has no entries. By default
     this fails so you remember to run ./update-changelog.ps1 first.
 .PARAMETER SkipPrePush
-    Skip the ./pre-push.ps1 -NoFix step. Use sparingly; CI runs the same checks.
+    Skip the ./pre-push.ps1 -NoFix step. Use sparingly; CI runs the same checks. The bundle
+    sizes are then not recorded: run `node bundle-size.mjs --record` in tools/vite-smoke after
+    `./gradlew :sample-web:npmPackage` and commit it with the first change after the release.
 #>
 
 [CmdletBinding()]
@@ -137,13 +141,44 @@ try {
             throw "pre-push.ps1 failed (exit $LASTEXITCODE). Fix and re-run."
         }
     } else {
-        Write-Host "Skipping pre-push checks (-SkipPrePush)." -ForegroundColor Yellow
+        Write-Host "Skipping pre-push checks (-SkipPrePush); the bundle sizes are not recorded." -ForegroundColor Yellow
     }
 
     # --- Mutate: gradle.properties ---
     Write-Host ""
     Write-Host "Bumping VERSION_NAME: $currentVersion -> $Version" -ForegroundColor Cyan
     Set-VersionInGradleProperties -RepoRoot $RepoRoot -NewVersion $Version
+
+    # --- Record the bundle sizes ---
+    # After the bump, from a package built again: the version is compiled into the wasm
+    # (BuildInfo.VERSION in :sample-web), so the gate's package, built as -SNAPSHOT, is not the one
+    # the release workflow ships. The record is the next version's ceiling: without it the 2% is
+    # spent release by release with no one seeing it (0.13 left 0.14 a ceiling of 0.2%).
+    if (-not $SkipPrePush) {
+        if (Get-Command node -ErrorAction SilentlyContinue) {
+            try {
+                Write-Host "Building the npm package as $Version to record its sizes (minutes)..." -ForegroundColor Cyan
+                & (Join-Path $RepoRoot 'gradlew.bat') ':sample-web:npmPackage' --console=plain 2>&1 | Out-Host
+                if ($LASTEXITCODE -ne 0) { throw "Building the npm package as $Version failed (exit $LASTEXITCODE)." }
+                Push-Location (Join-Path $RepoRoot 'tools/vite-smoke')
+                try {
+                    # The ceiling first, against the last release's record, then the new record.
+                    node bundle-size.mjs | Out-Host
+                    if ($LASTEXITCODE -ne 0) { throw "The $Version package is over the bundle size ceiling." }
+                    node bundle-size.mjs --record | Out-Host
+                    if ($LASTEXITCODE -ne 0) { throw "bundle-size.mjs --record failed (exit $LASTEXITCODE)." }
+                } finally {
+                    Pop-Location
+                }
+            } catch {
+                # Nothing is committed yet: leave the tree as it was found.
+                git checkout -- gradle.properties tools/vite-smoke/bundle-size.json
+                throw
+            }
+        } else {
+            Write-Warning "node is not installed: bundle-size.json is not recorded for this release."
+        }
+    }
 
     # --- Mutate: CHANGELOG ---
     $today = (Get-Date).ToString('yyyy-MM-dd')
@@ -160,7 +195,7 @@ try {
     }
 
     # --- Commit + tag ---
-    git add gradle.properties CHANGELOG.md
+    git add gradle.properties CHANGELOG.md tools/vite-smoke/bundle-size.json
     git commit -m "chore(release): $tag"
     if ($LASTEXITCODE -ne 0) { throw "git commit failed." }
 

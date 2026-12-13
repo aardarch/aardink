@@ -32,9 +32,9 @@ is no 1.0: each release raises the minor (§9).
 | 0.10 | Released 2026-11-16 | §8, and what earlier versions left open (§16, "Carried in"): more built-in languages (TypeScript regexp literals among them), web provider parity (with the order of a host, a server and a base language), view options, find extras, format on type, the perf thread. Built on one branch, `feat/0.10`; ledger approved as a whole 2026-11-14 (§16); what was built where it differs is in §16.1. `docs/MIGRATION_0.10.md`. `semanticTokens/range` and the rescan of only an HTML body's changed lines were not built: moved to 0.12 (§9.1). |
 | 0.11 | Released 2026-11-20 | Not in the roadmap: stylus handwriting on Android 14 and later, handed to the input method as `BasicTextField` does, and a stylus tip that taps, long-presses and scrolls as a finger does. |
 | 0.12 | Released 2026-11-23 (0.12.1 on 2026-12-03); spike 2026-11-22 (`docs/spikes/0.12-diff-rows.md`), ledger approved as a whole 2026-11-22 (§17; as built in §17.1) | §9.1: the diff editor, side by side and inline, with the web's `createDiffEditor`; `semanticTokens/range` and the HTML body rescan carried in. |
-| 0.13 | Built on branch `feat/0.13`; ledger approved as a whole 2026-12-13 (§18), with a model refused in a second editor and a server opening every model of its language; as built in §18.1, migration in `docs/MIGRATION_0.13.md`; not yet released | §9.2: models and view state. |
-| 0.14 | Planned | §9.3: accessibility. |
-| 0.15 | Planned | §9.4: i18n. |
+| 0.13 | Built on branch `feat/0.13`; ledger approved as a whole 2026-12-13 (§18), with a model refused in a second editor and a server opening every model of its language; as built in §18.1, migration in `docs/MIGRATION_0.13.md`. Released 2026-12-13 | §9.2: models and view state. |
+| 0.14 | Ledger drafted 2026-12-13 (§19), not approved: the web spike (`docs/spikes/0.14-web-accessibility.md`) answers first | §9.3: accessibility, and the string table 0.15 was to bring, so that what a screen reader says is never a literal. The table only, in US English: no other language ships in 0.14. |
+| 0.15 | Planned | §9.4: i18n on 0.14's string table: British English (`en-GB`, `en-AU`) first, then Brazilian Portuguese and others, the web's `locale`, strings as data. |
 | 0.16 | Planned | §9.5: the API stability policy. |
 
 ## 1. Where 0.6.2 stands
@@ -537,20 +537,57 @@ The work:
   Kotlin.
 - LSP over several open documents: one client, `didOpen` and `didClose` per model.
 
-### 9.3 0.14: accessibility (`:editor`, `:editor-web`)
+### 9.3 0.14: accessibility and the string table (`:editor`, `:editor-web`)
 
+Revised 2026-12-13, after 0.13. The ledger is §19.
+
+- **The string table first**, moved here from §9.4. Accessibility is mostly new strings: what is
+  announced, what a popup is called, the accessible diff viewer. Written as literals in 0.14 and
+  taken out in 0.15, each would be written twice. So `EditorStrings` and `LocalEditorStrings` land
+  before the rest, with every string the editor shows or says today moved into them. US English
+  is the base and the only language in 0.14: the release prepares the strings and translates
+  none (decided 2026-12-13). A host can already override any of them. Other languages, the
+  variants of English among them, are 0.15's (§9.4).
+- **A spike on the web before the ledger is approved**, as 0.9's and 0.12's were. The web editor
+  is a canvas in a `ComposeViewport`, and nothing in `:editor-web`, the npm package or the smoke
+  test touches accessibility. What Compose 1.13 gives NVDA and VoiceOver of the semantics tree
+  decides whether the web's screen-reader mode is the same work as Android's and the desktop's,
+  or a DOM mirror of its own (`docs/spikes/0.14-web-accessibility.md`).
 - A screen-reader mode (`accessibilitySupport`).
+- Tab can leave the editor: a mode in which Tab and Shift+Tab move focus, as Monaco's Ctrl+M.
+  Without it the editor is a keyboard trap (WCAG 2.1.2).
 - Semantics for the popups, the gutter, diagnostics and folds.
 - Live-region announcements: line and column, the problem count, the selected completion.
 - An accessible diff viewer for 0.12's diff editor, as Monaco's.
-- Outline decorations, so the high-contrast themes can draw the current line, the selection and
-  find matches as outlines (§16.1).
-- Checked by tests over the semantics tree.
+- The high-contrast themes draw the current line, the selection and find matches as outlines
+  (§16.1). `DecorationStyle.border` draws a box already; the theme keys are what is missing.
+- Checked by tests over the semantics tree, **and by hand with TalkBack, NVDA and VoiceOver**. The
+  manual checks have been open since 0.6 (`AARDINK_0.6_PLAN.md`), and a tree test does not hear a
+  reader that reads a hundred lines again at every key.
+- A performance run with the mode on (`perf.mjs --a11y`), gated as the plain run is: the mode
+  changes what is worked out at each key.
 
-### 9.4 0.15: i18n (`:editor`, `:editor-web`)
+### 9.4 0.15: the rest of i18n (`:editor`, `:editor-web`)
 
-- An `EditorStrings` CompositionLocal with every string the editor shows, English by default.
-- A `locale` option on the web, and strings registered from JavaScript.
+Revised 2026-12-13: the table itself moved to 0.14 (§9.3), in US English only. Every language
+other than that, and every way of choosing one, is here.
+
+- Finding a language: `EditorStrings.forLanguageTag(tag)`, by BCP 47's fallback (the tag, then the
+  tag without its last subtag, then US English), and a `locale` option on the web. The editor
+  still does not follow the system's locale unless the host asks.
+- British English first, for `en-GB` and `en-AU`: a handful of overrides ("Colour"), and so the
+  smallest proof that a language overrides only what it changes before a full translation leans
+  on it.
+- Brazilian Portuguese, from pull request #57's translation, with the credit §19 sets out; #57 is
+  closed when it is in `main`, unless its author has reworked it onto the table by then.
+- Where languages live, in `:editor` or in an artifact of their own, is decided by what they cost
+  in `aardink-web.wasm`, measured when the second one lands.
+- Strings as data: a JSON form of the table with CLDR's plural categories (`zero`, `one`, `two`,
+  `few`, `many`, `other`), not `one` and `other` alone, which is wrong for Russian, Polish and
+  Arabic. On the web, strings registered from JavaScript in that form.
+- More languages after those, each a set of overrides over the base, and a guide to adding one.
+- Right-to-left chrome, and a check of the layouts with longer text: the find panel's row and the
+  touch chips are one line and do not wrap.
 
 ### 9.5 0.16: API stability policy (all modules)
 
@@ -578,13 +615,20 @@ The work:
   `setValue` or a new diff original: a regex rule's first search can run far through the text before
   the pacer, which checks the clock every 256 tokens, can yield. Bound each rule's first search, or
   search in windows with the pacer between them (§17.1, `perf.mjs --diff --profile`).
+- One model in two editors at once, for split views over one document: refused in 0.13 (§18), as a
+  state has one viewport, one focus flag and one pending navigation.
+- The loaders beside the wasm files (`skiko.mjs`, `aardink-web.import-object.mjs`,
+  `js-skiko-reexport-symbols.mjs`) are measured and not gated, and Compose 1.13 moved about 32 KB
+  gzipped into them (§19, "The bundle before 0.14"). Gate them if they grow again with no Compose
+  update behind it.
 
 ## 10. Threads through every version
 
 - The web gates stay, now with `--hints` and `--semantic` too; the JVM gate (`:editor:jvmPerfTest`)
   and the Android gate (CI's `android-perf`, a change against `main` on one emulator) arrived in
   0.10, and the bundle size is recorded per release in `tools/vite-smoke/bundle-size.json` with a
-  ceiling of 2% over it.
+  ceiling of 2% over it. 0.12.1 and 0.13 were released without a new record; 0.13's was made on
+  2026-12-13 (§19, "The bundle before 0.14"), and `create-release.ps1` records it from now on.
 - Coverage gaps from the audit: golden tokens for TypeScript, CSS, HTML and Markdown; screenshot
   scenes for the popups and the find panel; tests for `RenameDialog`, `GoToLineDialog` and
   `KeyboardToolbarRow`; an LSP server through the web path. All done: the LSP server in 0.9
@@ -1426,6 +1470,174 @@ while building it.
 | A server's edits to other files | All or none, as listed; a `TextDocumentEdit` that names a version applies only if the server has that version of the model's text now, and refuses the whole edit otherwise | An edit worked out for older text would land in the wrong place |
 | A model's language service | Each model wraps its language's service in one of its own (with the model's URI), so `handle.languageService` is not the language's object; a server ending gives the model its own back | The URI rides with the service |
 | — | `LspLanguageService.syncedVersion()`, which the version check above reads. `AardinkModelHandle.id` and `uri`; on `AardinkWeb`: `isModelDisposed`, `getModelLineContent`, `modelInfoJson` and `diffModels`. Template exports `aardinkModels` and `aardinkModelGetLineContent`. npm exports the type `AardinkViewState` | The npm lines need them |
+
+## 19. API ledger for 0.14
+
+Drafted on 2026-12-13 from §9.3, against `main` at `v0.13.0`. **Not approved.** The web spike below
+answers first, as 0.9's and 0.12's did, and the lines marked "spike" may change with it. What is built
+where it differs, and the symbols it does not name, will go in §19.1.
+
+### What §9.3 found in the code
+
+| §9.3 item | As of `v0.13.0` |
+| --- | --- |
+| Strings | Literals in thirteen UI files and two more the first attempt missed: "Code editor" and "Line N of M", which a screen reader says (`ui/view/EditorInputNode.kt`), and "N more deleted lines" (`ui/view/DiffRows.kt`). Two are British where the rest are not: "Colour" (`ui/view/EditorSelectionUi.kt`) and "Pick colour…" (`ui/EditorHoverCard.kt`). No table, no CompositionLocal |
+| A screen-reader mode | One semantics node for the text (`EditorInputNode`): the 50 lines each side of the caret as one editable text with the selection in it, built again at every change of the text or the selection. Its `setText` replaces only that window (0.6.3). No option, and nothing asks the platform whether a reader is running |
+| Tab | Indents, steps through a snippet's stops or accepts ghost text. Nothing moves focus out of the editor by the keyboard |
+| Popups, gutter, diagnostics, folds | Semantics of their own only in `FindReplacePanel`, `KeyboardToolbarRow` and `AnnotationTooltip`. The completion list, hover, signature help, code actions, the references peek, the symbol picker, rename and go to line have what Material's components give and no more: no role, no selected row. The gutter, the fold lane, squiggles and the overview ruler are drawn, with no node at all |
+| Announcements | No live region anywhere |
+| Accessible diff viewer | Monaco's `editor.action.accessibleDiffViewer.next` and `.prev` run `NextChange` and `PreviousChange` on the web (§17.1). No viewer |
+| High-contrast outlines | `EditorThemes.HighContrastDark` and `HighContrastLight` (0.10) fill the current line, the selection and find matches as the other themes do. `DecorationStyle.border` draws a box; the theme has no border keys for the three |
+| Web | A canvas in a `ComposeViewport`. No accessibility in `:editor-web`, `index.d.ts`, `smoke.mjs` or `checklist.mjs` |
+| Checks | Compose UI tests read the text node's semantics. TalkBack and NVDA were never run: open since 0.6 |
+
+### The spike (`docs/spikes/0.14-web-accessibility.md`)
+
+Before approval, on the web sample with NVDA and Chrome on Windows and VoiceOver and Safari on macOS:
+
+1. Does Compose 1.13 put the semantics tree in the DOM for a `ComposeViewport`, and must it be switched on?
+2. Does a reader find the editor as an editable text, read the line at the caret, and follow the caret
+   with the arrow keys, by character, word and line?
+3. Is a live region's text spoken, once?
+4. What does the tree cost at each key on the 5,000-line reference document (`perf.mjs`)?
+5. Does the browser's own caret in Compose 1.13's `contenteditable` input (§1.3) get in the reader's way?
+
+If 1 to 3 hold, the web takes the same semantics as Android and the desktop and the ledger stands. If
+not, the web's mode is a DOM mirror in `:editor-web` (a hidden text area with the lines around the caret
+and an `aria-live` element), which is a ledger line of its own, or moves to the next minor (see "If the
+wave overruns").
+
+### Choices behind the ledger
+
+| Choice | Proposed | Why |
+| --- | --- | --- |
+| How 0.14 lands | One `feat/0.14` branch, one PR, as 0.8 to 0.13. The string table is its first unit of work | Every later unit adds strings |
+| The table's shape | `EditorStrings` is an open class with US English in it: a property for each fixed string, a function for each with a number or a name in it (`lineOfLines(line, count)`), so a language written in Kotlin can follow any grammar. A language is a subclass that overrides what it translates and is English for the rest | A new string in a later version breaks no host and no language (#57's review, point 1) |
+| The default | `LocalEditorStrings` is never null and gives US English, as `LocalEditorTheme` gives a theme. The editor does not read the system's locale | An app only in English must not show another language after an update (point 3) |
+| The base language | US English: "Color". The two British literals become American | Decided 2026-12-13 |
+| Other languages | None in 0.14, British English and Portuguese included: the release prepares the strings and ships the default only. A host that wants another wording subclasses `EditorStrings` and provides it through `LocalEditorStrings`. Languages, `forLanguageTag` and the web's `locale` are 0.15's (§9.4) | Decided 2026-12-13. Translations before the layouts are checked with longer text would ship clipped rows |
+| No `EditorOptions.languageTag` | The CompositionLocal is the one way in Kotlin | Two ways, of which one silently wins (point 3) |
+| Web | No `locale` option and no strings from JavaScript: the web is in US English until 0.15. `ariaLabel` alone names the editor | 0.15 brings both with the languages |
+| Key names | Named for what the string is for, not its English text: one name for a string used in two places with different capitals, the emoji of a chip outside the translation | #57's review, "Smaller" |
+| `accessibilitySupport` | `Auto`, `On`, `Off`, as Monaco's; `Auto` is the default and asks the platform (an `expect` under `platform/`): Android's touch exploration, the desktop's and the web's as the spike finds. Where the platform cannot say, `Auto` is `Off` | Monaco's option |
+| What the mode changes | The text node reads the line at the caret first and announces moves; positions, problems and the selected completion are announced; soft wrap and folding stay as the host set them. With the mode off, the semantics are as today, so UI tests and Android's accessibility services lose nothing | Spike. Monaco turns wrapping off in the mode; the editor's rows are not the reader's lines, so it need not |
+| The size of the text window | Stays 50 lines each side. No `accessibilityPageSize` | Not asked for; in "Not in 0.14" |
+| Tab | `EditorOptions.tabFocusMode`, and `EditorCommand.ToggleTabFocusMode` on Ctrl+M (Ctrl+Shift+M on macOS), as VS Code's. While on, Tab and Shift+Tab move focus and the change is announced. Escape then Tab does not leave the editor: Escape has too many meanings here already | WCAG 2.1.2 |
+| Popups | Each list is a list with a selected row and a count; each popup has a name from the table and is a dialog or a tooltip by role. Focus stays in the text, as now, and the selected row is announced | A reader follows announcements, not a focus that never moves |
+| Gutter, folds, problems | Not a node for each line. The line at the caret says what its gutter shows ("folded, 12 lines", "error: …") as part of its state, and `EditorCommand.AnnounceLineStatus` says it again on demand | The rendering rule: work for the lines on screen at most, and a node for each line is a tree the size of the view at every scroll |
+| The accessible diff viewer | A panel over `CodeDiffEditorLayout` that lists one change at a time as text lines, each named "added", "removed" or "unchanged" with its line numbers, moved through with the arrow keys and closed with Escape, as Monaco's. `EditorCommand.ShowAccessibleDiffViewer`, bound to nothing by default: F7 stays `NextChange` | Monaco binds F7 to its viewer; 0.12 gave F7 to the next change and hosts have it |
+| Monaco's `accessibleDiffViewer.next` and `.prev` on the web | Open the viewer at the next or previous change when the mode is on; run `NextChange` and `PreviousChange` as in 0.12 when it is off | The ids mean the viewer in Monaco |
+| Outlines | `ChromeColors` gains `lineHighlightBorder`, `selectionBorder`, `findMatchBorder` and `findMatchHighlightBorder`, unset by default, read from VS Code's `editor.lineHighlightBorder`, `editor.selectionHighlightBorder`, `editor.findMatchBorder` and `editor.findMatchHighlightBorder`. The two high-contrast themes set them and drop the fills | §16.1 |
+| The checks by hand | A list in `docs/ACCESSIBILITY.md`, run and dated for each platform before the release: TalkBack on Android, NVDA on the Windows desktop and in Chrome, VoiceOver on the macOS desktop and in Safari. A platform not run is named as not run in the changelog | Open since 0.6 |
+
+### Pull request #57
+
+[#57](https://github.com/aardarch/aardink/pull/57) (naitangs, 2026-11-23) proposed an i18n system with a
+Brazilian Portuguese translation. Its review asked for another shape of API (the points cited above),
+and it has not changed since. 0.14 does not wait for it and does not build on its branch.
+
+- What 0.14 takes from it carries the credit: the literals replaced across the thirteen UI files, and
+  key names kept as they are. Each such commit has a `Co-authored-by:` trailer for its author, and
+  the changelog entry for the table names them and the pull request.
+- Its Portuguese text is not taken in 0.14. In 0.15 it becomes a set of overrides over the base, with
+  the same credit, and the strings 0.14 added are translated or left in English.
+- #57 stays open through 0.14. If its author reworks it onto 0.14's table, it is merged in 0.15 in
+  place of the line above. Otherwise it is closed when Portuguese is in `main`, with a note that
+  says where its work went.
+
+### `:editor`, new
+
+| Symbol | Item |
+| --- | --- |
+| `open class EditorStrings` with a member for each string, in US English; `EditorStrings.Default`, the instance `LocalEditorStrings` gives | §9.3 strings |
+| `LocalEditorStrings: ProvidableCompositionLocal<EditorStrings>` | §9.3 strings |
+| `enum class AccessibilitySupport { Auto, On, Off }` and `EditorOptions.accessibilitySupport` (default `Auto`) | §9.3 screen-reader mode |
+| `EditorOptions.tabFocusMode: Boolean = false`; `EditorCommand.ToggleTabFocusMode` | §9.3 Tab |
+| `EditorCommand.AnnounceLineStatus`, `EditorCommand.ShowAccessibleDiffViewer` | §9.3 gutter, diff viewer |
+| `ChromeColors.lineHighlightBorder`, `selectionBorder`, `findMatchBorder`, `findMatchHighlightBorder` | §9.3 outlines |
+
+### `:languages` and `:languages-lsp`, new
+
+| Symbol | Item |
+| --- | --- |
+| No new symbol. A language's own names and a server's messages are not the editor's strings and stay as they come | §9.3 strings |
+
+### `:editor-web` and the npm package, new
+
+| Symbol | Item |
+| --- | --- |
+| Options `accessibilitySupport` (`'auto' \| 'on' \| 'off'`), `tabFocusMode` and `ariaLabel` (what the editor is called, in place of the table's "Code editor") | §9.3 web |
+| `trigger` ids `editor.action.toggleTabFocusMode`, `editor.action.accessibleDiffViewer.next` and `.prev` (the viewer, with the mode on), `editor.action.showAccessibilityHelp` taken and ignored | §9.3 web |
+| Theme data: the four border keys in `defineTheme`'s `colors` | §9.3 outlines |
+| A DOM mirror, if the spike calls for one | Spike |
+
+### Breaking
+
+| Symbol | Change | Item |
+| --- | --- | --- |
+| `EditorOptions` | Gains two constructor parameters (recompile) | §9.3 |
+| `ChromeColors` | Gains four constructor parameters (recompile) | §9.3 outlines |
+| `EditorCommand` | Three new commands: an exhaustive `when` over it in a host no longer compiles | §9.3 |
+| The two high-contrast themes | Outlines where they filled | §9.3 outlines |
+| "Colour" and "Pick colour…" | "Color" and "Pick color…". A host that wants the old spelling overrides the two strings | §9.3 strings |
+| Ctrl+M | Bound, where a host's own binding or the browser had it | §9.3 Tab |
+| `accessibleDiffViewer.next` and `.prev` on the web | Open the viewer when the mode is on | §9.3 diff viewer |
+| The text node's semantics with the mode on | What it reads first, and its announcements; a UI test that reads the node with `accessibilitySupport = On` sees the new form | §9.3 screen-reader mode |
+
+### Not in 0.14
+
+- Strings as JSON, plural categories as data, strings registered from JavaScript, right-to-left chrome
+  and the layouts with longer text: 0.15 (§9.4).
+- Any language but US English: British English, Brazilian Portuguese, `forLanguageTag` and the web's
+  `locale` are 0.15's (§9.4). Following the system's locale without the host asking is in no version.
+- `accessibilityPageSize`, Monaco's accessibility help dialog, and audio cues.
+- A semantics node for each line, each gutter mark or each fold.
+- Voice access and switch access beyond what the semantics above give them.
+
+### If the wave overruns
+
+In this order, each to the next minor: the accessible diff viewer, the outlines, the web's
+screen-reader mode if the spike asks for a DOM mirror. The string table,
+`tabFocusMode` and the mode on Android and the desktop are the release.
+
+### Notes for the build
+
+- The table lands first and alone, with no change a user sees but the two American spellings: Roborazzi
+  must pass with no new baseline but the scenes that show "Colour".
+- A test fails when a member of `EditorStrings` is blank, and another reads the UI
+  sources for a quoted literal handed to `Text(` or `contentDescription`, so a new literal cannot come
+  back.
+- Tests over the semantics tree for each popup, the announcements and `tabFocusMode`, on the JVM and, as
+  the spike allows, in the browser.
+- `perf.mjs --a11y --gate` in CI, at the plain run's limits, and the mode on in `:editor:jvmPerfTest`.
+- The bundle: see below.
+
+### The bundle before 0.14
+
+Recorded on 2026-12-13 from `v0.13.0` (`tools/vite-smoke/bundle-size.json`), which neither 0.12.1 nor
+0.13 had done. Against the record before it, 0.12.0's:
+
+| File | Gzipped, 0.12.0 | Gzipped, 0.13.0 | Change | Gated |
+| --- | --- | --- | --- | --- |
+| `aardink-web.wasm` | 1,813,565 | 1,845,991 | +1.79 % | Yes; new ceiling 1,882,910 |
+| `skiko.wasm` | 3,358,368 | 3,063,455 | −8.78 % | Yes; new ceiling 3,124,724 |
+| `skiko.mjs` | 61,293 | 82,030 | +33.8 % | No |
+| `aardink-web.import-object.mjs` | 8,183 | 10,890 | +33.1 % | No |
+| `js-skiko-reexport-symbols.mjs` | not shipped | 9,248 | new | No |
+| `aardink-web.mjs` | 1,627 | 1,435 | −11.8 % | No |
+| `aardink-web.js-builtins.mjs` | 607 | 607 | | No |
+| All | 5,243,643 | 5,013,656 | −4.4 % | |
+
+- `aardink-web.wasm` grew 1.79 % with models and view states, inside the allowance, but against the old
+  record 0.14 would have had 0.21 % left: its first unit of work would have failed the gate for what
+  0.13 added.
+- Skiko's files are Compose 1.13's doing (0.12.1), not the editor's: 295 KB less in `skiko.wasm`, and
+  about 32 KB more in the loaders beside it, of which one is new. The package is smaller as a whole.
+- The loaders are measured and not gated, so the 34 % passed without a word. Left so: they are 2 % of
+  the package, and they move with Compose, not with the editor (§9.6).
+- `create-release.ps1` now builds the package again once the version is set, records its sizes and
+  commits them with the release. The version is compiled into the wasm, so the package its gate built
+  as `-SNAPSHOT` is not quite the one that ships.
 
 ## 13. Verification
 
