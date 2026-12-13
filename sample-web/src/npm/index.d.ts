@@ -84,6 +84,21 @@ export interface AardinkOptions {
    * moved off (300).
    */
   hover?: { delay?: number; hidingDelay?: number };
+  /**
+   * Monaco's `accessibilitySupport`. `'on'`: the screen-reader mode, in which the editor announces
+   * jumps to another line, the number of problems and the selected completion through a live
+   * region, and `editor.action.accessibleDiffViewer.next` and `.prev` open the accessible diff
+   * viewer. `'auto'`, the default, and `'off'` leave it off: a browser does not tell a page that a
+   * reader runs.
+   */
+  accessibilitySupport?: 'auto' | 'on' | 'off';
+  /**
+   * Tab and Shift+Tab move focus out of the editor instead of indenting, as Monaco's.
+   * `editor.action.toggleTabFocusMode` (Ctrl+M, Ctrl+Shift+M on macOS) switches it. Off by default.
+   */
+  tabFocusMode?: boolean;
+  /** What a screen reader calls the editor, in place of "Code editor". */
+  ariaLabel?: string | null;
   readOnly?: boolean;
   showGutter?: boolean;
   showLineNumbers?: boolean;

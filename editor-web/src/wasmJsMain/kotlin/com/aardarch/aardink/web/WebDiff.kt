@@ -36,6 +36,7 @@ import com.aardarch.aardink.core.LineChange
 import com.aardarch.aardink.ui.CodeDiffEditorLayout
 import com.aardarch.aardink.ui.DiffEditorOptions
 import com.aardarch.aardink.ui.LocalCodeFenceTokenizers
+import com.aardarch.aardink.ui.LocalEditorStrings
 import com.aardarch.aardink.ui.LocalEditorTheme
 import com.aardarch.aardink.ui.LocalEditorTypography
 import kotlinx.serialization.Serializable
@@ -144,6 +145,7 @@ internal fun DiffContent(diff: AardinkDiffHandle) {
     if (look.fontFamily != null) {
         CompositionLocalProvider(
             LocalEditorTheme provides look.theme,
+            LocalEditorStrings provides remember(options.ariaLabel) { webStrings(options.ariaLabel) },
             LocalEditorTypography provides look.typography,
             LocalCodeFenceTokenizers provides remember(modified.registry) { codeFenceTokenizers(modified.registry) },
         ) {

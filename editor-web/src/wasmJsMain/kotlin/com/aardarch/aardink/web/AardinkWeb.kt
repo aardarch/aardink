@@ -85,12 +85,14 @@ import com.aardarch.aardink.languages.LanguageDefinition
 import com.aardarch.aardink.languages.LanguageRegistry
 import com.aardarch.aardink.languages.lsp.LspTransport
 import com.aardarch.aardink.languages.lsp.WebSocketLspTransport
+import com.aardarch.aardink.ui.AccessibilitySupport
 import com.aardarch.aardink.ui.CodeEditorLayout
 import com.aardarch.aardink.ui.CursorBlinking
 import com.aardarch.aardink.ui.CursorStyle
 import com.aardarch.aardink.ui.EditorKeyBindings
 import com.aardarch.aardink.ui.EditorMenuItem
 import com.aardarch.aardink.ui.EditorOptions
+import com.aardarch.aardink.ui.EditorStrings
 import com.aardarch.aardink.ui.EditorThemes
 import com.aardarch.aardink.ui.EditorTypography
 import com.aardarch.aardink.ui.GoToLineDialog
@@ -98,6 +100,7 @@ import com.aardarch.aardink.ui.KeyChord
 import com.aardarch.aardink.ui.KeyboardToolbarPlacement
 import com.aardarch.aardink.ui.LineNumberStyle
 import com.aardarch.aardink.ui.LocalCodeFenceTokenizers
+import com.aardarch.aardink.ui.LocalEditorStrings
 import com.aardarch.aardink.ui.LocalEditorTheme
 import com.aardarch.aardink.ui.LocalEditorTypography
 import com.aardarch.aardink.ui.RenderWhitespace
@@ -1271,6 +1274,15 @@ object AardinkWeb {
             it.run()
             return true
         }
+        // Monaco's ids for its diff viewer open the viewer in the screen-reader mode, and move to the
+        // next or previous change otherwise, as in 0.12.
+        if (actionId in DIFF_VIEWER_ACTIONS && handle.options.value.accessibilitySupport.lowercase() == "on") {
+            val state = handle.state.value
+            val step = if (actionId.endsWith("next")) EditorCommand.NextChange else EditorCommand.PreviousChange
+            if (!state.canExecute(EditorCommand.ShowAccessibleDiffViewer)) return false
+            state.execute(step)
+            return state.execute(EditorCommand.ShowAccessibleDiffViewer)
+        }
         val command = if (actionId == "editor.action.insertSnippet") {
             val payload = payloadJson?.let { runCatching { json.parseToJsonElement(it) }.getOrNull() } as? JsonObject
             val snippet = (payload?.get("snippet") as? kotlinx.serialization.json.JsonPrimitive)?.content ?: return false
@@ -2054,6 +2066,7 @@ private fun EditorContent(handle: AardinkEditorHandle) {
         CompositionLocalProvider(
             LocalEditorTheme provides theme,
             LocalEditorTypography provides typography,
+            LocalEditorStrings provides remember(options.ariaLabel) { webStrings(options.ariaLabel) },
             LocalCodeFenceTokenizers provides remember(handle.registry) { codeFenceTokenizers(handle.registry) },
         ) {
             CodeEditorLayout(
@@ -2211,6 +2224,9 @@ private fun bundledFontLoad(): Deferred<SharedFont?> = bundledFont ?: fontScope.
         null
     }
 }.also { bundledFont = it }
+
+/** Monaco's ids for its accessible diff viewer, which open it in the screen-reader mode. */
+private val DIFF_VIEWER_ACTIONS = setOf("editor.action.accessibleDiffViewer.next", "editor.action.accessibleDiffViewer.prev")
 
 private val fontScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
 
@@ -2561,6 +2577,22 @@ internal fun rememberEditorLook(handle: AardinkEditorHandle, options: WebEditorO
     return EditorLook(fontFamily, typography, theme)
 }
 
+/** Monaco's `accessibilitySupport` values; anything else is `"auto"`. */
+internal fun accessibilitySupportOf(value: String): AccessibilitySupport = when (value.lowercase()) {
+    "on" -> AccessibilitySupport.On
+    "off" -> AccessibilitySupport.Off
+    else -> AccessibilitySupport.Auto
+}
+
+/** The editor's strings, with [ariaLabel] as its name when the page gives one. */
+internal fun webStrings(ariaLabel: String?): EditorStrings = if (ariaLabel.isNullOrBlank()) {
+    EditorStrings.Default
+} else {
+    object : EditorStrings() {
+        override val editorName: String = ariaLabel
+    }
+}
+
 /** The editor's switches for a handle's [options]. */
 internal fun editorOptionsOf(options: WebEditorOptions): EditorOptions = EditorOptions(
     readOnly = options.readOnly,
@@ -2581,6 +2613,8 @@ internal fun editorOptionsOf(options: WebEditorOptions): EditorOptions = EditorO
     dragAndDrop = options.dragAndDrop,
     hoverDelayMs = options.hoverDelay.coerceAtLeast(0).toLong(),
     hoverHidingDelayMs = options.hoverHidingDelay.coerceAtLeast(0).toLong(),
+    accessibilitySupport = accessibilitySupportOf(options.accessibilitySupport),
+    tabFocusMode = options.tabFocusMode,
     showFoldMarkers = options.showFoldMarkers,
     showMinimap = options.minimap,
     stickyScroll = options.stickyScroll,

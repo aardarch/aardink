@@ -67,6 +67,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   change at a time as lines, each named added, removed or unchanged with its line number, and says
   each one it moves to: Up and Down move a line, F7 and Shift+F7 a change, Enter goes to the line,
   Escape closes it and gives the focus back to the text.
+- On the web, the options `accessibilitySupport` (`'auto' | 'on' | 'off'`), `tabFocusMode` and
+  `ariaLabel` (what a reader calls the editor), and the `trigger` id `editor.action.toggleTabFocusMode`.
+  With `accessibilitySupport: 'on'`, `editor.action.accessibleDiffViewer.next` and `.prev` open the
+  accessible diff viewer at the next or previous change. `'auto'` is off: a browser does not tell a page
+  that a reader runs. A theme's `colors` take the four border keys.
 - `EditorCommand.AnnounceLineStatus`, bound to nothing: says the caret's line and column, a fold and
   the problems on its line, in any mode.
 
@@ -81,6 +86,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Breaking:** `ChromeColors` gains four border colours; recompile.
 - **Breaking:** `EditorThemes.HighContrastDark` and `HighContrastLight` outline the current line and
   the find matches where they filled them, and outline the selection over its fill.
+- **Breaking:** on the web, `editor.action.accessibleDiffViewer.next` and `.prev` open the viewer when
+  `accessibilitySupport` is `'on'`, where they always moved to the change.
 - **Breaking:** the two British spellings are American, as the rest of the editor is: "Color" in the
   touch toolbar and "Pick color…" in the hover card. Override `color` and `pickColor` for the old ones.
 - The touch toolbar's "Select all" is "Select All", as in the context menu: one string for both.

@@ -86,6 +86,13 @@ import kotlinx.serialization.Serializable
  *   `hover.delay`. 500 by default, where Monaco's is 300.
  * @property hoverHidingDelay Milliseconds the hover card outlasts a mouse that moved off; Monaco's
  *   `hover.hidingDelay`.
+ * @property accessibilitySupport Monaco's `accessibilitySupport`: `"on"` turns the screen-reader
+ *   mode on (announcements through a live region, the caret line's status in the text's semantics),
+ *   `"off"` and `"auto"`, the default, leave it off: a browser does not tell a page that a reader runs.
+ * @property tabFocusMode Monaco's `tabFocusMode`: Tab and Shift+Tab move focus out of the editor
+ *   instead of indenting. `editor.action.toggleTabFocusMode` (Ctrl+M) switches it.
+ * @property ariaLabel Monaco's `ariaLabel`: what a screen reader calls the editor, in place of
+ *   "Code editor".
  */
 @Serializable
 data class WebEditorOptions(
@@ -130,6 +137,9 @@ data class WebEditorOptions(
     val fontFamily: String? = null,
     val hoverDelay: Int = 500,
     val hoverHidingDelay: Int = 300,
+    val accessibilitySupport: String = "auto",
+    val tabFocusMode: Boolean = false,
+    val ariaLabel: String? = null,
 )
 
 /**
