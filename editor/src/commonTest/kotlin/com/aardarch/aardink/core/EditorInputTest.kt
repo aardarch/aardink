@@ -68,7 +68,7 @@ class EditorInputTest {
      * carets, and what one undo leaves after each.
      */
     private fun typed(service: LanguageService?, initial: String, selections: List<TextRange>, keys: String): List<String> {
-        val state = CodeEditorState(initialText = initial)
+        val state = stateFor(initial)
         state.replaceSelections(SelectionSet.of(selections))
         val seen = keys.map { key ->
             val primary = state.selection
