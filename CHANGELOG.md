@@ -105,7 +105,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   platform: TalkBack on Android, NVDA on the Windows desktop and in Chrome, VoiceOver on the macOS
   desktop and in Safari. The semantics tree is checked by tests on the JVM and in the browser.
 
-
 ## [0.13.0] - 2026-12-13
 
 Several documents behind one editor. See [docs/MIGRATION_0.13.md](docs/MIGRATION_0.13.md).
