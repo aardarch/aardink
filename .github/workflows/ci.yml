@@ -94,7 +94,7 @@ jobs:
       - name: Set up Node
         uses: actions/setup-node@v7
         with:
-          node-version: 24
+          node-version: 26
 
       # A real Vite app installs the npm package, builds, and runs it in headless Chrome: every
       # in-page check must pass and no request (a .wasm, the font) may fail.
@@ -250,7 +250,7 @@ jobs:
       - name: Set up Node
         uses: actions/setup-node@v7
         with:
-          node-version: 24
+          node-version: 26
 
       # The emulator needs hardware acceleration, which the runner's KVM gives once it is open.
       - name: Enable KVM

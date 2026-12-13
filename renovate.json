@@ -17,6 +17,11 @@
       ]
     },
     {
+      "description": "The JDK stays on 21 everywhere: the workflows' setup-java must match `jvm` in gradle/libs.versions.toml, which is the jvmToolchain and so the bytecode level of the published artifacts. Raising it is a decision about consumers, made by hand in both places at once, not a routine update.",
+      "matchDatasources": ["java-version"],
+      "allowedVersions": "/^21(\\.|$)/"
+    },
+    {
       "matchUpdateTypes": ["major"],
       "groupName": "major updates",
       "groupSlug": "major"
