@@ -11,10 +11,10 @@
       2. Determine target version (from -Version, or interactive prompt with the
          conventional-commit-derived suggestion as default).
       3. Reject if the tag already exists locally or on origin.
-      4. Run ./pre-push.ps1 -NoFix (full CI-equivalent gate), then record the bundle sizes it
-         measured in tools/vite-smoke/bundle-size.json, so the next version's 2% ceiling is over
-         this release and not over an older one.
-      5. Bump VERSION_NAME in gradle.properties.
+      4. Run ./pre-push.ps1 -NoFix (full CI-equivalent gate).
+      5. Bump VERSION_NAME in gradle.properties, build the npm package again with that version
+         and record its sizes in tools/vite-smoke/bundle-size.json, so the next version's 2%
+         ceiling is over what this release ships and not over an older one.
       6. In CHANGELOG.md: rename ## [Unreleased] to ## [X.Y.Z] - YYYY-MM-DD and insert
          a fresh empty ## [Unreleased] above it.
       7. Stage gradle.properties + CHANGELOG.md (+ bundle-size.json), commit `chore(release): vX.Y.Z`,
@@ -140,24 +140,6 @@ try {
         if ($LASTEXITCODE -ne 0) {
             throw "pre-push.ps1 failed (exit $LASTEXITCODE). Fix and re-run."
         }
-
-        # --- Record the bundle sizes ---
-        # The gate above built the npm package and held it to the last record plus 2%. Record what
-        # this release ships, or the allowance is spent release by release without anyone seeing it
-        # (0.13 left 0.14 a ceiling of 0.2%).
-        $npmWasm = Join-Path $RepoRoot 'sample-web/build/npm/kotlin/aardink-web.wasm'
-        if ((Get-Command node -ErrorAction SilentlyContinue) -and (Test-Path $npmWasm)) {
-            Write-Host "Recording the bundle sizes..." -ForegroundColor Cyan
-            Push-Location (Join-Path $RepoRoot 'tools/vite-smoke')
-            try {
-                node bundle-size.mjs --record | Out-Host
-                if ($LASTEXITCODE -ne 0) { throw "bundle-size.mjs --record failed (exit $LASTEXITCODE)." }
-            } finally {
-                Pop-Location
-            }
-        } else {
-            Write-Warning "No npm package to measure (node or sample-web/build/npm is missing): bundle-size.json is not recorded for this release."
-        }
     } else {
         Write-Host "Skipping pre-push checks (-SkipPrePush); the bundle sizes are not recorded." -ForegroundColor Yellow
     }
@@ -166,6 +148,37 @@ try {
     Write-Host ""
     Write-Host "Bumping VERSION_NAME: $currentVersion -> $Version" -ForegroundColor Cyan
     Set-VersionInGradleProperties -RepoRoot $RepoRoot -NewVersion $Version
+
+    # --- Record the bundle sizes ---
+    # After the bump, from a package built again: the version is compiled into the wasm
+    # (BuildInfo.VERSION in :sample-web), so the gate's package, built as -SNAPSHOT, is not the one
+    # the release workflow ships. The record is the next version's ceiling: without it the 2% is
+    # spent release by release with no one seeing it (0.13 left 0.14 a ceiling of 0.2%).
+    if (-not $SkipPrePush) {
+        if (Get-Command node -ErrorAction SilentlyContinue) {
+            try {
+                Write-Host "Building the npm package as $Version to record its sizes (minutes)..." -ForegroundColor Cyan
+                & (Join-Path $RepoRoot 'gradlew.bat') ':sample-web:npmPackage' --console=plain 2>&1 | Out-Host
+                if ($LASTEXITCODE -ne 0) { throw "Building the npm package as $Version failed (exit $LASTEXITCODE)." }
+                Push-Location (Join-Path $RepoRoot 'tools/vite-smoke')
+                try {
+                    # The ceiling first, against the last release's record, then the new record.
+                    node bundle-size.mjs | Out-Host
+                    if ($LASTEXITCODE -ne 0) { throw "The $Version package is over the bundle size ceiling." }
+                    node bundle-size.mjs --record | Out-Host
+                    if ($LASTEXITCODE -ne 0) { throw "bundle-size.mjs --record failed (exit $LASTEXITCODE)." }
+                } finally {
+                    Pop-Location
+                }
+            } catch {
+                # Nothing is committed yet: leave the tree as it was found.
+                git checkout -- gradle.properties tools/vite-smoke/bundle-size.json
+                throw
+            }
+        } else {
+            Write-Warning "node is not installed: bundle-size.json is not recorded for this release."
+        }
+    }
 
     # --- Mutate: CHANGELOG ---
     $today = (Get-Date).ToString('yyyy-MM-dd')

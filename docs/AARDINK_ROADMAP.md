@@ -1635,7 +1635,9 @@ Recorded on 2026-12-13 from `v0.13.0` (`tools/vite-smoke/bundle-size.json`), whi
   about 32 KB more in the loaders beside it, of which one is new. The package is smaller as a whole.
 - The loaders are measured and not gated, so the 34 % passed without a word. Left so: they are 2 % of
   the package, and they move with Compose, not with the editor (§9.6).
-- `create-release.ps1` now records the sizes its gate measured and commits them with the release.
+- `create-release.ps1` now builds the package again once the version is set, records its sizes and
+  commits them with the release. The version is compiled into the wasm, so the package its gate built
+  as `-SNAPSHOT` is not quite the one that ships.
 
 ## 13. Verification
 

@@ -286,12 +286,13 @@ git show vX.Y.Z                  # review the staged release
 ./scripts/release.ps1            # push main + tag → Maven Central, npm and the GitHub Release
 ```
 
-`scripts/create-release.ps1` runs `scripts/pre-push.ps1 -NoFix` as a gate, records the bundle sizes
-that gate measured in `tools/vite-smoke/bundle-size.json` (the next version's 2% ceiling is over them), prompts for the next version
+`scripts/create-release.ps1` runs `scripts/pre-push.ps1 -NoFix` as a gate, prompts for the next version
 (default = SemVer suggestion derived from conventional-commit signals), and refuses to
 proceed if the tag exists or if `[Unreleased]` is empty (override with
 `-AllowEmptyChangelog`). `scripts/release.ps1` only pushes if HEAD is a `chore(release): vX.Y.Z`
-commit whose tag matches `VERSION_NAME`.
+commit whose tag matches `VERSION_NAME`. After the bump it builds the npm package again and records its sizes in
+`tools/vite-smoke/bundle-size.json`, which the release commit carries: the version is compiled into the
+wasm, and the record is the next version's 2% ceiling.
 
 The release workflow ([.github/workflows/release.yml](.github/workflows/release.yml)) has two
 jobs:
