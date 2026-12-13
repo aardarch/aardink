@@ -134,6 +134,27 @@ val npmPackage by tasks.registering(Sync::class) {
     // Every module and library has a composeResources folder; only editor-web's has a file (the
     // font). The empty ones would ship as empty folders.
     includeEmptyDirs = false
+
+    // The loader Kotlin generates has branches for Node, Deno and the d8 shell beside the browser's.
+    // The package only runs in a browser, and a bundler warns about the other branches' imports
+    // (Vite: "node:fs has been externalized for browser compatibility"). Keep the browser's alone.
+    // A Kotlin version with another loader fails here, rather than shipping the warning again.
+    val loader = npmPackageDir.map { it.file("kotlin/aardink-web.mjs") }
+    doLast {
+        val file = loader.get().asFile
+        val text = file.readText()
+        val branches =
+            Regex(
+                """\n  if \(\(typeof process !== 'undefined'\).*?\n  \} else \{\n(    wasmInstance = \(await WebAssembly\.instantiateStreaming\([^\n]*\n)  \}\n\} catch""",
+                RegexOption.DOT_MATCHES_ALL,
+            )
+        val match = checkNotNull(branches.find(text)) { "${file.name}: the Kotlin loader has changed; update npmPackage's rewrite." }
+        val browserOnly = text.replaceRange(match.range, "\n${match.groupValues[1]}} catch")
+        check(listOf("node:", "deno.land", "typeof Deno").none { it in browserOnly }) {
+            "${file.name}: a non-browser branch is left after npmPackage's rewrite."
+        }
+        file.writeText(browserOnly)
+    }
 }
 
 // ── Keep Exports.kt in step with the compiled template ──────────────────────────

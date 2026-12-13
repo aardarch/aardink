@@ -36,6 +36,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- `vite build` of an app using `@aardarch/aardink-web` no longer warns that `node:fs` and
+  `node:url` were externalized for browser compatibility: the package's loader keeps only its
+  browser branch, not Kotlin's Node, Deno and d8 ones.
+
 ## [0.13.0] - 2026-12-13
 
 Several documents behind one editor. See [docs/MIGRATION_0.13.md](docs/MIGRATION_0.13.md).

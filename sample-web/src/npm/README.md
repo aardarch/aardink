@@ -227,9 +227,7 @@ export default defineConfig({
 });
 ```
 
-`vite build` prints two harmless warnings about `node:fs` and `node:url` being externalised:
-the Kotlin loader has Node and Deno branches that never run in a browser. Without the `onLog`
-filter, Vite 8 also warns twice about a direct `eval` in `skiko.mjs`. That code is in Emscripten's
+Without the `onLog` filter, Vite 8 warns twice about a direct `eval` in `skiko.mjs`. That code is in Emscripten's
 loader for Skiko extensions, which Aardink does not use; the filter drops only those two warnings. Serve `.wasm` with
 `Content-Type: application/wasm`.
 
