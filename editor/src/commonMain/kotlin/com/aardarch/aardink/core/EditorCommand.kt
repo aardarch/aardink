@@ -225,4 +225,27 @@ sealed class EditorCommand {
      * it does otherwise.
      */
     data object DismissInlineCompletion : EditorCommand()
+
+    /**
+     * Ctrl+M (Ctrl+Shift+M on macOS), as VS Code's: switches tab focus mode, in which Tab and
+     * Shift+Tab move focus out of the editor instead of indenting (`EditorOptions.tabFocusMode` sets
+     * where it starts). The change is announced. Runs in a `CodeEditorLayout`.
+     */
+    data object ToggleTabFocusMode : EditorCommand()
+
+    /**
+     * Says, through the screen-reader mode's live region, where the caret is and what the gutter
+     * shows on its line: the line and column, a fold, the problems there. Bound to nothing; runs in
+     * a `CodeEditorLayout` whatever `EditorOptions.accessibilitySupport` is.
+     */
+    data object AnnounceLineStatus : EditorCommand()
+
+    /**
+     * In a diff editor: opens the accessible diff viewer at the change at the caret, or the next one
+     * after it, as Monaco's. It lists one change at a time as lines, each named added, removed or
+     * unchanged with its line number: Up and Down move through them, F7 and Shift+F7 to the next and
+     * previous change, Enter goes to the line, Escape closes it. Bound to nothing: F7 stays
+     * [NextChange].
+     */
+    data object ShowAccessibleDiffViewer : EditorCommand()
 }

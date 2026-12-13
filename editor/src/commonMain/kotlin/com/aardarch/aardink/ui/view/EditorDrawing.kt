@@ -19,12 +19,14 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.drawText
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.aardarch.aardink.core.ColorInfo
 import com.aardarch.aardink.core.Decoration
@@ -66,6 +68,11 @@ internal data class EditorColors(
     val bracketGuides: List<Color> = emptyList(),
     /** Behind the text find in selection searches, as Monaco's `editor.findRangeHighlightBackground`. */
     val findScope: Color = Color.Transparent,
+    /** Outlines over the caret line's highlight, the selections, the current find match and the others; none when unspecified. */
+    val lineHighlightBorder: Color = Color.Unspecified,
+    val selectionBorder: Color = Color.Unspecified,
+    val findMatchBorder: Color = Color.Unspecified,
+    val findMatchHighlightBorder: Color = Color.Unspecified,
 )
 
 /** What is drawn under and over the text, in document offsets. */
@@ -117,6 +124,15 @@ internal fun DrawScope.drawEditorContent(frame: ViewFrame, decorations: EditorDe
             if (!caretHere) continue
             val rows = line.layout.textRows * lineHeight
             drawRect(colors.lineHighlight, Offset(0f, line.textBandTop(frame)), Size(size.width, rows))
+            if (colors.lineHighlightBorder != Color.Unspecified) {
+                val stroke = 1.dp.toPx()
+                drawRect(
+                    colors.lineHighlightBorder,
+                    Offset(stroke / 2, line.textBandTop(frame) + stroke / 2),
+                    Size(size.width - stroke, rows - stroke),
+                    style = Stroke(stroke),
+                )
+            }
         }
     }
     // The host's decorations that reach the lines on screen: filtered once per frame, not per line.
@@ -183,6 +199,7 @@ internal fun DrawScope.drawEditorContent(frame: ViewFrame, decorations: EditorDe
                     Size(charWidth * 0.5f, layout.getLineBottom(lastRow) - layout.getLineTop(lastRow)),
                 )
             }
+            if (colors.selectionBorder != Color.Unspecified) drawBorder(line, selection, colors.selectionBorder, left, top, lineHeight)
         }
         // Over the selection, as in VS Code: a match inside a selection stays visible.
         drawFindMatches(line, decorations, colors, left, top, lineHeight)
@@ -253,8 +270,20 @@ private fun DrawScope.drawFindMatches(
     var i = lo
     while (i < matches.size && matches[i].first <= line.end) {
         val match = matches[i]
-        val color = if (i == decorations.currentFindMatch) colors.currentFindMatch else colors.findMatch
+        val current = i == decorations.currentFindMatch
+        val color = if (current) colors.currentFindMatch else colors.findMatch
         drawRange(line, match.first - line.start, match.last + 1 - line.start, color, left, top, lineHeight)
+        val border = if (current) colors.findMatchBorder else colors.findMatchHighlightBorder
+        // The current match solid and thicker, the others dotted, as Monaco outlines them: with the fills
+        // dropped (the high-contrast themes), the outline is all that tells the current one apart.
+        if (border != Color.Unspecified) {
+            val range = TextRange(match.first, match.last + 1)
+            if (current) {
+                drawBorder(line, range, border, left, top, lineHeight, width = 2.dp)
+            } else {
+                drawBorder(line, range, border, left, top, lineHeight, dotted = true)
+            }
+        }
         i++
     }
 }
@@ -428,13 +457,23 @@ private fun Decoration.touches(line: VisibleLine): Boolean {
 }
 
 /** A box around [range] on [line], one per row it spans, as a decoration's border. */
-private fun DrawScope.drawBorder(line: VisibleLine, range: TextRange, color: Color, left: Float, top: Float, lineHeight: Float) {
+private fun DrawScope.drawBorder(
+    line: VisibleLine,
+    range: TextRange,
+    color: Color,
+    left: Float,
+    top: Float,
+    lineHeight: Float,
+    width: Dp = 1.dp,
+    dotted: Boolean = false,
+) {
     if (range.collapsed || range.max < line.start || range.min > line.end) return
     val layout = line.layout
     val a = (range.min - line.start).coerceIn(0, line.shownLength)
     val b = (range.max - line.start).coerceIn(a, line.shownLength)
     if (b <= a) return
-    val stroke = 1.dp.toPx()
+    val stroke = width.toPx()
+    val style = Stroke(stroke, pathEffect = if (dotted) PathEffect.dashPathEffect(floatArrayOf(stroke, stroke)) else null)
     val firstRow = layout.charRow(a)
     val lastRow = layout.charRow(b - 1)
     for (row in firstRow..lastRow) {
@@ -443,7 +482,7 @@ private fun DrawScope.drawBorder(line: VisibleLine, range: TextRange, color: Col
         val x1 = if (row == lastRow) layout.charBox(b - 1).right else layout.getLineRight(row)
         val rowTop = top + layout.rowShift(row, lineHeight) + layout.getLineTop(row)
         val height = layout.getLineBottom(row) - layout.getLineTop(row)
-        drawRect(color, Offset(left + x0, rowTop), Size(max(x1 - x0, stroke), height), style = Stroke(stroke))
+        drawRect(color, Offset(left + x0, rowTop), Size(max(x1 - x0, stroke), height), style = style)
     }
 }
 

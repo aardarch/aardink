@@ -64,4 +64,10 @@ internal object EditorTestTags {
     /** The colour picker, and its hex field. */
     const val COLOR_PICKER = "aardink.colorPicker"
     const val COLOR_PICKER_HEX = "aardink.colorPicker.hex"
+
+    /** The screen-reader mode's live region. */
+    const val ANNOUNCEMENTS = "aardink.announcements"
+
+    /** The accessible diff viewer. */
+    const val DIFF_VIEWER = "aardink.diffViewer"
 }

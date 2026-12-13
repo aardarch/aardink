@@ -228,7 +228,7 @@ The `editor` module is intentionally language-agnostic:
 | Symbol | Description |
 | --- | --- |
 | `CodeEditorLayout` | Top-level composable — the main entry point for consumers |
-| `EditorOptions` | The editor's switches: read-only, soft wrap, gutter, minimap, sticky scroll, brackets, tabs; `inlayHints`, `codeLens`, `semanticHighlighting` (off by default) |
+| `EditorOptions` | The editor's switches: read-only, soft wrap, gutter, minimap, sticky scroll, brackets, tabs; `inlayHints`, `codeLens`, `semanticHighlighting` (off by default); `accessibilitySupport` (the screen-reader mode) and `tabFocusMode` |
 | `CodeEditorState` / `rememberCodeEditorState()` | State holder: text, `selections`, `applyTextEdits()`, undo (`canUndo`, `pushUndoStop`, `alternativeVersionId`) |
 | `EditorViewState` / `CodeEditorState.saveViewState` | Where the reader is (selections, scroll, folds), to switch documents in one layout and come back; `CodeEditorState(uri)` names a document |
 | `ContentChange` / `CodeEditorState.addContentListener` | Edits as they happen, with ranges and inserted text; `addSelectionListener` for selections |
@@ -246,6 +246,7 @@ The `editor` module is intentionally language-agnostic:
 | `LspFoldingProvider` | A server's folds as a `FoldingProvider` (`:languages-lsp`) |
 | `IncrementalTokenizer` | Interface — implement for syntax highlighting |
 | `FoldingProvider` | Interface — implement for code folding; `requestFoldableRanges` for an answer that must be awaited |
+| `EditorStrings` / `LocalEditorStrings` | Every string the editor shows or says, in US English; a host subclasses it and overrides what it changes. No UI literal outside it (a test reads the sources) |
 | `EditorTheme` / `LocalEditorTheme` | Theme data class and CompositionLocal; `EditorTheme.fromColorScheme` for Material 3 |
 | `DocumentSymbol` / `CodeEditorState.symbolPathAt` | The document's structure from the language service; the symbols around an offset |
 | `Decoration` / `CodeEditorState.setDecorations` | A host's highlights on the text, per owner, kept on their text through edits; `DecorationStyle.before`, `after` and `inlineColor` for text inside the line |

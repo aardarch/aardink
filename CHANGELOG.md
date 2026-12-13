@@ -36,11 +36,76 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `EditorStrings` and `LocalEditorStrings`: every string the editor shows or says, in one table, in
+  US English. A host changes any of them by subclassing `EditorStrings`, overriding what it changes,
+  and providing it through `LocalEditorStrings`; a string a later version adds reaches the subclass
+  in English. The editor never picks a language by itself. The replacement of the literals across
+  the UI and the key names come from [#57](https://github.com/aardarch/aardink/pull/57) by
+  naitangs (Naitan), whose review shaped the table.
+- A screen-reader mode, `EditorOptions.accessibilitySupport` (`Auto`, `On`, `Off`, as Monaco's).
+  With it on, the editor speaks through a polite live region: a jump of more than a line (Go to Line,
+  F8, a definition, Page Down) says the line it arrived at, its text and its problems; the number of
+  problems a second after it changes; the selected completion while the list is up. The text node's
+  state adds what the gutter shows on the caret's line: a fold, the problems there. `Auto`, the
+  default, is on while TalkBack explores by touch on Android, and off on the desktop and the web,
+  which cannot tell; there a host sets `On`.
+- Tab focus mode, `EditorOptions.tabFocusMode`, and `EditorCommand.ToggleTabFocusMode` on Ctrl+M
+  (Ctrl+Shift+M on macOS), as VS Code's: Tab and Shift+Tab move focus out of the editor instead of
+  indenting, so the keyboard is never trapped in it (WCAG 2.1.2). The switch is announced.
+- Semantics for the popups: each has a name from `EditorStrings` ("Suggestions", "Hover", "Parameter
+  hints", ...); the symbol picker and the color picker are dialogs; the completion list, the references
+  peek, the symbol picker and the code actions are lists with a count, and the row the arrows select
+  is marked selected. The find panel's "Aa", "ab" and ".*" chips are named for what they do.
+- `ChromeColors.lineHighlightBorder`, `selectionBorder`, `findMatchBorder` and `findMatchHighlightBorder`,
+  read from VS Code's `editor.lineHighlightBorder`, `editor.selectionHighlightBorder`,
+  `editor.findMatchBorder` and `editor.findMatchHighlightBorder`: outlines over the current line, the
+  selection and the find matches. As Monaco draws them, the current match's outline is solid and
+  thicker and the other matches' dotted, so the current one stands out where the fills are dropped.
+- An accessible diff viewer over `CodeDiffEditorLayout`, as Monaco's, opened by
+  `EditorCommand.ShowAccessibleDiffViewer` (bound to nothing: F7 stays the next change). It lists one
+  change at a time as lines, each named added, removed or unchanged with its line number, and says
+  each one it moves to: Up and Down move a line, F7 and Shift+F7 a change, Enter goes to the line,
+  Escape closes it and gives the focus back to the text. Buttons for the previous and next change and
+  for closing it, and a tap on a line, do the same by touch. The focus leaving it closes it.
+- On the web, the options `accessibilitySupport` (`'auto' | 'on' | 'off'`), `tabFocusMode` and
+  `ariaLabel` (what a reader calls the editor), and the `trigger` id `editor.action.toggleTabFocusMode`.
+  With `accessibilitySupport: 'on'`, `editor.action.accessibleDiffViewer.next` and `.prev` open the
+  accessible diff viewer at the next or previous change. `'auto'` is off: a browser does not tell a page
+  that a reader runs. A theme's `colors` take the four border keys.
+- `EditorCommand.AnnounceLineStatus`, bound to nothing: says the caret's line and column, a fold and
+  the problems on its line, in any mode.
+
+### Changed
+
+- **Breaking:** `EditorOptions` gains `accessibilitySupport` and `tabFocusMode`; recompile.
+- **Breaking:** `EditorCommand` gains `ToggleTabFocusMode`, `AnnounceLineStatus` and
+  `ShowAccessibleDiffViewer`: an exhaustive
+  `when` over it no longer compiles.
+- **Breaking:** Ctrl+M (Ctrl+Shift+M on macOS) is bound to `ToggleTabFocusMode`. A host that had the
+  key removes the binding with `EditorKeyBinding(chord, null)`.
+- **Breaking:** `ChromeColors` gains four border colours; recompile.
+- **Breaking:** `EditorThemes.HighContrastDark` and `HighContrastLight` outline the current line and
+  the find matches where they filled them, and outline the selection over its fill.
+- **Breaking:** on the web, `editor.action.accessibleDiffViewer.next` and `.prev` open the viewer when
+  `accessibilitySupport` is `'on'`, where they always moved to the change.
+- **Breaking:** the two British spellings are American, as the rest of the editor is: "Color" in the
+  touch toolbar and "Pick color…" in the hover card. Override `color` and `pickColor` for the old ones.
+- The touch toolbar's "Select all" is "Select All", as in the context menu: one string for both.
+- An inline diff's row under its deleted lines says "1 more deleted line" for one, not "lines".
+
 ### Fixed
 
 - `vite build` of an app using `@aardarch/aardink-web` no longer warns that `node:fs` and
   `node:url` were externalized for browser compatibility: the package's loader keeps only its
   browser branch, not Kotlin's Node, Deno and d8 ones.
+
+### Not checked
+
+- The checks by hand with a screen reader (`docs/ACCESSIBILITY.md`) have not been run on any
+  platform: TalkBack on Android, NVDA on the Windows desktop and in Chrome, VoiceOver on the macOS
+  desktop and in Safari. The semantics tree is checked by tests on the JVM and in the browser.
 
 ## [0.13.0] - 2026-12-13
 

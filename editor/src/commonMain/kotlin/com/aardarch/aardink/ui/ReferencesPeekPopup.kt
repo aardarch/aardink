@@ -99,6 +99,7 @@ internal fun ReferencesPeekCard(
     onOpen: (ReferenceItem) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val strings = LocalEditorStrings.current
     val listState = rememberLazyListState()
     LaunchedEffect(selected, items) {
         val visible = listState.layoutInfo.visibleItemsInfo
@@ -112,7 +113,9 @@ internal fun ReferencesPeekCard(
                 .widthIn(min = 260.dp, max = 520.dp)
                 .heightIn(max = 280.dp)
                 .shadow(8.dp, RoundedCornerShape(8.dp))
-                .testTag(EditorTestTags.REFERENCES),
+                .testTag(EditorTestTags.REFERENCES)
+                .popupSemantics(strings.referencesCount(items.size))
+                .listSemantics(items.size),
             shape = RoundedCornerShape(8.dp),
             tonalElevation = 6.dp,
             color = MaterialTheme.colorScheme.surfaceContainerHigh,
@@ -120,7 +123,7 @@ internal fun ReferencesPeekCard(
         ) {
             Column {
                 Text(
-                    text = if (items.size == 1) "1 reference" else "${items.size} references",
+                    text = strings.referencesCount(items.size),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
@@ -132,6 +135,7 @@ internal fun ReferencesPeekCard(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .background(if (index == selected) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent)
+                                .listRowSemantics(index, index == selected)
                                 .clickable { onOpen(item) }
                                 .padding(horizontal = 8.dp, vertical = 4.dp),
                             horizontalArrangement = Arrangement.spacedBy(8.dp),

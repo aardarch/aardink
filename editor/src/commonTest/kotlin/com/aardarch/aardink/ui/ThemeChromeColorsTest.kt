@@ -54,7 +54,34 @@ class ThemeChromeColorsTest {
             }
             assertTrue(contrastRatio(theme.gutterForeground, theme.gutterBackground) >= 7f)
             assertTrue(theme.chromeColors.widgetBorder != Color.Unspecified, "the cards have a border")
+            // The current line and the find matches are outlined, not filled.
+            assertEquals(0f, theme.lineHighlight.alpha)
+            assertEquals(0f, theme.findMatchColor.alpha)
+            for (border in listOf(
+                theme.chromeColors.lineHighlightBorder,
+                theme.chromeColors.findMatchBorder,
+                theme.chromeColors.findMatchHighlightBorder,
+            )) {
+                assertTrue(contrastRatio(border, theme.background) >= 3f, "an outline reaches 3 to 1 (WCAG 1.4.11): $border")
+            }
+            assertTrue(theme.chromeColors.selectionBorder != Color.Unspecified)
         }
+    }
+
+    @Test
+    fun `the parser reads the four border keys`() {
+        val chrome = EditorThemeParser.fromJson(
+            """{ "colors": {
+              "editor.lineHighlightBorder": "#101010",
+              "editor.selectionHighlightBorder": "#202020",
+              "editor.findMatchBorder": "#303030",
+              "editor.findMatchHighlightBorder": "#404040"
+            } }""",
+        )!!.chromeColors
+        assertEquals(Color(0xFF101010), chrome.lineHighlightBorder)
+        assertEquals(Color(0xFF202020), chrome.selectionBorder)
+        assertEquals(Color(0xFF303030), chrome.findMatchBorder)
+        assertEquals(Color(0xFF404040), chrome.findMatchHighlightBorder)
     }
 
     @Test

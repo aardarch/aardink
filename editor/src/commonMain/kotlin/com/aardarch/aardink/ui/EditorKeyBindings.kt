@@ -195,6 +195,12 @@ object EditorKeyBindings {
         add(bind(KeyChord(Key.NumPadSubtract, ctrlCmd = true), EditorCommand.ZoomOut))
         add(bind(KeyChord(Key.Zero, ctrlCmd = true), EditorCommand.ZoomReset))
         add(bind(KeyChord(Key.Tab), EditorCommand.AcceptInlineCompletion))
+        add(
+            bind(
+                if (isMac) KeyChord(Key.M, winCtrl = true, shift = true) else KeyChord(Key.M, ctrlCmd = true),
+                EditorCommand.ToggleTabFocusMode,
+            ),
+        )
         add(bind(KeyChord(Key.Escape), EditorCommand.DismissInlineCompletion))
         add(bind(KeyChord(Key.RightBracket, alt = true), EditorCommand.CycleInlineCompletion(forward = true)))
         add(bind(KeyChord(Key.LeftBracket, alt = true), EditorCommand.CycleInlineCompletion(forward = false)))

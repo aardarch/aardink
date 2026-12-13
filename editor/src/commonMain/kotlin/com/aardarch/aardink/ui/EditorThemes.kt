@@ -217,9 +217,10 @@ object EditorThemes {
         background = Color(0xFF000000),
         gutterBackground = Color(0xFF000000),
         gutterForeground = Color(0xFFFFFFFF),
-        lineHighlight = Color(0xFF1C1C1C),
+        lineHighlight = Color.Transparent,
         selectionColor = Color(0xFF1A5B9E),
-        findMatchColor = Color(0x99A0510B),
+        // Orange with no alpha: matches are outlined, and the overview ruler takes the colour opaque.
+        findMatchColor = Color(0x00F38518),
         cursorColor = Color(0xFFFFFFFF),
         tokenColors = mapOf(
             TokenType.Default to Color(0xFFFFFFFF),
@@ -254,6 +255,10 @@ object EditorThemes {
             inlayHintBackground = Color(0xFF333333),
             codeLens = Color(0xFFD0D0D0),
             ghostText = Color(0xFFB0B0B0),
+            lineHighlightBorder = Color(0xFF6FC3DF),
+            selectionBorder = Color(0xFFF38518),
+            findMatchBorder = Color(0xFFF38518),
+            findMatchHighlightBorder = Color(0xFFF38518),
         ),
     )
 
@@ -261,9 +266,9 @@ object EditorThemes {
         background = Color(0xFFFFFFFF),
         gutterBackground = Color(0xFFFFFFFF),
         gutterForeground = Color(0xFF292929),
-        lineHighlight = Color(0xFFEDEDED),
+        lineHighlight = Color.Transparent,
         selectionColor = Color(0xFFB5D5FF),
-        findMatchColor = Color(0xFFFFD27F),
+        findMatchColor = Color(0x00B5200D),
         cursorColor = Color(0xFF0F4A85),
         tokenColors = mapOf(
             TokenType.Default to Color(0xFF292929),
@@ -297,6 +302,10 @@ object EditorThemes {
             inlayHintBackground = Color(0xFFE6E6E6),
             codeLens = Color(0xFF3A3A3A),
             ghostText = Color(0xFF5A5A5A),
+            lineHighlightBorder = Color(0xFF0F4A85),
+            selectionBorder = Color(0xFF006BBD),
+            findMatchBorder = Color(0xFFB5200D),
+            findMatchHighlightBorder = Color(0xFFB5200D),
         ),
     )
 }

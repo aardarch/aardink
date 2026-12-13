@@ -121,6 +121,7 @@ internal object MonacoActions {
         )
         put("editor.action.inlineSuggest.hide", "Hide Inline Suggestion" to EditorCommand.DismissInlineCompletion)
         put("editor.action.showHover", "Show Hover" to EditorCommand.ShowHover)
+        put("editor.action.toggleTabFocusMode", "Toggle Tab Key Moves Focus" to EditorCommand.ToggleTabFocusMode)
         put("editor.action.quickFix", "Quick Fix..." to EditorCommand.ShowCodeActions)
         put("editor.action.rename", "Rename Symbol" to EditorCommand.Rename)
         put("editor.action.revealDefinition", "Go to Definition" to EditorCommand.GoToDefinition)

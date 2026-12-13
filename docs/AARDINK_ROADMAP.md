@@ -33,7 +33,7 @@ is no 1.0: each release raises the minor (§9).
 | 0.11 | Released 2026-11-20 | Not in the roadmap: stylus handwriting on Android 14 and later, handed to the input method as `BasicTextField` does, and a stylus tip that taps, long-presses and scrolls as a finger does. |
 | 0.12 | Released 2026-11-23 (0.12.1 on 2026-12-03); spike 2026-11-22 (`docs/spikes/0.12-diff-rows.md`), ledger approved as a whole 2026-11-22 (§17; as built in §17.1) | §9.1: the diff editor, side by side and inline, with the web's `createDiffEditor`; `semanticTokens/range` and the HTML body rescan carried in. |
 | 0.13 | Built on branch `feat/0.13`; ledger approved as a whole 2026-12-13 (§18), with a model refused in a second editor and a server opening every model of its language; as built in §18.1, migration in `docs/MIGRATION_0.13.md`. Released 2026-12-13 | §9.2: models and view state. |
-| 0.14 | Ledger drafted 2026-12-13 (§19), not approved: the web spike (`docs/spikes/0.14-web-accessibility.md`) answers first | §9.3: accessibility, and the string table 0.15 was to bring, so that what a screen reader says is never a literal. The table only, in US English: no other language ships in 0.14. |
+| 0.14 | Built on branch `feat/0.14` 2026-12-13, not merged. Ledger approved as a whole 2026-12-13 (§19), with the differences in §19.1, migration in `docs/MIGRATION_0.14.md`. The web spike is half done (`docs/spikes/0.14-web-accessibility.md`): what a headless browser shows is recorded, what a reader says is not. The checks by hand (`docs/ACCESSIBILITY.md`) have not been run | §9.3: accessibility, and the string table 0.15 was to bring, so that what a screen reader says is never a literal. The table only, in US English: no other language ships in 0.14. |
 | 0.15 | Planned | §9.4: i18n on 0.14's string table: British English (`en-GB`, `en-AU`) first, then Brazilian Portuguese and others, the web's `locale`, strings as data. |
 | 0.16 | Planned | §9.5: the API stability policy. |
 
@@ -1473,9 +1473,9 @@ while building it.
 
 ## 19. API ledger for 0.14
 
-Drafted on 2026-12-13 from §9.3, against `main` at `v0.13.0`. **Not approved.** The web spike below
-answers first, as 0.9's and 0.12's did, and the lines marked "spike" may change with it. What is built
-where it differs, and the symbols it does not name, will go in §19.1.
+Drafted on 2026-12-13 from §9.3, against `main` at `v0.13.0`. **Approved as a whole on 2026-12-13**, after the build, with the
+differences in §19.1. The spike below was to answer first, as 0.9's and 0.12's did; what a headless
+browser could show answered question 1, and questions 2, 3 and 5 wait for the checks by hand.
 
 ### What §9.3 found in the code
 
@@ -1638,6 +1638,30 @@ Recorded on 2026-12-13 from `v0.13.0` (`tools/vite-smoke/bundle-size.json`), whi
 - `create-release.ps1` now builds the package again once the version is set, records its sizes and
   commits them with the release. The version is compiled into the wasm, so the package its gate built
   as `-SNAPSHOT` is not quite the one that ships.
+
+### 19.1 As built
+
+Built on 2026-12-13, on `feat/0.14`, before the ledger was approved (as a whole, the same day, with
+the differences below) and before the spike's readers were run: the units the ledger names as the release whatever the spike finds came first, and everything else
+in it was built too. The wave did not overrun. What differs from the ledger, and what it did not name:
+
+| Ledger | Built | Why |
+| --- | --- | --- |
+| The table | As listed: `open class EditorStrings`, `EditorStrings.Default`, `LocalEditorStrings` a `staticCompositionLocalOf`. #57's key names where the purpose is the same (`selectAll`, `quickFix`, `quickFixMenu`, `color`, `pickColor`, ...). The chip's emoji is outside the string. The literals' commit carries #57's author as co-author | |
+| Strings the ledger did not list | The ones the later units say: `tabFocusModeOn` and `Off`, `linePosition`, `lineAnnouncement`, `blankLine`, `foldedLines`, `severityName`, `problemOnLine`, `problemCount`, `completionItem`, the popups' names, the find chips' descriptions, and the diff viewer's | Each unit adds strings, as §9.3 says |
+| The guard against literals | `EditorStringsTest` fails on a blank string, and reads `ui/` for a quoted literal handed to `Text(`, `contentDescription` and the like, with template expressions stripped and "CE", "Aa" and "ab" allowed (glyphs, not words) | |
+| `accessibilitySupport` `Auto` | Android: on while touch exploration is (`AccessibilityManager`, followed as it changes). The desktop and the web: off. Skiko gives no way to ask on either, and the web's browser does not say | Where the platform cannot say, `Auto` is `Off` (the ledger) |
+| What the mode changes | The text node's state is "Line N of M" and then the caret line's status (a fold, its problems), observed so a change to either is said again. Announcements go through one polite live region in the layout (`EditorTestTags.ANNOUNCEMENTS`), which alternates a trailing no-break space so the same text is spoken twice. A jump of more than one line with no edit says the line; the problem count is said a second after it settles; the selected completion as it changes. The node does not read "the line at the caret first": its text is the window, as before, and what a reader reads of it is its own doing | A reader reads an editable text by its caret; changing the text's order would break the selection mapping and `setText` |
+| The size of the text window | 50 lines each side, unchanged | Ledger |
+| Tab focus mode | As listed. An unmodified Tab and Shift+Tab are left unconsumed, before any popup or snippet sees them, and the platform moves focus. The switch is announced in any mode | |
+| Popups | `paneTitle` with the name for each popup; `dialog()` for the symbol picker and the color picker; `collectionInfo`, and `collectionItemInfo` and `selected` on each row, for the completion list, the references peek, the symbol picker and the code actions. Compose has no tooltip role, so hover, signature help and the annotation tooltip are panes with a name | |
+| Gutter, folds, problems | As listed, by the line status. `AnnounceLineStatus` speaks it with the line and column, in any mode | |
+| The accessible diff viewer | As listed: a panel over the diff layout's whole size, a change at a time with a line of context on each side. Up and Down, F7 and Shift+F7, Enter goes to the line and gives the text focus, Escape closes. It has its own live region. Internal: `DiffEditorState.viewerChange` and `CodeEditorState.focusRequests`, which the layout answers with focus | Focus must come back to the text from outside it |
+| Outlines | As listed, except that the high-contrast themes keep the selection's fill under its outline: without it a selection of whole lines is an outline round a block of text and hard to tell from the line highlight. The current line and find matches lose their fills | Usability, judged on the high-contrast Roborazzi scene |
+| `editor.action.showAccessibilityHelp` | Not taken: an unknown id already returns `false` from `trigger`, and nothing else is needed | |
+| The web | As listed. `ariaLabel` overrides `editorName` through a subclass of the table. No DOM mirror: Compose 1.13 mirrors the semantics into the DOM itself (the spike) | |
+| Performance | `perf.mjs --a11y` at the plain run's limits, gated in CI after the semantic run. `:editor:jvmPerfTest` types the same keys again with the mode on and gates `a11yKeyToIdleP95Ms` at 50 ms (8.6 ms, against 10.9 off). On the web the mode's key p95 was 23 to 26 ms where the plain run's was 62 to 72 ms on the same machine in the same hour: no cost that can be told from noise | |
+| The checks by hand | `docs/ACCESSIBILITY.md`: the list, and a record in which every platform is "Not run" | No reader could be run while building |
 
 ## 13. Verification
 

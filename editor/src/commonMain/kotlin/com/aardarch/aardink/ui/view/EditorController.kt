@@ -24,6 +24,7 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.isAltPressed
 import androidx.compose.ui.input.key.isCtrlPressed
 import androidx.compose.ui.input.key.isMetaPressed
 import androidx.compose.ui.input.key.key
@@ -48,6 +49,7 @@ import com.aardarch.aardink.platform.writePlainText
 import com.aardarch.aardink.ui.EditorKeyBinding
 import com.aardarch.aardink.ui.EditorKeyBindings
 import com.aardarch.aardink.ui.EditorMenuItem
+import com.aardarch.aardink.ui.EditorStrings
 import com.aardarch.aardink.ui.KeyBindingMatch
 import com.aardarch.aardink.ui.KeyChord
 import com.aardarch.aardink.ui.input.EditorImeAdapter
@@ -112,6 +114,18 @@ internal class EditorController(val state: CodeEditorState, val view: EditorView
     private val decoder = TypedTextDecoder()
 
     var readOnly by mutableStateOf(false)
+
+    /** The strings the text node says, from the layout's [LocalEditorStrings]. */
+    var strings by mutableStateOf(EditorStrings.Default)
+
+    /** Tab and Shift+Tab move focus instead of indenting: [com.aardarch.aardink.ui.EditorOptions.tabFocusMode], or Ctrl+M. */
+    var tabFocusMode by mutableStateOf(false)
+
+    /** The screen-reader mode is on: the text node says what the gutter shows on the caret's line. */
+    var screenReaderMode by mutableStateOf(false)
+
+    /** What the gutter shows on a line, as words, for the text node in the screen-reader mode. */
+    var lineStatus: (line: Int) -> List<String> by mutableStateOf({ emptyList() })
 
     var focused by mutableStateOf(false)
         internal set
@@ -250,6 +264,9 @@ internal class EditorController(val state: CodeEditorState, val view: EditorView
             if (match is KeyBindingMatch.Run) run(match.command)
             return true
         }
+        // Tab focus mode: Tab and Shift+Tab are left to the platform, which moves focus, as it does
+        // from a one-line text field. Before a popup's keys: a list must not keep the keyboard in.
+        if (tabFocusMode && event.key == Key.Tab && !event.isCtrlPressed && !event.isAltPressed && !event.isMetaPressed) return false
         if (actions.onPopupKey(event)) return true
         when (val match = resolveKeyBinding(keyBindings + EditorKeyBindings.defaults(isMac), event, isMac, pending = null)) {
             // A command that cannot run now (zoom in an editor that does not zoom, undo with nothing

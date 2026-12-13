@@ -58,11 +58,14 @@ internal fun CodeActionCard(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val strings = LocalEditorStrings.current
     EditorChromeTheme {
         Surface(
             modifier = modifier
                 .widthIn(min = 220.dp, max = 340.dp)
-                .shadow(8.dp, RoundedCornerShape(10.dp)),
+                .shadow(8.dp, RoundedCornerShape(10.dp))
+                .popupSemantics(strings.quickFixesAndActions)
+                .listSemantics(actions.size),
             shape = RoundedCornerShape(10.dp),
             tonalElevation = 8.dp,
             color = MaterialTheme.colorScheme.surfaceContainerHighest,
@@ -70,17 +73,18 @@ internal fun CodeActionCard(
         ) {
             Column(modifier = Modifier.padding(vertical = 6.dp)) {
                 Text(
-                    text = "Quick Fixes & Actions",
+                    text = strings.quickFixesAndActions,
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
                 )
                 HorizontalDivider(thickness = 0.5.dp)
 
-                actions.forEach { action ->
+                actions.forEachIndexed { index, action ->
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
+                            .listRowSemantics(index, selected = false)
                             .clickable {
                                 onSelectAction(action)
                                 onDismiss()
