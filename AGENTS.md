@@ -230,11 +230,12 @@ The `editor` module is intentionally language-agnostic:
 | `CodeEditorLayout` | Top-level composable — the main entry point for consumers |
 | `EditorOptions` | The editor's switches: read-only, soft wrap, gutter, minimap, sticky scroll, brackets, tabs; `inlayHints`, `codeLens`, `semanticHighlighting` (off by default) |
 | `CodeEditorState` / `rememberCodeEditorState()` | State holder: text, `selections`, `applyTextEdits()`, undo (`canUndo`, `pushUndoStop`, `alternativeVersionId`) |
+| `EditorViewState` / `CodeEditorState.saveViewState` | Where the reader is (selections, scroll, folds), to switch documents in one layout and come back; `CodeEditorState(uri)` names a document |
 | `ContentChange` / `CodeEditorState.addContentListener` | Edits as they happen, with ranges and inserted text; `addSelectionListener` for selections |
 | `EditorCommand` / `CodeEditorState.execute` | What a key or menu does, for a host's buttons; `availableCommands` to enable them |
 | `DeclarativeGrammar` / `DeclarativeTokenizer` | Highlighting from a Monarch grammar as JSON, one grammar embedding another through a resolver by id (`:languages`) |
 | `LanguageConfiguration` / `LanguageDefinition.withConfiguration` | VS Code's `language-configuration.json`: closing pairs, surround, Enter rules, comments, folding markers (`:languages`) |
-| `AardinkWeb` | The browser bridge (`:editor-web`); the npm package wraps it in a Monaco-shaped API, with `connectLanguageServer` and `registerInlineCompletionsProvider` |
+| `AardinkWeb` | The browser bridge (`:editor-web`); the npm package wraps it in a Monaco-shaped API, with models (`createModel`, `setModel`, `registerEditorOpener`), `connectLanguageServer` and `registerInlineCompletionsProvider` |
 | `LanguageService` | Interface — completions (with `resolveCompletion`), diagnostics, hover, formatting, code actions, definition, signature help, rename, inlay hints, code lenses (`CodeLens`), semantic tokens |
 | `InlayHint` / `CodeLens` | A label inside a line; a clickable title in a row above one (a blank title: not known yet, asked again on screen) |
 | `InlineCompletionProvider` / `InlineCompletion` | Ghost text at the caret, for an assistant: `CodeEditorLayout(inlineCompletionProvider)`, Tab to accept |

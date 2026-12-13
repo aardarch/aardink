@@ -32,7 +32,7 @@ is no 1.0: each release raises the minor (§9).
 | 0.10 | Released 2026-11-16 | §8, and what earlier versions left open (§16, "Carried in"): more built-in languages (TypeScript regexp literals among them), web provider parity (with the order of a host, a server and a base language), view options, find extras, format on type, the perf thread. Built on one branch, `feat/0.10`; ledger approved as a whole 2026-11-14 (§16); what was built where it differs is in §16.1. `docs/MIGRATION_0.10.md`. `semanticTokens/range` and the rescan of only an HTML body's changed lines were not built: moved to 0.12 (§9.1). |
 | 0.11 | Released 2026-11-20 | Not in the roadmap: stylus handwriting on Android 14 and later, handed to the input method as `BasicTextField` does, and a stylus tip that taps, long-presses and scrolls as a finger does. |
 | 0.12 | Released 2026-11-23 (0.12.1 on 2026-12-03); spike 2026-11-22 (`docs/spikes/0.12-diff-rows.md`), ledger approved as a whole 2026-11-22 (§17; as built in §17.1) | §9.1: the diff editor, side by side and inline, with the web's `createDiffEditor`; `semanticTokens/range` and the HTML body rescan carried in. |
-| 0.13 | Built on branch `feat/0.13`; ledger approved as a whole 2026-12-13 (§18), with a model refused in a second editor and a server opening every model of its language; not yet released | §9.2: models and view state. |
+| 0.13 | Built on branch `feat/0.13`; ledger approved as a whole 2026-12-13 (§18), with a model refused in a second editor and a server opening every model of its language; as built in §18.1, migration in `docs/MIGRATION_0.13.md`; not yet released | §9.2: models and view state. |
 | 0.14 | Planned | §9.3: accessibility. |
 | 0.15 | Planned | §9.4: i18n. |
 | 0.16 | Planned | §9.5: the API stability policy. |
@@ -1399,6 +1399,32 @@ is built where it differs, and the symbols it does not name, will go in §18.1.
 
 In this order, each to the next minor: `onDidCreateModel`, the diff editor's `setModel`, servers opening
 models no editor shows (they would open the shown ones, as today).
+
+### 18.1 As built
+
+Approved as a whole on 2026-12-13. The wave did not overrun: everything in the ledger is built. The 0.13
+work follows the ledger above, with these differences and additions, each forced by the design or found
+while building it.
+
+| Ledger | Built | Why |
+| --- | --- | --- |
+| `EditorViewState` | As listed, with defaults for all but `selections`; lines are 0-based. The state asks the layout showing it for the scroll and folds through an internal host, and keeps them when the layout lets it go, so `saveViewState()` on a state no layout shows gives where it was last seen | One answer whether shown or not |
+| A restore while shown | Sets the selections, then the first line and its offset and the horizontal scroll, without a reveal, and folds the lines given; folds whose ranges are not known yet are folded when the folding provider's answer arrives, and are dropped with the next new state | The folding answer comes after the first frame |
+| A layout given a new state | As listed. The layout keys its content on the state, so everything remembered under it (popups, the view, the inlay and lens caches) starts afresh; focus is handed to the new content after one frame if the old had it | Compose's `key` is the reset |
+| A `Location` with the state's URI | As listed. One with an empty range and a line is read at that line and column, and gets the range of the word there (one character where there is none) | A JS provider's or a server's location carries a line, not offsets |
+| `registerLanguage({ filenames })` | Read into `LanguageDefinition.fileNames`, which 0.12 had added for Kotlin | |
+| `createModel` | The language is the one given, else `byFileName` on the URI with its query and fragment dropped, else plain text. A URI a live model has is refused; it is free again once that model is disposed | |
+| A model without a URI | `inmemory://model/N`, and `id` is `$modelN`, as Monaco's | |
+| `AardinkModel` | As listed. `setValue` clears the model's undo history, as the editor's and Monaco's do. One object per model: `getModel`, `getModels`, `editor.getModel()` and a provider's argument give the same one | So a host can compare models with `===` |
+| An editor with no model | Read-only and empty. `setValue`, `replaceValue` and `executeEdits` do nothing; `saveViewState()` is `null` | Monaco's |
+| `createEditor(container, onChange, { model })` | As listed; `model: null` makes an editor with no model. Without `model` the editor makes its own from `value` and `language`, disposed with it or when `setModel` replaces it | |
+| `saveViewState()` on the web | `{ cursorState, viewState: { firstLine, firstLineOffset, scrollLeft }, folded }`: the selections as `getSelections` gives them, the first line and folded lines 1-based. Monaco's own shape is not copied, as its view state is opaque too; a host stores it and gives it back | |
+| `registerEditorOpener` | As listed. The opener gets the editor the place came from (or `null` for one the page cannot name), the URI, and a position for a point or a range otherwise. A server's name for a model (`file:///aardink/model-N.ext`) is turned back into the model's URI first | The page knows models by their URIs |
+| Providers and their model | Each provider of `registerLanguage` gets the `AardinkModel` asked about as its last argument, as Monaco's providers get `model` first. On the Kotlin side `dispatchedProviders` adds `{ "aardinkModel": uri }` after the arguments, and each model's service asks through its own copy of the providers | A provider that answers across files needs the URI |
+| Edits to other files on the web | As listed. A `resource` may be a model, its URI or an object whose `toString()` is one. A rename applies other models' edits first, all or none, and then its own; a code action reaching other models is offered and applies them when chosen | 0.9's rule |
+| Which models a server opens | As listed. A model is opened under its own URI, unless that is `inmemory:`, which a server gets as `file:///aardink/model-N.ext` | gopls takes no other scheme |
+| A model's language service | Each model wraps its language's service in one of its own (with the model's URI), so `handle.languageService` is not the language's object; a server ending gives the model its own back | The URI rides with the service |
+| — | `AardinkModelHandle.id` and `uri`; on `AardinkWeb`: `isModelDisposed`, `getModelLineContent`, `modelInfoJson` and `diffModels`. Template exports `aardinkModels` and `aardinkModelGetLineContent`. npm exports the type `AardinkViewState` | The npm lines need them |
 
 ## 13. Verification
 
