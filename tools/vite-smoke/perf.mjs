@@ -35,6 +35,12 @@
 //
 //   node perf.mjs --diff [--gate] [--lines 5000]       dist/perf-diff.json
 //
+// --a11y is the reference run with the screen-reader mode on (accessibilitySupport: 'on', since 0.14):
+// the text's semantics then say the caret line's status, and jumps and problems are announced, so
+// each key works out more. It is gated at the reference run's limits.
+//
+//   node perf.mjs --a11y [--gate] [--lines 5000]       dist/perf-a11y.json
+//
 // --hints types in a registered language whose provideInlayHints answers 3 hints for each line it
 // is asked about and whose provideCodeLenses puts a lens above every 20th line, with inlayHints and
 // codeLens on, through the npm package's dispatcher. Its grammar is a small Kotlin one of its own
@@ -55,11 +61,19 @@ const gate = args.includes('--gate');
 const keyCount = Number(args[args.indexOf('--keys') + 1]) || 30;
 // The gates are defined on the 5,000-line reference document; other sizes are for comparison.
 const lineCount = Number(args[args.indexOf('--lines') + 1]) || 5000;
-const mode = args.includes('--hints') ? 'hints' : args.includes('--semantic') ? 'semantic' : args.includes('--diff') ? 'diff' : null;
+const mode = args.includes('--hints')
+  ? 'hints'
+  : args.includes('--semantic')
+    ? 'semantic'
+    : args.includes('--diff')
+      ? 'diff'
+      : args.includes('--a11y')
+        ? 'a11y'
+        : null;
 // --profile records a CPU profile of the sequential keys, writes it to dist/perf-<mode>.cpuprofile
 // (DevTools opens it) and prints the functions with the most time of their own.
 const profile = args.includes('--profile');
-if (args.filter((a) => ['--hints', '--semantic', '--diff'].includes(a)).length > 1) throw new Error('--hints, --semantic and --diff are separate runs');
+if (args.filter((a) => ['--hints', '--semantic', '--diff', '--a11y'].includes(a)).length > 1) throw new Error('--hints, --semantic, --diff and --a11y are separate runs');
 
 // Target: what 0.6.0 aims for, recorded in WEB_INTEGRATION.md. Gate: what CI enforces with
 // --gate, looser to absorb shared-runner noise. null = informational only.
@@ -83,6 +97,7 @@ const BASE_LIMITS = {
 // is the network's, and its set-value includes the server asking again.
 const MODE_LIMITS = {
   hints: {},
+  a11y: {},
   // The landing's longest task (67-96 ms here) is not the diff. A profile of the landing (--diff --profile,
   // which also writes dist/perf-diff-landing.trace.json) puts it at the very start: the new original's full
   // tokenization, whose first slices cannot be paced, because each rule's first regex find runs on through
@@ -240,7 +255,9 @@ try {
   // What the editor is mounted as: the reference run's built-in Kotlin, or what a mode adds to it.
   let language = 'kotlin';
   let modeOptions = {};
-  if (mode === 'hints') {
+  if (mode === 'a11y') {
+    modeOptions = { accessibilitySupport: 'on' };
+  } else if (mode === 'hints') {
     language = 'perf-hints';
     modeOptions = { inlayHints: true, codeLens: true };
     await page.evaluate(async () => {

@@ -143,6 +143,13 @@ jobs:
         working-directory: tools/vite-smoke
         run: node perf.mjs --semantic --gate --keys 20
 
+      # The reference run with the screen-reader mode on, at the same limits (0.14).
+      - name: Web performance in the screen-reader mode
+        env:
+          CHROME_BIN: ${{ steps.setup-chrome.outputs.chrome-path }}
+        working-directory: tools/vite-smoke
+        run: node perf.mjs --a11y --gate --keys 20
+
       # The diff editor over the same document: typing in the modified side against 250 changes, and
       # the diff landing as one long task at most.
       - name: Web performance of the diff editor
