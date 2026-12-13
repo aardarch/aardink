@@ -11,11 +11,13 @@
       2. Determine target version (from -Version, or interactive prompt with the
          conventional-commit-derived suggestion as default).
       3. Reject if the tag already exists locally or on origin.
-      4. Run ./pre-push.ps1 -NoFix (full CI-equivalent gate).
+      4. Run ./pre-push.ps1 -NoFix (full CI-equivalent gate), then record the bundle sizes it
+         measured in tools/vite-smoke/bundle-size.json, so the next version's 2% ceiling is over
+         this release and not over an older one.
       5. Bump VERSION_NAME in gradle.properties.
       6. In CHANGELOG.md: rename ## [Unreleased] to ## [X.Y.Z] - YYYY-MM-DD and insert
          a fresh empty ## [Unreleased] above it.
-      7. Stage gradle.properties + CHANGELOG.md, commit `chore(release): vX.Y.Z`,
+      7. Stage gradle.properties + CHANGELOG.md (+ bundle-size.json), commit `chore(release): vX.Y.Z`,
          create annotated tag vX.Y.Z with the extracted CHANGELOG section as the message.
 .PARAMETER Version
     Target version, with or without leading 'v' (e.g. 0.2.0 or v0.2.0). If omitted,
@@ -24,7 +26,9 @@
     Permit cutting a release when the [Unreleased] section has no entries. By default
     this fails so you remember to run ./update-changelog.ps1 first.
 .PARAMETER SkipPrePush
-    Skip the ./pre-push.ps1 -NoFix step. Use sparingly; CI runs the same checks.
+    Skip the ./pre-push.ps1 -NoFix step. Use sparingly; CI runs the same checks. The bundle
+    sizes are then not recorded: run `node bundle-size.mjs --record` in tools/vite-smoke after
+    `./gradlew :sample-web:npmPackage` and commit it with the first change after the release.
 #>
 
 [CmdletBinding()]
@@ -136,8 +140,26 @@ try {
         if ($LASTEXITCODE -ne 0) {
             throw "pre-push.ps1 failed (exit $LASTEXITCODE). Fix and re-run."
         }
+
+        # --- Record the bundle sizes ---
+        # The gate above built the npm package and held it to the last record plus 2%. Record what
+        # this release ships, or the allowance is spent release by release without anyone seeing it
+        # (0.13 left 0.14 a ceiling of 0.2%).
+        $npmWasm = Join-Path $RepoRoot 'sample-web/build/npm/kotlin/aardink-web.wasm'
+        if ((Get-Command node -ErrorAction SilentlyContinue) -and (Test-Path $npmWasm)) {
+            Write-Host "Recording the bundle sizes..." -ForegroundColor Cyan
+            Push-Location (Join-Path $RepoRoot 'tools/vite-smoke')
+            try {
+                node bundle-size.mjs --record | Out-Host
+                if ($LASTEXITCODE -ne 0) { throw "bundle-size.mjs --record failed (exit $LASTEXITCODE)." }
+            } finally {
+                Pop-Location
+            }
+        } else {
+            Write-Warning "No npm package to measure (node or sample-web/build/npm is missing): bundle-size.json is not recorded for this release."
+        }
     } else {
-        Write-Host "Skipping pre-push checks (-SkipPrePush)." -ForegroundColor Yellow
+        Write-Host "Skipping pre-push checks (-SkipPrePush); the bundle sizes are not recorded." -ForegroundColor Yellow
     }
 
     # --- Mutate: gradle.properties ---
@@ -160,7 +182,7 @@ try {
     }
 
     # --- Commit + tag ---
-    git add gradle.properties CHANGELOG.md
+    git add gradle.properties CHANGELOG.md tools/vite-smoke/bundle-size.json
     git commit -m "chore(release): $tag"
     if ($LASTEXITCODE -ne 0) { throw "git commit failed." }
 

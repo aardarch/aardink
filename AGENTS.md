@@ -160,7 +160,7 @@ pnpm; skipped with `-SkipWasm`), the sample build, the Roborazzi screenshot chec
 - **Public API discipline** — run `./gradlew updateAbiAll` after any intentional API change
   and commit the updated dumps under `*/api/`. Every public symbol added, changed or removed
   must be in the current version's API ledger, [docs/AARDINK_ROADMAP.md](docs/AARDINK_ROADMAP.md)
-  §18 for 0.13 (0.12's is §17, 0.10's is §16, 0.9's is §15, 0.8's is §14, 0.7's is §11; the 0.6 ledger is [docs/AARDINK_0.6_PLAN.md](docs/AARDINK_0.6_PLAN.md) §5), and,
+  §19 for 0.14 (0.13's is §18, 0.12's is §17, 0.10's is §16, 0.9's is §15, 0.8's is §14, 0.7's is §11; the 0.6 ledger is [docs/AARDINK_0.6_PLAN.md](docs/AARDINK_0.6_PLAN.md) §5), and,
   if it breaks consumers, in that version's `docs/MIGRATION_0.x.md`. Nothing public is added
   without that.
 - **License:** Apache 2.0 — all new files must include the Apache 2.0 header
@@ -271,7 +271,7 @@ The single source of truth for the published version is `VERSION_NAME` in
 `gradle.properties`. `editor`, `languages`, `languages-lsp` and `editor-web` read it through the
 vanniktech Maven Publish plugin, and `:sample-web` stamps it into the npm package — never
 hardcode a version in `build.gradle.kts`. Between releases `VERSION_NAME` is the next version
-with a `-SNAPSHOT` suffix (now `0.13.0-SNAPSHOT`); `create-release.ps1` suggests the version
+with a `-SNAPSHOT` suffix (now `0.14.0-SNAPSHOT`); `create-release.ps1` suggests the version
 without the suffix, and the first commit after a release moves `VERSION_NAME` to the next
 `-SNAPSHOT`.
 
@@ -281,12 +281,13 @@ Two scripts handle the release flow; nothing should be done by hand:
 
 ```pwsh
 ./scripts/update-changelog.ps1   # (optional) auto-fill [Unreleased] from commits since last tag
-./scripts/create-release.ps1     # bump VERSION_NAME, cut CHANGELOG, commit + tag (no push)
+./scripts/create-release.ps1     # bump VERSION_NAME, cut CHANGELOG, record the bundle sizes, commit + tag (no push)
 git show vX.Y.Z                  # review the staged release
 ./scripts/release.ps1            # push main + tag → Maven Central, npm and the GitHub Release
 ```
 
-`scripts/create-release.ps1` runs `scripts/pre-push.ps1 -NoFix` as a gate, prompts for the next version
+`scripts/create-release.ps1` runs `scripts/pre-push.ps1 -NoFix` as a gate, records the bundle sizes
+that gate measured in `tools/vite-smoke/bundle-size.json` (the next version's 2% ceiling is over them), prompts for the next version
 (default = SemVer suggestion derived from conventional-commit signals), and refuses to
 proceed if the tag exists or if `[Unreleased]` is empty (override with
 `-AllowEmptyChangelog`). `scripts/release.ps1` only pushes if HEAD is a `chore(release): vX.Y.Z`
