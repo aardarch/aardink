@@ -278,6 +278,10 @@ internal fun VirtualizedEditorBody(
         caret = theme.cursorColor,
         text = textColor,
         lineHighlight = theme.lineHighlight,
+        lineHighlightBorder = chrome.lineHighlightBorder,
+        selectionBorder = chrome.selectionBorder,
+        findMatchBorder = chrome.findMatchBorder,
+        findMatchHighlightBorder = chrome.findMatchHighlightBorder,
         bracketMatch = textColor.copy(alpha = 0.18f),
         // Faint, as VS Code's (its dark theme's is a light grey at 16 %); a dot is small, so a
         // little stronger than that.

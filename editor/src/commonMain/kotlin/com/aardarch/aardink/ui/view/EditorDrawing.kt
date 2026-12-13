@@ -66,6 +66,11 @@ internal data class EditorColors(
     val bracketGuides: List<Color> = emptyList(),
     /** Behind the text find in selection searches, as Monaco's `editor.findRangeHighlightBackground`. */
     val findScope: Color = Color.Transparent,
+    /** Outlines over the caret line's highlight, the selections, the current find match and the others; none when unspecified. */
+    val lineHighlightBorder: Color = Color.Unspecified,
+    val selectionBorder: Color = Color.Unspecified,
+    val findMatchBorder: Color = Color.Unspecified,
+    val findMatchHighlightBorder: Color = Color.Unspecified,
 )
 
 /** What is drawn under and over the text, in document offsets. */
@@ -117,6 +122,15 @@ internal fun DrawScope.drawEditorContent(frame: ViewFrame, decorations: EditorDe
             if (!caretHere) continue
             val rows = line.layout.textRows * lineHeight
             drawRect(colors.lineHighlight, Offset(0f, line.textBandTop(frame)), Size(size.width, rows))
+            if (colors.lineHighlightBorder != Color.Unspecified) {
+                val stroke = 1.dp.toPx()
+                drawRect(
+                    colors.lineHighlightBorder,
+                    Offset(stroke / 2, line.textBandTop(frame) + stroke / 2),
+                    Size(size.width - stroke, rows - stroke),
+                    style = Stroke(stroke),
+                )
+            }
         }
     }
     // The host's decorations that reach the lines on screen: filtered once per frame, not per line.
@@ -183,6 +197,7 @@ internal fun DrawScope.drawEditorContent(frame: ViewFrame, decorations: EditorDe
                     Size(charWidth * 0.5f, layout.getLineBottom(lastRow) - layout.getLineTop(lastRow)),
                 )
             }
+            if (colors.selectionBorder != Color.Unspecified) drawBorder(line, selection, colors.selectionBorder, left, top, lineHeight)
         }
         // Over the selection, as in VS Code: a match inside a selection stays visible.
         drawFindMatches(line, decorations, colors, left, top, lineHeight)
@@ -253,8 +268,11 @@ private fun DrawScope.drawFindMatches(
     var i = lo
     while (i < matches.size && matches[i].first <= line.end) {
         val match = matches[i]
-        val color = if (i == decorations.currentFindMatch) colors.currentFindMatch else colors.findMatch
+        val current = i == decorations.currentFindMatch
+        val color = if (current) colors.currentFindMatch else colors.findMatch
         drawRange(line, match.first - line.start, match.last + 1 - line.start, color, left, top, lineHeight)
+        val border = if (current) colors.findMatchBorder else colors.findMatchHighlightBorder
+        if (border != Color.Unspecified) drawBorder(line, TextRange(match.first, match.last + 1), border, left, top, lineHeight)
         i++
     }
 }

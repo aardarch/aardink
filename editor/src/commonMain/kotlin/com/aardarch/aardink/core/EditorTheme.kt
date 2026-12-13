@@ -139,6 +139,11 @@ data class OverviewRulerColors(
  *   (`diffEditor.diagonalFill`): the rows that keep two sides aligned, the text colour at 8 %.
  * - [gutterAdded], [gutterModified] and [gutterDeleted] (`editorGutter.addedBackground`,
  *   `.modifiedBackground` and `.deletedBackground`): the gutter's diff lane, green, blue and red.
+ * - [lineHighlightBorder] (`editor.lineHighlightBorder`), [selectionBorder]
+ *   (`editor.selectionHighlightBorder`), [findMatchBorder] (`editor.findMatchBorder`) and
+ *   [findMatchHighlightBorder] (`editor.findMatchHighlightBorder`): an outline around the caret's
+ *   line, the selection, the current find match and the other matches, drawn over their fill. None
+ *   by default; the high-contrast themes outline where the others fill.
  */
 @Immutable
 data class ChromeColors(
@@ -165,6 +170,10 @@ data class ChromeColors(
     val gutterAdded: Color = Color.Unspecified,
     val gutterModified: Color = Color.Unspecified,
     val gutterDeleted: Color = Color.Unspecified,
+    val lineHighlightBorder: Color = Color.Unspecified,
+    val selectionBorder: Color = Color.Unspecified,
+    val findMatchBorder: Color = Color.Unspecified,
+    val findMatchHighlightBorder: Color = Color.Unspecified,
 )
 
 /** VS Code's bracket-pair colours for dark themes: gold, orchid, blue. */

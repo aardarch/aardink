@@ -58,6 +58,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   hints", ...); the symbol picker and the color picker are dialogs; the completion list, the references
   peek, the symbol picker and the code actions are lists with a count, and the row the arrows select
   is marked selected. The find panel's "Aa", "ab" and ".*" chips are named for what they do.
+- `ChromeColors.lineHighlightBorder`, `selectionBorder`, `findMatchBorder` and `findMatchHighlightBorder`,
+  read from VS Code's `editor.lineHighlightBorder`, `editor.selectionHighlightBorder`,
+  `editor.findMatchBorder` and `editor.findMatchHighlightBorder`: outlines over the current line, the
+  selection and the find matches.
 - `EditorCommand.AnnounceLineStatus`, bound to nothing: says the caret's line and column, a fold and
   the problems on its line, in any mode.
 
@@ -68,6 +72,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `when` over it no longer compiles.
 - **Breaking:** Ctrl+M (Ctrl+Shift+M on macOS) is bound to `ToggleTabFocusMode`. A host that had the
   key removes the binding with `EditorKeyBinding(chord, null)`.
+- **Breaking:** `ChromeColors` gains four border colours; recompile.
+- **Breaking:** `EditorThemes.HighContrastDark` and `HighContrastLight` outline the current line and
+  the find matches where they filled them, and outline the selection over its fill.
 - **Breaking:** the two British spellings are American, as the rest of the editor is: "Color" in the
   touch toolbar and "Pick color…" in the hover card. Override `color` and `pickColor` for the old ones.
 - The touch toolbar's "Select all" is "Select All", as in the context menu: one string for both.

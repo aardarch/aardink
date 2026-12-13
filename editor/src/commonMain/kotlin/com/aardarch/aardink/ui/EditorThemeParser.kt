@@ -205,6 +205,10 @@ object EditorThemeParser {
                 gutterAdded = colors.hexColor("editorGutter.addedBackground") ?: chrome.gutterAdded,
                 gutterModified = colors.hexColor("editorGutter.modifiedBackground") ?: chrome.gutterModified,
                 gutterDeleted = colors.hexColor("editorGutter.deletedBackground") ?: chrome.gutterDeleted,
+                lineHighlightBorder = colors.hexColor("editor.lineHighlightBorder") ?: chrome.lineHighlightBorder,
+                selectionBorder = colors.hexColor("editor.selectionHighlightBorder") ?: chrome.selectionBorder,
+                findMatchBorder = colors.hexColor("editor.findMatchBorder") ?: chrome.findMatchBorder,
+                findMatchHighlightBorder = colors.hexColor("editor.findMatchHighlightBorder") ?: chrome.findMatchHighlightBorder,
             ),
         )
     }
