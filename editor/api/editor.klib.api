@@ -633,7 +633,7 @@ final class com.aardarch.aardink.core/CodeDocument : kotlin/CharSequence { // co
 }
 
 final class com.aardarch.aardink.core/CodeEditorState { // com.aardarch.aardink.core/CodeEditorState|null[0]
-    constructor <init>(kotlin/String = ..., com.aardarch.aardink.core/IncrementalTokenizer = ..., kotlin/Long = ..., kotlinx.coroutines/CoroutineScope = ...) // com.aardarch.aardink.core/CodeEditorState.<init>|<init>(kotlin.String;com.aardarch.aardink.core.IncrementalTokenizer;kotlin.Long;kotlinx.coroutines.CoroutineScope){}[0]
+    constructor <init>(kotlin/String = ..., com.aardarch.aardink.core/IncrementalTokenizer = ..., kotlin/Long = ..., kotlinx.coroutines/CoroutineScope = ..., kotlin/String? = ...) // com.aardarch.aardink.core/CodeEditorState.<init>|<init>(kotlin.String;com.aardarch.aardink.core.IncrementalTokenizer;kotlin.Long;kotlinx.coroutines.CoroutineScope;kotlin.String?){}[0]
 
     final val availableCommands // com.aardarch.aardink.core/CodeEditorState.availableCommands|{}availableCommands[0]
         final fun <get-availableCommands>(): kotlin.collections/Set<com.aardarch.aardink.core/EditorCommand> // com.aardarch.aardink.core/CodeEditorState.availableCommands.<get-availableCommands>|<get-availableCommands>(){}[0]
@@ -653,6 +653,8 @@ final class com.aardarch.aardink.core/CodeEditorState { // com.aardarch.aardink.
         final fun <get-text>(): kotlin/String // com.aardarch.aardink.core/CodeEditorState.text.<get-text>|<get-text>(){}[0]
     final val tokenizeDebounceMs // com.aardarch.aardink.core/CodeEditorState.tokenizeDebounceMs|{}tokenizeDebounceMs[0]
         final fun <get-tokenizeDebounceMs>(): kotlin/Long // com.aardarch.aardink.core/CodeEditorState.tokenizeDebounceMs.<get-tokenizeDebounceMs>|<get-tokenizeDebounceMs>(){}[0]
+    final val uri // com.aardarch.aardink.core/CodeEditorState.uri|{}uri[0]
+        final fun <get-uri>(): kotlin/String? // com.aardarch.aardink.core/CodeEditorState.uri.<get-uri>|<get-uri>(){}[0]
 
     final var alternativeVersionId // com.aardarch.aardink.core/CodeEditorState.alternativeVersionId|{}alternativeVersionId[0]
         final fun <get-alternativeVersionId>(): kotlin/Long // com.aardarch.aardink.core/CodeEditorState.alternativeVersionId.<get-alternativeVersionId>|<get-alternativeVersionId>(){}[0]
@@ -709,7 +711,9 @@ final class com.aardarch.aardink.core/CodeEditorState { // com.aardarch.aardink.
     final fun removeSelectionListener(kotlin/Function2<kotlin.collections/List<androidx.compose.ui.text/TextRange>, com.aardarch.aardink.core/SelectionChangeReason, kotlin/Unit>) // com.aardarch.aardink.core/CodeEditorState.removeSelectionListener|removeSelectionListener(kotlin.Function2<kotlin.collections.List<androidx.compose.ui.text.TextRange>,com.aardarch.aardink.core.SelectionChangeReason,kotlin.Unit>){}[0]
     final fun replaceText(kotlin/String): kotlin/Boolean // com.aardarch.aardink.core/CodeEditorState.replaceText|replaceText(kotlin.String){}[0]
     final fun requestRename(kotlin/Int = ...) // com.aardarch.aardink.core/CodeEditorState.requestRename|requestRename(kotlin.Int){}[0]
+    final fun restoreViewState(com.aardarch.aardink.core/EditorViewState) // com.aardarch.aardink.core/CodeEditorState.restoreViewState|restoreViewState(com.aardarch.aardink.core.EditorViewState){}[0]
     final fun revalidate() // com.aardarch.aardink.core/CodeEditorState.revalidate|revalidate(){}[0]
+    final fun saveViewState(): com.aardarch.aardink.core/EditorViewState // com.aardarch.aardink.core/CodeEditorState.saveViewState|saveViewState(){}[0]
     final fun scheduleTokenization() // com.aardarch.aardink.core/CodeEditorState.scheduleTokenization|scheduleTokenization(){}[0]
     final fun setDecorations(kotlin/String, kotlin.collections/List<com.aardarch.aardink.core/Decoration>) // com.aardarch.aardink.core/CodeEditorState.setDecorations|setDecorations(kotlin.String;kotlin.collections.List<com.aardarch.aardink.core.Decoration>){}[0]
     final fun setSelections(kotlin.collections/List<androidx.compose.ui.text/TextRange>) // com.aardarch.aardink.core/CodeEditorState.setSelections|setSelections(kotlin.collections.List<androidx.compose.ui.text.TextRange>){}[0]
@@ -1155,6 +1159,31 @@ final class com.aardarch.aardink.core/EditorTheme { // com.aardarch.aardink.core
     final fun toString(): kotlin/String // com.aardarch.aardink.core/EditorTheme.toString|toString(){}[0]
 
     final object Companion // com.aardarch.aardink.core/EditorTheme.Companion|null[0]
+}
+
+final class com.aardarch.aardink.core/EditorViewState { // com.aardarch.aardink.core/EditorViewState|null[0]
+    constructor <init>(kotlin.collections/List<androidx.compose.ui.text/TextRange>, kotlin/Int = ..., kotlin/Float = ..., kotlin/Float = ..., kotlin.collections/List<kotlin/Int> = ...) // com.aardarch.aardink.core/EditorViewState.<init>|<init>(kotlin.collections.List<androidx.compose.ui.text.TextRange>;kotlin.Int;kotlin.Float;kotlin.Float;kotlin.collections.List<kotlin.Int>){}[0]
+
+    final val firstLineOffset // com.aardarch.aardink.core/EditorViewState.firstLineOffset|{}firstLineOffset[0]
+        final fun <get-firstLineOffset>(): kotlin/Float // com.aardarch.aardink.core/EditorViewState.firstLineOffset.<get-firstLineOffset>|<get-firstLineOffset>(){}[0]
+    final val firstVisibleLine // com.aardarch.aardink.core/EditorViewState.firstVisibleLine|{}firstVisibleLine[0]
+        final fun <get-firstVisibleLine>(): kotlin/Int // com.aardarch.aardink.core/EditorViewState.firstVisibleLine.<get-firstVisibleLine>|<get-firstVisibleLine>(){}[0]
+    final val foldedLines // com.aardarch.aardink.core/EditorViewState.foldedLines|{}foldedLines[0]
+        final fun <get-foldedLines>(): kotlin.collections/List<kotlin/Int> // com.aardarch.aardink.core/EditorViewState.foldedLines.<get-foldedLines>|<get-foldedLines>(){}[0]
+    final val scrollLeft // com.aardarch.aardink.core/EditorViewState.scrollLeft|{}scrollLeft[0]
+        final fun <get-scrollLeft>(): kotlin/Float // com.aardarch.aardink.core/EditorViewState.scrollLeft.<get-scrollLeft>|<get-scrollLeft>(){}[0]
+    final val selections // com.aardarch.aardink.core/EditorViewState.selections|{}selections[0]
+        final fun <get-selections>(): kotlin.collections/List<androidx.compose.ui.text/TextRange> // com.aardarch.aardink.core/EditorViewState.selections.<get-selections>|<get-selections>(){}[0]
+
+    final fun component1(): kotlin.collections/List<androidx.compose.ui.text/TextRange> // com.aardarch.aardink.core/EditorViewState.component1|component1(){}[0]
+    final fun component2(): kotlin/Int // com.aardarch.aardink.core/EditorViewState.component2|component2(){}[0]
+    final fun component3(): kotlin/Float // com.aardarch.aardink.core/EditorViewState.component3|component3(){}[0]
+    final fun component4(): kotlin/Float // com.aardarch.aardink.core/EditorViewState.component4|component4(){}[0]
+    final fun component5(): kotlin.collections/List<kotlin/Int> // com.aardarch.aardink.core/EditorViewState.component5|component5(){}[0]
+    final fun copy(kotlin.collections/List<androidx.compose.ui.text/TextRange> = ..., kotlin/Int = ..., kotlin/Float = ..., kotlin/Float = ..., kotlin.collections/List<kotlin/Int> = ...): com.aardarch.aardink.core/EditorViewState // com.aardarch.aardink.core/EditorViewState.copy|copy(kotlin.collections.List<androidx.compose.ui.text.TextRange>;kotlin.Int;kotlin.Float;kotlin.Float;kotlin.collections.List<kotlin.Int>){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // com.aardarch.aardink.core/EditorViewState.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // com.aardarch.aardink.core/EditorViewState.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // com.aardarch.aardink.core/EditorViewState.toString|toString(){}[0]
 }
 
 final class com.aardarch.aardink.core/FindReplaceState { // com.aardarch.aardink.core/FindReplaceState|null[0]
@@ -2614,6 +2643,7 @@ final val com.aardarch.aardink.core/com_aardarch_aardink_core_EditorCommand_Zoom
 final val com.aardarch.aardink.core/com_aardarch_aardink_core_EditorCommand_ZoomReset$stableprop // com.aardarch.aardink.core/com_aardarch_aardink_core_EditorCommand_ZoomReset$stableprop|#static{}com_aardarch_aardink_core_EditorCommand_ZoomReset$stableprop[0]
 final val com.aardarch.aardink.core/com_aardarch_aardink_core_EditorLimits$stableprop // com.aardarch.aardink.core/com_aardarch_aardink_core_EditorLimits$stableprop|#static{}com_aardarch_aardink_core_EditorLimits$stableprop[0]
 final val com.aardarch.aardink.core/com_aardarch_aardink_core_EditorTheme$stableprop // com.aardarch.aardink.core/com_aardarch_aardink_core_EditorTheme$stableprop|#static{}com_aardarch_aardink_core_EditorTheme$stableprop[0]
+final val com.aardarch.aardink.core/com_aardarch_aardink_core_EditorViewState$stableprop // com.aardarch.aardink.core/com_aardarch_aardink_core_EditorViewState$stableprop|#static{}com_aardarch_aardink_core_EditorViewState$stableprop[0]
 final val com.aardarch.aardink.core/com_aardarch_aardink_core_FindEngine$stableprop // com.aardarch.aardink.core/com_aardarch_aardink_core_FindEngine$stableprop|#static{}com_aardarch_aardink_core_FindEngine$stableprop[0]
 final val com.aardarch.aardink.core/com_aardarch_aardink_core_FindEngine_Options$stableprop // com.aardarch.aardink.core/com_aardarch_aardink_core_FindEngine_Options$stableprop|#static{}com_aardarch_aardink_core_FindEngine_Options$stableprop[0]
 final val com.aardarch.aardink.core/com_aardarch_aardink_core_FindReplaceState$stableprop // com.aardarch.aardink.core/com_aardarch_aardink_core_FindReplaceState$stableprop|#static{}com_aardarch_aardink_core_FindReplaceState$stableprop[0]
@@ -2769,6 +2799,7 @@ final fun com.aardarch.aardink.core/com_aardarch_aardink_core_EditorCommand_Zoom
 final fun com.aardarch.aardink.core/com_aardarch_aardink_core_EditorCommand_ZoomReset$stableprop_getter(): kotlin/Int // com.aardarch.aardink.core/com_aardarch_aardink_core_EditorCommand_ZoomReset$stableprop_getter|com_aardarch_aardink_core_EditorCommand_ZoomReset$stableprop_getter(){}[0]
 final fun com.aardarch.aardink.core/com_aardarch_aardink_core_EditorLimits$stableprop_getter(): kotlin/Int // com.aardarch.aardink.core/com_aardarch_aardink_core_EditorLimits$stableprop_getter|com_aardarch_aardink_core_EditorLimits$stableprop_getter(){}[0]
 final fun com.aardarch.aardink.core/com_aardarch_aardink_core_EditorTheme$stableprop_getter(): kotlin/Int // com.aardarch.aardink.core/com_aardarch_aardink_core_EditorTheme$stableprop_getter|com_aardarch_aardink_core_EditorTheme$stableprop_getter(){}[0]
+final fun com.aardarch.aardink.core/com_aardarch_aardink_core_EditorViewState$stableprop_getter(): kotlin/Int // com.aardarch.aardink.core/com_aardarch_aardink_core_EditorViewState$stableprop_getter|com_aardarch_aardink_core_EditorViewState$stableprop_getter(){}[0]
 final fun com.aardarch.aardink.core/com_aardarch_aardink_core_FindEngine$stableprop_getter(): kotlin/Int // com.aardarch.aardink.core/com_aardarch_aardink_core_FindEngine$stableprop_getter|com_aardarch_aardink_core_FindEngine$stableprop_getter(){}[0]
 final fun com.aardarch.aardink.core/com_aardarch_aardink_core_FindEngine_Options$stableprop_getter(): kotlin/Int // com.aardarch.aardink.core/com_aardarch_aardink_core_FindEngine_Options$stableprop_getter|com_aardarch_aardink_core_FindEngine_Options$stableprop_getter(){}[0]
 final fun com.aardarch.aardink.core/com_aardarch_aardink_core_FindReplaceState$stableprop_getter(): kotlin/Int // com.aardarch.aardink.core/com_aardarch_aardink_core_FindReplaceState$stableprop_getter|com_aardarch_aardink_core_FindReplaceState$stableprop_getter(){}[0]

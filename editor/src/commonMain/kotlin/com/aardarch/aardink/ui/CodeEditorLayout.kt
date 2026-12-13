@@ -29,6 +29,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -37,6 +38,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
@@ -106,6 +108,8 @@ import com.aardarch.aardink.core.TextEdit
 import com.aardarch.aardink.core.TokenType
 import com.aardarch.aardink.core.TrackedRanges
 import com.aardarch.aardink.core.UrlDetector
+import com.aardarch.aardink.core.ViewPosition
+import com.aardarch.aardink.core.ViewPositionHost
 import com.aardarch.aardink.core.ViewportInfo
 import com.aardarch.aardink.core.completionReplaceRange
 import com.aardarch.aardink.core.edit.MinimalEdits
@@ -230,45 +234,61 @@ fun CodeEditorLayout(
             if (callback != null) callback(size) else ownFontSize = size
         }
     }
+    // Another document: everything the layout holds about the last one (popups, the view, its
+    // scroll) starts afresh, and the focus stays in the editor if it was there.
+    val handOver = remember { FocusHandOver() }
+    if (handOver.state !== state) {
+        handOver.focus = handOver.state?.isFocused == true
+        handOver.state = state
+    }
     CompositionLocalProvider(LocalEditorTypography provides typography) {
-        CodeEditorLayoutContent(
-            state = state,
-            modifier = modifier,
-            options = options,
-            languageService = languageService,
-            findReplaceState = findReplaceState,
-            foldState = foldState,
-            foldingProvider = foldingProvider,
-            diagnostics = diagnostics,
-            savedText = savedText,
-            onCursorChange = onCursorChange,
-            onDiagnosticsChange = onDiagnosticsChange,
-            onNavigateToLocation = onNavigateToLocation,
-            toolbarStyle = toolbarStyle,
-            keyboardToolbarPlacement = keyboardToolbarPlacement,
-            onRequestGoToLine = onRequestGoToLine,
-            keyboardToolbarItems = keyboardToolbarItems,
-            touchMenuItems = touchMenuItems,
-            contextMenuItems = contextMenuItems,
-            onOpenLink = onOpenLink,
-            inlineCompletionProvider = inlineCompletionProvider,
-            onSearchWorkspace = onSearchWorkspace,
-            diffProvider = diffProvider,
-            zoom = if (zoomable) {
-                ZoomControl(
-                    zoomBy = { factor -> zoomTo(currentFontSize.value * factor) },
-                    step = { steps -> zoomTo((currentFontSize.value.value + steps).sp) },
-                    reset = { zoomTo(if (options.fontSize.isSpecified) options.fontSize else baseTypography.fontSize) },
-                )
-            } else {
-                null
-            },
-        )
+        key(state) {
+            CodeEditorLayoutContent(
+                state = state,
+                modifier = modifier,
+                options = options,
+                languageService = languageService,
+                findReplaceState = findReplaceState,
+                foldState = foldState,
+                foldingProvider = foldingProvider,
+                diagnostics = diagnostics,
+                savedText = savedText,
+                onCursorChange = onCursorChange,
+                onDiagnosticsChange = onDiagnosticsChange,
+                onNavigateToLocation = onNavigateToLocation,
+                toolbarStyle = toolbarStyle,
+                keyboardToolbarPlacement = keyboardToolbarPlacement,
+                onRequestGoToLine = onRequestGoToLine,
+                keyboardToolbarItems = keyboardToolbarItems,
+                touchMenuItems = touchMenuItems,
+                contextMenuItems = contextMenuItems,
+                onOpenLink = onOpenLink,
+                inlineCompletionProvider = inlineCompletionProvider,
+                onSearchWorkspace = onSearchWorkspace,
+                diffProvider = diffProvider,
+                zoom = if (zoomable) {
+                    ZoomControl(
+                        zoomBy = { factor -> zoomTo(currentFontSize.value * factor) },
+                        step = { steps -> zoomTo((currentFontSize.value.value + steps).sp) },
+                        reset = { zoomTo(if (options.fontSize.isSpecified) options.fontSize else baseTypography.fontSize) },
+                    )
+                } else {
+                    null
+                },
+                handOver = handOver,
+            )
+        }
     }
 }
 
 /** What zooming does, for the commands and the gestures; null when the editor does not zoom. */
 private class ZoomControl(val zoomBy: (Float) -> Unit, val step: (Int) -> Unit, val reset: () -> Unit)
+
+/** The state a layout last showed, and whether the focus is to pass to the next one it shows. */
+private class FocusHandOver {
+    var state: CodeEditorState? = null
+    var focus = false
+}
 
 @Composable
 private fun CodeEditorLayoutContent(
@@ -295,6 +315,7 @@ private fun CodeEditorLayoutContent(
     onSearchWorkspace: ((query: String, options: FindEngine.Options) -> Unit)?,
     diffProvider: DiffProvider,
     zoom: ZoomControl?,
+    handOver: FocusHandOver,
 ) {
     val density = LocalDensity.current
     val coroutineScope = rememberCoroutineScope()
@@ -316,6 +337,39 @@ private fun CodeEditorLayoutContent(
         }
     }
     val controller = remember(view) { EditorController(state, view) }
+
+    // ── View state: the scroll and folds that only the layout holds, lent to the state ──
+    val positionHost = remember(view, foldState) {
+        object : ViewPositionHost {
+            override fun position() = ViewPosition(
+                firstVisibleLine = view.topLine,
+                firstLineOffset = view.topLineOffset,
+                scrollLeft = view.scroll.scrollX,
+                foldedLines = foldState?.foldedRanges()?.map { it.startLine }.orEmpty(),
+            )
+
+            override fun restore(position: ViewPosition) {
+                view.restoreTop(position.firstVisibleLine, position.firstLineOffset, position.scrollLeft)
+                foldState?.restoreFolded(position.foldedLines)
+            }
+        }
+    }
+    DisposableEffect(positionHost) {
+        // The host's fold state follows the document shown: the last one's folds are not this one's.
+        // Effects run before the first layout pass, so they never show.
+        if (foldState != null && foldState.owner !== state) {
+            if (foldState.owner != null) foldState.reset(state) else foldState.owner = state
+        }
+        state.showIn(positionHost)
+        onDispose { state.hiddenFrom(positionHost) }
+    }
+    LaunchedEffect(controller) {
+        if (!handOver.focus) return@LaunchedEffect
+        handOver.focus = false
+        // The text field takes focus once it is composed.
+        withFrameNanos { }
+        controller.requestFocus()
+    }
 
     val textVersion = state.textVersion
 
@@ -1042,7 +1096,8 @@ private fun CodeEditorLayoutContent(
     // ── Go to definition, references, format ─────────────────────────────────
     val currentOnNavigateToLocation = rememberUpdatedState(onNavigateToLocation)
     // A place in this document is shown here; one in another file is the host's to open.
-    val openLocation: (Location) -> Unit = { location ->
+    val openLocation: (Location) -> Unit = { found ->
+        val location = found.resolvedIn(state.document, state.uri)
         if (location.isIn(state.document)) {
             val start = location.range.first
             val end = (location.range.last + 1).coerceIn(start, state.document.length)
@@ -1071,7 +1126,7 @@ private fun CodeEditorLayoutContent(
             val found = withContext(state.computeDispatcher) { service.references(document, offset) }
             if (state.textVersion != version || found.isEmpty()) return@launch
             referenceSelected = 0
-            references = ReferencesShown(offset, found.map { ReferenceItem.of(it, document) })
+            references = ReferencesShown(offset, found.map { ReferenceItem.of(it.resolvedIn(document, state.uri), document) })
         }
         true
     }

@@ -70,6 +70,24 @@ internal class ReferenceItem(val location: Location, val place: String, val prev
 internal fun Location.isIn(document: CodeDocument): Boolean = range != IntRange.EMPTY && range.first in 0..document.length
 
 /**
+ * This location with a range in [document] when it names [uri], the document's own, by line and
+ * column alone (as a provider that answers in places rather than offsets does): the word there, or the
+ * one character, so that [isIn] holds and it is shown here. Any other location is returned as it is.
+ */
+internal fun Location.resolvedIn(document: CodeDocument, uri: String?): Location {
+    if (uri == null || this.uri != uri || range != IntRange.EMPTY) return this
+    val line = line ?: return this
+    if (line !in 0 until document.lineCount) return this
+    val lineStart = document.lineStart(line)
+    val lineEnd = document.lineEnd(line)
+    val offset = (lineStart + (column ?: 0)).coerceIn(lineStart, lineEnd)
+    fun isWord(at: Int) = at in lineStart until lineEnd && (document[at].isLetterOrDigit() || document[at] == '_')
+    var end = offset
+    while (isWord(end)) end++
+    return copy(range = if (end > offset) offset until end else offset..offset)
+}
+
+/**
  * The references to a symbol as a list at the caret (Shift+F12), as VS Code's peek: each row is
  * where a reference is and the text around it. The [selected] row is what Enter opens, and Up and
  * Down move it; a click opens a row too.

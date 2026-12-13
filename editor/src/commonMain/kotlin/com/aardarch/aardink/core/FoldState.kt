@@ -182,5 +182,35 @@ class FoldState {
         foldedMap.keys.toList().forEach { startLine ->
             if (startLine !in validStartLines) foldedMap.remove(startLine)
         }
+        if (waitingFolds.isNotEmpty()) {
+            val waiting = waitingFolds
+            waitingFolds = emptySet()
+            for (range in newRanges) if (range.startLine in waiting && range.startLine !in foldedMap) foldedMap[range.startLine] = range
+        }
+    }
+
+    /** The document these folds are about: a layout given another one starts this afresh. */
+    internal var owner: Any? = null
+
+    /** First lines of folds a restored view state asked for, whose ranges have not been reported yet. */
+    private var waitingFolds: Set<Int> = emptySet()
+
+    /** Forgets every range and fold: the layout now shows another document. */
+    internal fun reset(owner: Any?) {
+        this.owner = owner
+        foldedMap.clear()
+        foldableRanges = emptyList()
+        waitingFolds = emptySet()
+    }
+
+    /**
+     * Folds exactly the ranges starting on [startLines], as a restored view state has them: those
+     * reported already at once, the rest when [updateFoldableRanges] reports them.
+     */
+    internal fun restoreFolded(startLines: List<Int>) {
+        foldedMap.clear()
+        val wanted = startLines.toSet()
+        for (range in foldableRanges) if (range.startLine in wanted) foldedMap[range.startLine] = range
+        waitingFolds = wanted - foldedMap.keys
     }
 }

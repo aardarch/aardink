@@ -83,6 +83,11 @@ import kotlin.time.TimeSource
  *   dispatcher unless `kotlinx-coroutines-swing` (or `-javafx`) is on the runtime classpath**;
  *   without it, constructing a state with the default scope throws at runtime. Add that
  *   dependency, or pass a scope of your own.
+ * @param uri The document's URI (`"file:///src/Main.kt"`), fixed for the state's life, or null for
+ *   a document with no name. A [Location] with this URI is in this document: the editor shows it
+ *   here rather than handing it to the host, also when it has only a line and column. A host showing
+ *   several documents in one [CodeEditorLayout][com.aardarch.aardink.ui.CodeEditorLayout] keeps one
+ *   state per document and tells them apart by it.
  */
 @Stable
 class CodeEditorState(
@@ -90,6 +95,7 @@ class CodeEditorState(
     tokenizer: IncrementalTokenizer = PlainTextTokenizer,
     val tokenizeDebounceMs: Long = 150L,
     private val scope: CoroutineScope = CoroutineScope(Dispatchers.Main),
+    val uri: String? = null,
 ) {
     /**
      * The tokenizer used for syntax highlighting. Defaults to [PlainTextTokenizer].
@@ -486,6 +492,78 @@ class CodeEditorState(
      */
     var viewport: ViewportInfo by mutableStateOf(ViewportInfo())
         internal set
+
+    // ── View state ────────────────────────────────────────────────────────────
+
+    /** The layout showing this state, while one does. */
+    private var positionHost: ViewPositionHost? = null
+
+    /**
+     * The scroll and folds to put back: from [restoreViewState] until a layout shows the state, and
+     * from a layout letting go of it until the next one does, so [saveViewState] answers either way.
+     */
+    private var heldPosition: ViewPosition? = null
+
+    /** Whether [heldPosition] came from [restoreViewState], and so is to be applied when a layout shows the state. */
+    private var restorePending = false
+
+    /**
+     * Where this document is being looked at: the selections, the scroll and the folds, for
+     * [restoreViewState] to put back, as Monaco's `saveViewState`. Without a layout showing the state,
+     * the scroll and folds are those of the last layout that did (or of a view state waiting to be
+     * restored), else the top of the document with nothing folded.
+     */
+    fun saveViewState(): EditorViewState {
+        val position = positionHost?.position() ?: heldPosition
+        return EditorViewState(
+            selections = selections,
+            firstVisibleLine = position?.firstVisibleLine ?: 0,
+            firstLineOffset = position?.firstLineOffset ?: 0f,
+            scrollLeft = position?.scrollLeft ?: 0f,
+            foldedLines = position?.foldedLines.orEmpty(),
+        )
+    }
+
+    /**
+     * Puts back what [saveViewState] returned, as Monaco's `restoreViewState`: the selections at once,
+     * clamped to the text as it is now, and the scroll and folds in the layout showing this state.
+     * Without one they wait until a layout shows the state, so a host may restore a document before
+     * or after giving it to the layout. A fold whose range the folding provider has not reported yet
+     * closes when it does. The caret is not revealed: the view goes where it was.
+     */
+    fun restoreViewState(viewState: EditorViewState) {
+        if (viewState.selections.isNotEmpty()) setSelections(viewState.selections)
+        val position = ViewPosition(
+            firstVisibleLine = viewState.firstVisibleLine.coerceAtLeast(0),
+            firstLineOffset = viewState.firstLineOffset.coerceAtLeast(0f),
+            scrollLeft = viewState.scrollLeft.coerceAtLeast(0f),
+            foldedLines = viewState.foldedLines,
+        )
+        val host = positionHost
+        if (host != null) {
+            host.restore(position)
+        } else {
+            heldPosition = position
+            restorePending = true
+        }
+    }
+
+    /** A layout starts showing this state: it gets the view state restored while none did. */
+    internal fun showIn(host: ViewPositionHost) {
+        positionHost = host
+        val held = heldPosition.takeIf { restorePending }
+        heldPosition = null
+        restorePending = false
+        if (held != null) host.restore(held)
+    }
+
+    /** [host] stops showing this state; where it was stays for [saveViewState]. */
+    internal fun hiddenFrom(host: ViewPositionHost) {
+        if (positionHost !== host) return
+        heldPosition = host.position()
+        restorePending = false
+        positionHost = null
+    }
 
     // ── Document symbols ──────────────────────────────────────────────────────
 

@@ -141,8 +141,8 @@ public final class com/aardarch/aardink/core/CodeDocument : java/lang/CharSequen
 public final class com/aardarch/aardink/core/CodeEditorState {
 	public static final field $stable I
 	public fun <init> ()V
-	public fun <init> (Ljava/lang/String;Lcom/aardarch/aardink/core/IncrementalTokenizer;JLkotlinx/coroutines/CoroutineScope;)V
-	public synthetic fun <init> (Ljava/lang/String;Lcom/aardarch/aardink/core/IncrementalTokenizer;JLkotlinx/coroutines/CoroutineScope;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Ljava/lang/String;Lcom/aardarch/aardink/core/IncrementalTokenizer;JLkotlinx/coroutines/CoroutineScope;Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;Lcom/aardarch/aardink/core/IncrementalTokenizer;JLkotlinx/coroutines/CoroutineScope;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun addContentListener (Lkotlin/jvm/functions/Function1;)V
 	public final fun addSelectionListener (Lkotlin/jvm/functions/Function2;)V
 	public final fun applyEdit-yZ3qJ5A (IILjava/lang/String;J)V
@@ -177,6 +177,7 @@ public final class com/aardarch/aardink/core/CodeEditorState {
 	public final fun getTokenVersion ()I
 	public final fun getTokenizeDebounceMs ()J
 	public final fun getTokenizer ()Lcom/aardarch/aardink/core/IncrementalTokenizer;
+	public final fun getUri ()Ljava/lang/String;
 	public final fun getViewport ()Lcom/aardarch/aardink/core/ViewportInfo;
 	public final fun indentSelection ()V
 	public final fun isFocused ()Z
@@ -192,7 +193,9 @@ public final class com/aardarch/aardink/core/CodeEditorState {
 	public final fun replaceText (Ljava/lang/String;)Z
 	public final fun requestRename (I)V
 	public static synthetic fun requestRename$default (Lcom/aardarch/aardink/core/CodeEditorState;IILjava/lang/Object;)V
+	public final fun restoreViewState (Lcom/aardarch/aardink/core/EditorViewState;)V
 	public final fun revalidate ()V
+	public final fun saveViewState ()Lcom/aardarch/aardink/core/EditorViewState;
 	public final fun scheduleTokenization ()V
 	public final fun setComputeDispatcher (Lkotlinx/coroutines/CoroutineDispatcher;)V
 	public final fun setDecorations (Ljava/lang/String;Ljava/util/List;)V
@@ -1192,6 +1195,27 @@ public final class com/aardarch/aardink/core/EditorTheme {
 }
 
 public final class com/aardarch/aardink/core/EditorTheme$Companion {
+}
+
+public final class com/aardarch/aardink/core/EditorViewState {
+	public static final field $stable I
+	public fun <init> (Ljava/util/List;IFFLjava/util/List;)V
+	public synthetic fun <init> (Ljava/util/List;IFFLjava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/util/List;
+	public final fun component2 ()I
+	public final fun component3 ()F
+	public final fun component4 ()F
+	public final fun component5 ()Ljava/util/List;
+	public final fun copy (Ljava/util/List;IFFLjava/util/List;)Lcom/aardarch/aardink/core/EditorViewState;
+	public static synthetic fun copy$default (Lcom/aardarch/aardink/core/EditorViewState;Ljava/util/List;IFFLjava/util/List;ILjava/lang/Object;)Lcom/aardarch/aardink/core/EditorViewState;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getFirstLineOffset ()F
+	public final fun getFirstVisibleLine ()I
+	public final fun getFoldedLines ()Ljava/util/List;
+	public final fun getScrollLeft ()F
+	public final fun getSelections ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
 }
 
 public final class com/aardarch/aardink/core/FindEngine {
