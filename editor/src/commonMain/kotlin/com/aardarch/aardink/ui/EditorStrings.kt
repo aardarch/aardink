@@ -1,0 +1,191 @@
+/*
+ * Copyright 2026 Aardarch
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     https://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package com.aardarch.aardink.ui
+
+import androidx.compose.runtime.ProvidableCompositionLocal
+import androidx.compose.runtime.staticCompositionLocalOf
+import com.aardarch.aardink.core.SymbolKind
+
+/**
+ * Every string the editor shows or says itself, in US English: the labels of its menus, dialogs and
+ * panels, and what a screen reader hears. A language service's text (completions, diagnostics,
+ * hovers, code actions) and a host's own items are not here: they are shown as they come.
+ *
+ * A string with a number or a name in it is a function, so a wording in another language can
+ * follow its own grammar. To change any of them, subclass and override only those; the rest stay
+ * English, and a string added in a later version reaches the subclass in English rather than
+ * breaking it:
+ * ```kotlin
+ * object MyStrings : EditorStrings() {
+ *     override val color = "Colour"
+ *     override fun referencesCount(count: Int) = if (count == 1) "1 use" else "$count uses"
+ * }
+ *
+ * CompositionLocalProvider(LocalEditorStrings provides MyStrings) {
+ *     CodeEditorLayout(state)
+ * }
+ * ```
+ * The editor never chooses a language by itself: without a provider it is [Default].
+ */
+open class EditorStrings {
+    // ── Clipboard and selection, in the touch toolbar and the context menu ──────────────────────
+
+    open val cut: String = "Cut"
+    open val copy: String = "Copy"
+    open val paste: String = "Paste"
+    open val selectAll: String = "Select All"
+
+    // ── The text ────────────────────────────────────────────────────────────────────────────────
+
+    /** What a screen reader calls the editor. */
+    open val editorName: String = "Code editor"
+
+    /** Where the caret is, as a screen reader says it: [line] is 1-based, of [lineCount] lines. */
+    open fun lineOfLines(line: Int, lineCount: Int): String = "Line $line of $lineCount"
+
+    // ── Language actions, in the touch toolbar, the context menu and the hover card ─────────────
+
+    /** The touch toolbar's item that shows the documentation of the symbol at the caret. */
+    open val info: String = "Info"
+
+    /** The touch toolbar's item that formats the document or the selection. */
+    open val format: String = "Format"
+    open val formatDocument: String = "Format Document"
+    open val formatSelection: String = "Format Selection"
+    open val goToDefinition: String = "Go to Definition"
+    open val findReferences: String = "Find References"
+
+    /** The context menu's item that opens the rename dialog. */
+    open val renameSymbol: String = "Rename Symbol"
+
+    /** A button that shows the fixes for the problem at the caret (the touch toolbar's, a problem's tooltip's). */
+    open val quickFix: String = "Quick Fix"
+
+    /** A menu item or link that opens the list of fixes and actions (the context menu's, the hover card's). */
+    open val quickFixMenu: String = "Quick Fix…"
+
+    /** The title of the list of fixes and actions. */
+    open val quickFixesAndActions: String = "Quick Fixes & Actions"
+
+    /** The touch toolbar's item that opens the color picker on a color in the text. */
+    open val color: String = "Color"
+
+    /** The hover card's link that opens the color picker. */
+    open val pickColor: String = "Pick color…"
+
+    // ── Problems ────────────────────────────────────────────────────────────────────────────────
+
+    /** What dismissing a problem's tooltip is called, for its close button and its text. */
+    open val dismissDiagnostic: String = "Dismiss diagnostic"
+
+    /** A problem's tooltip when there are several at the caret: [current] (1-based) of [total]. */
+    open fun diagnosticCounter(message: String, current: Int, total: Int): String = "$message  ($current of $total)"
+
+    // ── Find and replace ────────────────────────────────────────────────────────────────────────
+
+    open val findPlaceholder: String = "Find"
+    open val replacePlaceholder: String = "Replace"
+    open val replaceButton: String = "Replace"
+    open val replaceAllButton: String = "All"
+    open val findShowReplaceDescription: String = "Show replace"
+    open val findHideReplaceDescription: String = "Hide replace"
+    open val findPreviousMatchDescription: String = "Previous match"
+    open val findNextMatchDescription: String = "Next match"
+    open val findCloseDescription: String = "Close find and replace"
+    open val findInSelection: String = "In selection"
+    open val findPreserveCase: String = "Preserve case"
+    open val findSearchAllFiles: String = "Search all files"
+
+    // ── Dialogs ─────────────────────────────────────────────────────────────────────────────────
+
+    open val cancel: String = "Cancel"
+    open val apply: String = "Apply"
+    open val goToLineTitle: String = "Go to line"
+    open val goToLineLabel: String = "Line number"
+
+    /** The lines the go-to-line dialog takes, under its field. */
+    open fun goToLineRange(lineCount: Int): String = "1 – $lineCount"
+    open val goToLineConfirm: String = "Go"
+    open val renameTitle: String = "Rename Symbol"
+    open fun renamePrompt(currentName: String): String = "Enter new name for '$currentName':"
+    open val renameNewNameLabel: String = "New name"
+    open val renameConfirm: String = "Rename"
+
+    // ── The keyboard toolbar ────────────────────────────────────────────────────────────────────
+
+    open val toolbarUndo: String = "Undo"
+    open val toolbarRedo: String = "Redo"
+    open val toolbarMoveLeft: String = "Move cursor left"
+    open val toolbarMoveRight: String = "Move cursor right"
+
+    /** A key of the toolbar that types [char]. */
+    open fun toolbarInsertChar(char: String): String = "Insert $char"
+
+    // ── Symbols and references ──────────────────────────────────────────────────────────────────
+
+    open val goToSymbolPlaceholder: String = "Go to symbol"
+    open val noSymbols: String = "No symbols"
+    open val noMatchingSymbols: String = "No matching symbols"
+
+    /** A short name for a symbol's kind, beside its name in the symbol picker. */
+    open fun symbolKindLabel(kind: SymbolKind): String = when (kind) {
+        SymbolKind.Class -> "class"
+        SymbolKind.Method -> "method"
+        SymbolKind.Function -> "fun"
+        SymbolKind.Constructor -> "ctor"
+        SymbolKind.Property -> "prop"
+        SymbolKind.Field -> "field"
+        SymbolKind.Variable -> "var"
+        SymbolKind.Constant -> "const"
+        SymbolKind.Interface -> "interface"
+        SymbolKind.Enum -> "enum"
+        SymbolKind.EnumMember -> "member"
+        SymbolKind.Object -> "object"
+        SymbolKind.Array -> "array"
+        SymbolKind.Key -> "key"
+        SymbolKind.Module -> "module"
+        SymbolKind.Namespace -> "namespace"
+        SymbolKind.Package -> "package"
+        else -> kind.name.lowercase()
+    }
+
+    /** The title of the references peek. */
+    open fun referencesCount(count: Int): String = if (count == 1) "1 reference" else "$count references"
+
+    // ── The diff editor ─────────────────────────────────────────────────────────────────────────
+
+    open val diffAcceptChange: String = "Accept change"
+    open val diffRevertChange: String = "Revert change"
+    open val diffNextChange: String = "Next change"
+    open val diffPreviousChange: String = "Previous change"
+
+    /** A folded run of unchanged lines. */
+    open fun diffUnchangedLines(count: Int): String = if (count == 1) "1 unchanged line" else "$count unchanged lines"
+
+    /** The row under an inline diff's deleted lines when more were deleted than it shows. */
+    open fun diffMoreDeletedLines(count: Int): String = if (count == 1) "1 more deleted line" else "$count more deleted lines"
+
+    companion object {
+        /** US English: what [LocalEditorStrings] gives when nothing provides another. */
+        val Default: EditorStrings = EditorStrings()
+    }
+}
+
+/**
+ * The [EditorStrings] the editor below shows and says. Never null: [EditorStrings.Default], US
+ * English, unless a host provides another, as [LocalEditorTheme] gives a theme.
+ */
+val LocalEditorStrings: ProvidableCompositionLocal<EditorStrings> = staticCompositionLocalOf { EditorStrings.Default }

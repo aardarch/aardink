@@ -58,6 +58,7 @@ internal fun EditorHoverCard(
     onPickColor: (() -> Unit)? = null,
     onOpenLink: ((String) -> Unit)? = null,
 ) {
+    val strings = LocalEditorStrings.current
     if (diagnostics.isEmpty() && messages.isEmpty() && onPickColor == null) {
         if (doc != null) HoverDocCard(doc, modifier, onOpenLink)
         return
@@ -106,13 +107,13 @@ internal fun EditorHoverCard(
                 }
                 if (onPickColor != null) {
                     TextButton(onClick = onPickColor) {
-                        Text(text = "Pick colour…", style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Bold))
+                        Text(text = strings.pickColor, style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Bold))
                     }
                 }
                 if (onQuickFix != null) {
                     TextButton(onClick = onQuickFix) {
                         Text(
-                            text = "Quick Fix…",
+                            text = strings.quickFixMenu,
                             style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Bold),
                         )
                     }

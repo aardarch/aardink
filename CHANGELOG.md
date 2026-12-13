@@ -36,6 +36,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `EditorStrings` and `LocalEditorStrings`: every string the editor shows or says, in one table, in
+  US English. A host changes any of them by subclassing `EditorStrings`, overriding what it changes,
+  and providing it through `LocalEditorStrings`; a string a later version adds reaches the subclass
+  in English. The editor never picks a language by itself. The replacement of the literals across
+  the UI and the key names come from [#57](https://github.com/aardarch/aardink/pull/57) by
+  naitangs (Naitan), whose review shaped the table.
+
+### Changed
+
+- **Breaking:** the two British spellings are American, as the rest of the editor is: "Color" in the
+  touch toolbar and "Pick color…" in the hover card. Override `color` and `pickColor` for the old ones.
+- The touch toolbar's "Select all" is "Select All", as in the context menu: one string for both.
+- An inline diff's row under its deleted lines says "1 more deleted line" for one, not "lines".
+
 ## [0.13.0] - 2026-12-13
 
 Several documents behind one editor. See [docs/MIGRATION_0.13.md](docs/MIGRATION_0.13.md).

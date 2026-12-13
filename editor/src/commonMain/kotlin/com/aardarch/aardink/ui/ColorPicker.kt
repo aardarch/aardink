@@ -125,6 +125,7 @@ internal fun parseCssHex(text: String): Color? {
  */
 @Composable
 internal fun ColorPickerCard(initial: Color, onPick: (Color) -> Unit, onDismiss: () -> Unit, modifier: Modifier = Modifier) {
+    val strings = LocalEditorStrings.current
     var hsva by remember(initial) { mutableStateOf(Hsva.of(initial)) }
     var hexText by remember(initial) { mutableStateOf(cssHex(initial)) }
     fun update(next: Hsva) {
@@ -226,8 +227,8 @@ internal fun ColorPickerCard(initial: Color, onPick: (Color) -> Unit, onDismiss:
                     Box(Modifier.size(22.dp).background(current, RoundedCornerShape(4.dp)))
                 }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                    TextButton(onClick = onDismiss) { Text("Cancel") }
-                    TextButton(onClick = { onPick(hsva.toColor()) }) { Text("Apply") }
+                    TextButton(onClick = onDismiss) { Text(strings.cancel) }
+                    TextButton(onClick = { onPick(hsva.toColor()) }) { Text(strings.apply) }
                 }
             }
         }

@@ -2216,6 +2216,78 @@ public final class com/aardarch/aardink/ui/EditorOptions {
 	public fun toString ()Ljava/lang/String;
 }
 
+public class com/aardarch/aardink/ui/EditorStrings {
+	public static final field $stable I
+	public static final field Companion Lcom/aardarch/aardink/ui/EditorStrings$Companion;
+	public fun <init> ()V
+	public fun diagnosticCounter (Ljava/lang/String;II)Ljava/lang/String;
+	public fun diffMoreDeletedLines (I)Ljava/lang/String;
+	public fun diffUnchangedLines (I)Ljava/lang/String;
+	public fun getApply ()Ljava/lang/String;
+	public fun getCancel ()Ljava/lang/String;
+	public fun getColor ()Ljava/lang/String;
+	public fun getCopy ()Ljava/lang/String;
+	public fun getCut ()Ljava/lang/String;
+	public fun getDiffAcceptChange ()Ljava/lang/String;
+	public fun getDiffNextChange ()Ljava/lang/String;
+	public fun getDiffPreviousChange ()Ljava/lang/String;
+	public fun getDiffRevertChange ()Ljava/lang/String;
+	public fun getDismissDiagnostic ()Ljava/lang/String;
+	public fun getEditorName ()Ljava/lang/String;
+	public fun getFindCloseDescription ()Ljava/lang/String;
+	public fun getFindHideReplaceDescription ()Ljava/lang/String;
+	public fun getFindInSelection ()Ljava/lang/String;
+	public fun getFindNextMatchDescription ()Ljava/lang/String;
+	public fun getFindPlaceholder ()Ljava/lang/String;
+	public fun getFindPreserveCase ()Ljava/lang/String;
+	public fun getFindPreviousMatchDescription ()Ljava/lang/String;
+	public fun getFindReferences ()Ljava/lang/String;
+	public fun getFindSearchAllFiles ()Ljava/lang/String;
+	public fun getFindShowReplaceDescription ()Ljava/lang/String;
+	public fun getFormat ()Ljava/lang/String;
+	public fun getFormatDocument ()Ljava/lang/String;
+	public fun getFormatSelection ()Ljava/lang/String;
+	public fun getGoToDefinition ()Ljava/lang/String;
+	public fun getGoToLineConfirm ()Ljava/lang/String;
+	public fun getGoToLineLabel ()Ljava/lang/String;
+	public fun getGoToLineTitle ()Ljava/lang/String;
+	public fun getGoToSymbolPlaceholder ()Ljava/lang/String;
+	public fun getInfo ()Ljava/lang/String;
+	public fun getNoMatchingSymbols ()Ljava/lang/String;
+	public fun getNoSymbols ()Ljava/lang/String;
+	public fun getPaste ()Ljava/lang/String;
+	public fun getPickColor ()Ljava/lang/String;
+	public fun getQuickFix ()Ljava/lang/String;
+	public fun getQuickFixMenu ()Ljava/lang/String;
+	public fun getQuickFixesAndActions ()Ljava/lang/String;
+	public fun getRenameConfirm ()Ljava/lang/String;
+	public fun getRenameNewNameLabel ()Ljava/lang/String;
+	public fun getRenameSymbol ()Ljava/lang/String;
+	public fun getRenameTitle ()Ljava/lang/String;
+	public fun getReplaceAllButton ()Ljava/lang/String;
+	public fun getReplaceButton ()Ljava/lang/String;
+	public fun getReplacePlaceholder ()Ljava/lang/String;
+	public fun getSelectAll ()Ljava/lang/String;
+	public fun getToolbarMoveLeft ()Ljava/lang/String;
+	public fun getToolbarMoveRight ()Ljava/lang/String;
+	public fun getToolbarRedo ()Ljava/lang/String;
+	public fun getToolbarUndo ()Ljava/lang/String;
+	public fun goToLineRange (I)Ljava/lang/String;
+	public fun lineOfLines (II)Ljava/lang/String;
+	public fun referencesCount (I)Ljava/lang/String;
+	public fun renamePrompt (Ljava/lang/String;)Ljava/lang/String;
+	public fun symbolKindLabel (Lcom/aardarch/aardink/core/SymbolKind;)Ljava/lang/String;
+	public fun toolbarInsertChar (Ljava/lang/String;)Ljava/lang/String;
+}
+
+public final class com/aardarch/aardink/ui/EditorStrings$Companion {
+	public final fun getDefault ()Lcom/aardarch/aardink/ui/EditorStrings;
+}
+
+public final class com/aardarch/aardink/ui/EditorStringsKt {
+	public static final fun getLocalEditorStrings ()Landroidx/compose/runtime/ProvidableCompositionLocal;
+}
+
 public final class com/aardarch/aardink/ui/EditorThemeMaterialKt {
 	public static final fun fromColorScheme (Lcom/aardarch/aardink/core/EditorTheme$Companion;Landroidx/compose/material3/ColorScheme;Z)Lcom/aardarch/aardink/core/EditorTheme;
 }

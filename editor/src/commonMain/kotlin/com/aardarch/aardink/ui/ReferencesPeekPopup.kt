@@ -99,6 +99,7 @@ internal fun ReferencesPeekCard(
     onOpen: (ReferenceItem) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val strings = LocalEditorStrings.current
     val listState = rememberLazyListState()
     LaunchedEffect(selected, items) {
         val visible = listState.layoutInfo.visibleItemsInfo
@@ -120,7 +121,7 @@ internal fun ReferencesPeekCard(
         ) {
             Column {
                 Text(
-                    text = if (items.size == 1) "1 reference" else "${items.size} references",
+                    text = strings.referencesCount(items.size),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),

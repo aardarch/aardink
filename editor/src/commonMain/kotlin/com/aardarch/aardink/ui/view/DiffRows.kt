@@ -21,6 +21,7 @@ import com.aardarch.aardink.core.CodeDocument
 import com.aardarch.aardink.core.CodeEditorState
 import com.aardarch.aardink.core.TokenType
 import com.aardarch.aardink.core.diff.LineChange
+import com.aardarch.aardink.ui.EditorStrings
 
 /**
  * The rows a diff adds to each side's lines, for [CodeEditorState.publishDiffRows]: blank filler rows
@@ -95,7 +96,7 @@ internal object DiffRows {
     /**
      * The original's deleted lines as rows of the modified side, before each block's first modified
      * line, in the original's token colours over [background]. A block shows at most [cap] rows,
-     * then one row saying how many lines more were deleted, with [MoreDeletedRows] as its id; a
+     * then one row saying how many lines more were deleted ([moreDeletedLines]), with [MoreDeletedRows] as its id; a
      * block whose first original line is in [expanded] shows them all.
      */
     fun inline(
@@ -108,6 +109,7 @@ internal object DiffRows {
         cap: Int = MAX_INLINE_ROWS,
         expanded: Set<Int> = emptySet(),
         removedText: Color = Color.Unspecified,
+        moreDeletedLines: (count: Int) -> String = EditorStrings.Default::diffMoreDeletedLines,
     ): Map<Int, List<Injection>> {
         val rows = HashMap<Int, MutableList<Injection>>()
         for (block in blocks) {
@@ -141,7 +143,7 @@ internal object DiffRows {
                 val (text, spans) = shownLine(original, line, tokenStyle, tabSize, removed, removedText)
                 add(text, spans)
             }
-            if (capped) add("${block.originalLines - shown} more deleted lines", emptyList(), MoreDeletedRows(block.originalStart))
+            if (capped) add(moreDeletedLines(block.originalLines - shown), emptyList(), MoreDeletedRows(block.originalStart))
         }
         return rows
     }

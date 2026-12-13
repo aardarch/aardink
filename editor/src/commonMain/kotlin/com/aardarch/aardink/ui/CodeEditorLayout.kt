@@ -320,6 +320,7 @@ private fun CodeEditorLayoutContent(
     val density = LocalDensity.current
     val coroutineScope = rememberCoroutineScope()
     val theme = LocalEditorTheme.current
+    val strings = LocalEditorStrings.current
     val diffColors = remember(theme) { DiffColors.of(theme) }
     // A theme without a default token colour falls back to the chrome's text colour, not the host's.
     val textColor = theme.tokenColors[TokenType.Default] ?: remember(theme) { EditorChromeColors(theme).foreground }
@@ -1637,6 +1638,7 @@ private fun CodeEditorLayoutContent(
         state.formattingOptions = FormattingOptions(options.tabSize, options.insertSpaces)
         state.lineEndingOverride = options.eol
         controller.readOnly = options.readOnly
+        controller.strings = strings
         controller.scope = coroutineScope
         controller.languageService = { currentLanguageService.value }
         controller.touchMenuItems = touchMenuItems
@@ -1823,7 +1825,13 @@ private fun CodeEditorLayoutContent(
         if (tooltip != null) {
             val counter = problemCounter
             AnnotationTooltip(
-                message = if (counter != null) "${tooltip.message}  (${counter.first} of ${counter.second})" else tooltip.message,
+                message = if (counter !=
+                    null
+                ) {
+                    strings.diagnosticCounter(tooltip.message, counter.first, counter.second)
+                } else {
+                    tooltip.message
+                },
                 severity = tooltip.severity,
                 onDismiss = { tooltipDiagnostic = null },
                 onQuickFix = if (tooltipCodeActions.isNotEmpty()) {

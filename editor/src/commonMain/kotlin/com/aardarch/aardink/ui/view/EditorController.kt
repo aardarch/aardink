@@ -48,6 +48,7 @@ import com.aardarch.aardink.platform.writePlainText
 import com.aardarch.aardink.ui.EditorKeyBinding
 import com.aardarch.aardink.ui.EditorKeyBindings
 import com.aardarch.aardink.ui.EditorMenuItem
+import com.aardarch.aardink.ui.EditorStrings
 import com.aardarch.aardink.ui.KeyBindingMatch
 import com.aardarch.aardink.ui.KeyChord
 import com.aardarch.aardink.ui.input.EditorImeAdapter
@@ -112,6 +113,9 @@ internal class EditorController(val state: CodeEditorState, val view: EditorView
     private val decoder = TypedTextDecoder()
 
     var readOnly by mutableStateOf(false)
+
+    /** The strings the text node says, from the layout's [LocalEditorStrings]. */
+    var strings by mutableStateOf(EditorStrings.Default)
 
     var focused by mutableStateOf(false)
         internal set

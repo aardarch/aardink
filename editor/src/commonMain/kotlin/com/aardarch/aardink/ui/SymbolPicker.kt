@@ -77,28 +77,6 @@ internal fun symbolRows(symbols: List<DocumentSymbol>, query: String): List<Symb
     return all.filter { (symbol, _) -> CompletionFilter.matches(typed, symbol.name) }.map { (symbol, _) -> SymbolRow(symbol, 0) }
 }
 
-/** A short label for a symbol's kind, beside its name. */
-internal fun SymbolKind.label(): String = when (this) {
-    SymbolKind.Class -> "class"
-    SymbolKind.Method -> "method"
-    SymbolKind.Function -> "fun"
-    SymbolKind.Constructor -> "ctor"
-    SymbolKind.Property -> "prop"
-    SymbolKind.Field -> "field"
-    SymbolKind.Variable -> "var"
-    SymbolKind.Constant -> "const"
-    SymbolKind.Interface -> "interface"
-    SymbolKind.Enum -> "enum"
-    SymbolKind.EnumMember -> "member"
-    SymbolKind.Object -> "object"
-    SymbolKind.Array -> "array"
-    SymbolKind.Key -> "key"
-    SymbolKind.Module -> "module"
-    SymbolKind.Namespace -> "namespace"
-    SymbolKind.Package -> "package"
-    else -> name.lowercase()
-}
-
 /**
  * Go to Symbol (Ctrl/Cmd+Shift+O), as VS Code's: a field to filter the document's [symbols] by
  * name and the list of them. Up and Down move the selected row, Enter or a click picks it
@@ -111,6 +89,7 @@ internal fun SymbolPickerCard(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val strings = LocalEditorStrings.current
     var query by remember { mutableStateOf("") }
     var selected by remember { mutableIntStateOf(0) }
     val rows = remember(symbols, query) { symbolRows(symbols, query) }
@@ -162,7 +141,7 @@ internal fun SymbolPickerCard(
                     decorationBox = { field ->
                         if (query.isEmpty()) {
                             Text(
-                                text = "Go to symbol",
+                                text = strings.goToSymbolPlaceholder,
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
@@ -173,7 +152,7 @@ internal fun SymbolPickerCard(
                 HorizontalDivider()
                 if (rows.isEmpty()) {
                     Text(
-                        text = if (symbols.isEmpty()) "No symbols" else "No matching symbols",
+                        text = if (symbols.isEmpty()) strings.noSymbols else strings.noMatchingSymbols,
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
@@ -198,7 +177,7 @@ internal fun SymbolPickerCard(
                                 overflow = TextOverflow.Ellipsis,
                             )
                             Text(
-                                text = row.symbol.detail ?: row.symbol.kind.label(),
+                                text = row.symbol.detail ?: strings.symbolKindLabel(row.symbol.kind),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 maxLines = 1,

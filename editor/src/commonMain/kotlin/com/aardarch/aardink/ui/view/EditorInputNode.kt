@@ -113,10 +113,11 @@ internal class EditorInputNode(private var controller: EditorController) :
         invalidateSemantics()
     }
 
-    /** Re-runs [syncSession] and the semantics when read-only, the text, the selection or focus change. */
+    /** Re-runs [syncSession] and the semantics when read-only, the strings, the text, the selection or focus change. */
     private fun observe() {
         observeReads {
             controller.readOnly
+            controller.strings
             controller.state.textVersion
             controller.state.selection
         }
@@ -185,8 +186,8 @@ internal class EditorInputNode(private var controller: EditorController) :
         val length = end - start
         editableText = AnnotatedString(document.subSequence(start, end).toString())
         textSelectionRange = TextRange((selection.start - start).coerceIn(0, length), (selection.end - start).coerceIn(0, length))
-        contentDescription = "Code editor"
-        stateDescription = "Line ${caretLine + 1} of ${document.lineCount}"
+        contentDescription = controller.strings.editorName
+        stateDescription = controller.strings.lineOfLines(caretLine + 1, document.lineCount)
         focused = this@EditorInputNode.focused
         isEditable = !controller.readOnly
         requestFocus {
