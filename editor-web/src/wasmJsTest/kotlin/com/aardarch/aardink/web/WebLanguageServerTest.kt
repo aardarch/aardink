@@ -199,6 +199,28 @@ class WebLanguageServerTest {
     }
 
     @Test
+    fun `a model no editor shows is a document under its own uri, closed when it is disposed`() = runTest {
+        language("toy-models")
+        val server = FakeServer()
+        connect("toy-models", server)
+        val named = AardinkWeb.createModel("named", "toy-models", "file:///work/a.toy")
+        val unnamed = AardinkWeb.createModel("unnamed", "toy-models")
+        try {
+            awaitUntil { server.methods.count { it == "textDocument/didOpen" } == 2 }
+            val uris = server.params("textDocument/didOpen").map { it.documentUri }
+            assertEquals("file:///work/a.toy", uris[0])
+            assertTrue(uris[1].startsWith("file:///aardink/model-"), "an inmemory model gets a file uri: ${uris[1]}")
+
+            AardinkWeb.disposeModel(named)
+            awaitUntil { "textDocument/didClose" in server.methods }
+            assertEquals("file:///work/a.toy", server.params("textDocument/didClose").single().documentUri)
+        } finally {
+            AardinkWeb.disposeModel(named)
+            AardinkWeb.disposeModel(unnamed)
+        }
+    }
+
+    @Test
     fun `editors open already and created later are each a document of their own, in their language only`() = runTest {
         language("toy-open")
         val before = mount("before", "toy-open")
@@ -739,7 +761,7 @@ class WebLanguageServerTest {
     fun `dispose closes each document, shuts the server down and leaves the editor as it was`() = runTest {
         language("toy-dispose")
         val handle = mount("name", "toy-dispose")
-        val own = handle.language.value.languageService
+        val own = handle.languageService
         val server = FakeServer()
         val connection = connect("toy-dispose", server)
         val adapter = served(handle)
@@ -822,7 +844,7 @@ class WebLanguageServerTest {
     fun `a server that cannot be reached leaves the editor working and its handle harmless`() = runTest {
         language("toy-refused")
         val handle = mount("name", "toy-refused")
-        val own = handle.language.value.languageService
+        val own = handle.languageService
         val connection = connectTo("toy-refused") { error("connection refused") }
 
         awaitUntil { AardinkWeb.languageServers.isEmpty() }
@@ -903,6 +925,7 @@ class WebLanguageServerTest {
     fun `a connection that drops hands the editor back to its language, which goes on working`() = runTest {
         language("toy-dropped", WebLanguageProviders(completions = { _, _, _ -> """[{ "label": "hosted" }]""" }))
         val handle = mount("name", "toy-dropped")
+        val own = handle.languageService
         val reported = mutableListOf<String>()
         AardinkWeb.onDiagnosticsChange(handle) { reported += it }
         val server = FakeServer { method -> if (method == "textDocument/completion") """[{"label":"served"}]""" else null }
@@ -915,7 +938,7 @@ class WebLanguageServerTest {
 
         awaitUntil { handle.languageServers.isEmpty() }
         assertTrue(AardinkWeb.languageServers.isEmpty())
-        assertEquals(handle.language.value.languageService, handle.languageService)
+        assertSame(own, handle.languageService, "the model's own service again")
         // Its squiggles go with it, and the language still answers.
         awaitUntil { reported.last() == "[]" }
         val items = withContext(Dispatchers.Main) { handle.languageService!!.completions(handle.state.value.document.snapshot(), 0) }
