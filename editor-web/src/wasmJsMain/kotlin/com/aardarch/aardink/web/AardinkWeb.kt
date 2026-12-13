@@ -1047,10 +1047,10 @@ object AardinkWeb {
 
     /**
      * Replaces the whole text and clears undo history, like Monaco's `setValue`. Fires `onChange`.
-     * For a replacement the user can undo, use [replaceValue].
+     * For a replacement the user can undo, use [replaceValue]. With no model shown, nothing happens.
      */
     fun setValue(handle: AardinkEditorHandle, text: String) {
-        handle.state.value.loadText(text)
+        if (handle.hasModel.value) handle.state.value.loadText(text)
     }
 
     /**
@@ -1061,7 +1061,7 @@ object AardinkWeb {
      * [getAlternativeVersionId] to its value then. Works in a read-only editor, as [setValue] does.
      * Returns whether the text changed.
      */
-    fun replaceValue(handle: AardinkEditorHandle, text: String): Boolean = handle.state.value.replaceText(text)
+    fun replaceValue(handle: AardinkEditorHandle, text: String): Boolean = handle.hasModel.value && handle.state.value.replaceText(text)
 
     /**
      * Applies [edits] as one undo step, keeping the history, as Monaco's `executeEdits`: each is

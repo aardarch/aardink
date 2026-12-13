@@ -178,6 +178,9 @@ class WebModelsTest {
         assertEquals(1, willDispose)
         assertNull(AardinkWeb.editorModel(editor))
         assertEquals("null", AardinkWeb.saveViewStateJson(editor))
+        AardinkWeb.setValue(editor, "typed")
+        assertFalse(AardinkWeb.replaceValue(editor, "replaced"))
+        assertEquals("", AardinkWeb.getValue(editor))
     }
 
     @Test
