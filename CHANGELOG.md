@@ -93,6 +93,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The touch toolbar's "Select all" is "Select All", as in the context menu: one string for both.
 - An inline diff's row under its deleted lines says "1 more deleted line" for one, not "lines".
 
+### Not checked
+
+- The checks by hand with a screen reader (`docs/ACCESSIBILITY.md`) have not been run on any
+  platform: TalkBack on Android, NVDA on the Windows desktop and in Chrome, VoiceOver on the macOS
+  desktop and in Safari. The semantics tree is checked by tests on the JVM and in the browser.
+
 ## [0.13.0] - 2026-12-13
 
 Several documents behind one editor. See [docs/MIGRATION_0.13.md](docs/MIGRATION_0.13.md).
