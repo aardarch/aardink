@@ -93,11 +93,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The touch toolbar's "Select all" is "Select All", as in the context menu: one string for both.
 - An inline diff's row under its deleted lines says "1 more deleted line" for one, not "lines".
 
+### Fixed
+
+- `vite build` of an app using `@aardarch/aardink-web` no longer warns that `node:fs` and
+  `node:url` were externalized for browser compatibility: the package's loader keeps only its
+  browser branch, not Kotlin's Node, Deno and d8 ones.
+
 ### Not checked
 
 - The checks by hand with a screen reader (`docs/ACCESSIBILITY.md`) have not been run on any
   platform: TalkBack on Android, NVDA on the Windows desktop and in Chrome, VoiceOver on the macOS
   desktop and in Safari. The semantics tree is checked by tests on the JVM and in the browser.
+
 
 ## [0.13.0] - 2026-12-13
 

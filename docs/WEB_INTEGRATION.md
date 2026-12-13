@@ -210,9 +210,8 @@ export default defineConfig({
 });
 ```
 
-`vite build` emits both `.wasm` files and the font as hashed assets. It prints two harmless
-warnings about `node:fs` and `node:url` being externalised: the Kotlin loader has Node and Deno
-branches that never run in a browser. Without the `onLog` filter, Vite 8 also warns twice about a
+`vite build` emits both `.wasm` files and the font as hashed assets. Without the `onLog` filter,
+Vite 8 warns twice about a
 direct `eval` in `skiko.mjs`. That code is in Emscripten's loader for Skiko extensions, which
 Aardink does not use; the filter drops only those two warnings. [`tools/vite-smoke/`](../tools/vite-smoke/) is a complete,
 minimal example. CI runs it on every change: `pnpm smoke` builds it and drives it in headless
