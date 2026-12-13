@@ -33,7 +33,7 @@ is no 1.0: each release raises the minor (§9).
 | 0.11 | Released 2026-11-20 | Not in the roadmap: stylus handwriting on Android 14 and later, handed to the input method as `BasicTextField` does, and a stylus tip that taps, long-presses and scrolls as a finger does. |
 | 0.12 | Released 2026-11-23 (0.12.1 on 2026-12-03); spike 2026-11-22 (`docs/spikes/0.12-diff-rows.md`), ledger approved as a whole 2026-11-22 (§17; as built in §17.1) | §9.1: the diff editor, side by side and inline, with the web's `createDiffEditor`; `semanticTokens/range` and the HTML body rescan carried in. |
 | 0.13 | Built on branch `feat/0.13`; ledger approved as a whole 2026-12-13 (§18), with a model refused in a second editor and a server opening every model of its language; as built in §18.1, migration in `docs/MIGRATION_0.13.md`. Released 2026-12-13 | §9.2: models and view state. |
-| 0.14 | Built on branch `feat/0.14` 2026-12-13, not merged. Ledger drafted (§19), **not approved**; as built in §19.1, migration in `docs/MIGRATION_0.14.md`. The web spike is half done (`docs/spikes/0.14-web-accessibility.md`): what a headless browser shows is recorded, what a reader says is not. The checks by hand (`docs/ACCESSIBILITY.md`) have not been run | §9.3: accessibility, and the string table 0.15 was to bring, so that what a screen reader says is never a literal. The table only, in US English: no other language ships in 0.14. |
+| 0.14 | Built on branch `feat/0.14` 2026-12-13, not merged. Ledger approved as a whole 2026-12-13 (§19), with the differences in §19.1, migration in `docs/MIGRATION_0.14.md`. The web spike is half done (`docs/spikes/0.14-web-accessibility.md`): what a headless browser shows is recorded, what a reader says is not. The checks by hand (`docs/ACCESSIBILITY.md`) have not been run | §9.3: accessibility, and the string table 0.15 was to bring, so that what a screen reader says is never a literal. The table only, in US English: no other language ships in 0.14. |
 | 0.15 | Planned | §9.4: i18n on 0.14's string table: British English (`en-GB`, `en-AU`) first, then Brazilian Portuguese and others, the web's `locale`, strings as data. |
 | 0.16 | Planned | §9.5: the API stability policy. |
 
@@ -1473,9 +1473,9 @@ while building it.
 
 ## 19. API ledger for 0.14
 
-Drafted on 2026-12-13 from §9.3, against `main` at `v0.13.0`. **Not approved.** The web spike below
-answers first, as 0.9's and 0.12's did, and the lines marked "spike" may change with it. What is built
-where it differs, and the symbols it does not name, will go in §19.1.
+Drafted on 2026-12-13 from §9.3, against `main` at `v0.13.0`. **Approved as a whole on 2026-12-13**, after the build, with the
+differences in §19.1. The spike below was to answer first, as 0.9's and 0.12's did; what a headless
+browser could show answered question 1, and questions 2, 3 and 5 wait for the checks by hand.
 
 ### What §9.3 found in the code
 
@@ -1641,8 +1641,8 @@ Recorded on 2026-12-13 from `v0.13.0` (`tools/vite-smoke/bundle-size.json`), whi
 
 ### 19.1 As built
 
-Built on 2026-12-13, on `feat/0.14`, before the ledger was approved and before the spike's readers were
-run: the units the ledger names as the release whatever the spike finds came first, and everything else
+Built on 2026-12-13, on `feat/0.14`, before the ledger was approved (as a whole, the same day, with
+the differences below) and before the spike's readers were run: the units the ledger names as the release whatever the spike finds came first, and everything else
 in it was built too. The wave did not overrun. What differs from the ledger, and what it did not name:
 
 | Ledger | Built | Why |
