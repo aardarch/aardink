@@ -414,6 +414,13 @@ class LspLanguageService(
     }
 
     /**
+     * The version of this document the server has once every edit reported so far has gone out:
+     * the version a `TextDocumentEdit` names when it is about the text as it is now. 0 while the
+     * document is not open.
+     */
+    suspend fun syncedVersion(): Int = sync.inOrder { sync.sentVersion }
+
+    /**
      * Sends `textDocument/willSave`, if the server asked for it with `textDocumentSync.willSave`.
      * It does not wait for the server; [willSaveWaitUntil] does.
      */

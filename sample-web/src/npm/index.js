@@ -75,18 +75,24 @@ function modelObject(k, uri) {
     contentListeners.clear();
     disposeListeners.clear();
   });
+  // As Monaco's: a disposed model refuses to be used. Another model may have its URI by now, and this
+  // object must not reach it.
+  const live = () => {
+    if (disposed) throw new Error(`Aardink: the model ${uri} is disposed`);
+  };
   const model = {
     id: first.id,
     uri,
-    getValue: () => k.aardinkModelGetValue(uri),
-    setValue: (text) => k.aardinkModelSetValue(uri, String(text)),
-    getLanguageId: () => info().languageId,
-    getLineCount: () => info().lineCount,
-    getLineContent: (line) => k.aardinkModelGetLineContent(uri, line),
-    getVersionId: () => info().versionId,
-    getAlternativeVersionId: () => info().alternativeVersionId,
+    getValue: () => (live(), k.aardinkModelGetValue(uri)),
+    setValue: (text) => (live(), k.aardinkModelSetValue(uri, String(text))),
+    getLanguageId: () => (live(), info().languageId),
+    getLineCount: () => (live(), info().lineCount),
+    getLineContent: (line) => (live(), k.aardinkModelGetLineContent(uri, line)),
+    getVersionId: () => (live(), info().versionId),
+    getAlternativeVersionId: () => (live(), info().alternativeVersionId),
     onDidChangeContent(listener) {
-      if (contentListeners.size === 0 && !disposed) {
+      live();
+      if (contentListeners.size === 0) {
         k.aardinkOnDidChangeModelContent(uri, (json) => {
           const event = JSON.parse(json);
           for (const each of [...contentListeners]) each(event);
@@ -105,7 +111,9 @@ function modelObject(k, uri) {
       return { dispose: () => disposeListeners.delete(listener) };
     },
     isDisposed: () => disposed,
-    dispose: () => k.aardinkModelDispose(uri),
+    dispose: () => {
+      if (!disposed) k.aardinkModelDispose(uri);
+    },
   };
   modelObjects.set(uri, model);
   return model;
@@ -114,6 +122,9 @@ function modelObject(k, uri) {
 /** A model's URI from an AardinkModel, a Monaco-style Uri (by its toString()) or a string. */
 function uriOf(model) {
   if (model == null) return '';
+  if (typeof model === 'object' && typeof model.isDisposed === 'function' && model.isDisposed()) {
+    throw new Error(`Aardink: the model ${model.uri} is disposed`);
+  }
   return typeof model === 'object' && 'uri' in model ? String(model.uri) : String(model);
 }
 
@@ -318,7 +329,7 @@ const PROVIDERS = new Map([
   ['inlayHints', (providers) => providers.provideInlayHints],
   ['codeLenses', (providers) => providers.provideCodeLenses],
   // A click is about a command, so no text comes with it.
-  ['runCodeLensCommand', (providers) => providers.runCodeLensCommand && ((_text, id, args) => providers.runCodeLensCommand(id, args))],
+  ['runCodeLensCommand', (providers) => providers.runCodeLensCommand && ((_text, id, args, ...rest) => providers.runCodeLensCommand(id, args, ...rest))],
   ['formatOnType', (providers) => providers.provideOnTypeFormattingEdits],
   ['definition', (providers) => providers.provideDefinition],
   ['references', (providers) => providers.provideReferences],
@@ -335,7 +346,7 @@ const PROVIDERS = new Map([
   ['semanticTokens', (providers) => providers.provideDocumentSemanticTokens &&
     ((text, ...rest) => Promise.resolve(providers.provideDocumentSemanticTokens(text, ...rest))
       .then((tokens) => (tokens == null ? null : { ...tokens, data: Array.from(tokens.data ?? []) })))],
-  ['resolveCompletionItem', (providers) => providers.resolveCompletionItem && ((_text, item) => providers.resolveCompletionItem(item))],
+  ['resolveCompletionItem', (providers) => providers.resolveCompletionItem && ((_text, item, ...rest) => providers.resolveCompletionItem(item, ...rest))],
   ['resolveCodeLens', (providers) => providers.resolveCodeLens],
 ]);
 

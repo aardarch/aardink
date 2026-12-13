@@ -110,6 +110,8 @@ private class FakeServer(private val capabilities: String = EVERYTHING, private 
             for (payload in transport.sendChannel) {
                 val message = Json.parseToJsonElement(payload).jsonObject
                 heard += message
+                // The client's answer to a request of the server's: nothing to answer.
+                if ("method" !in message) continue
                 val id = message["id"] ?: continue
                 val result = when (val method = message.method) {
                     "initialize" -> """{"capabilities":$capabilities}"""
@@ -128,6 +130,14 @@ private class FakeServer(private val capabilities: String = EVERYTHING, private 
         val params = """{"uri":"$uri","diagnostics":[{"range":${range(0, 0, 0, 1)},"message":"$message","severity":1}]}"""
         transport.receiveChannel.trySend("""{"jsonrpc":"2.0","method":"textDocument/publishDiagnostics","params":$params}""")
     }
+
+    /** Asks the client [method] with [params], as the server; [answerTo] waits for its answer. */
+    fun request(id: Int, method: String, params: String) {
+        transport.receiveChannel.trySend("""{"jsonrpc":"2.0","id":$id,"method":"$method","params":$params}""")
+    }
+
+    /** The client's answer to the request [id], once it has come. */
+    fun answerTo(id: Int): JsonObject? = heard.firstOrNull { "method" !in it && it["id"]?.jsonPrimitive?.content == id.toString() }
 
     /** The socket going away under the client. */
     fun drop() {
@@ -217,6 +227,68 @@ class WebLanguageServerTest {
         } finally {
             AardinkWeb.disposeModel(named)
             AardinkWeb.disposeModel(unnamed)
+        }
+    }
+
+    @Test
+    fun `a model created under a name the server gave another takes it, and the other opens again under a new one`() = runTest {
+        language("toy-names")
+        val server = FakeServer()
+        connect("toy-names", server)
+        val unnamed = AardinkWeb.createModel("unnamed", "toy-names")
+        var named: AardinkModelHandle? = null
+        try {
+            awaitUntil { "textDocument/didOpen" in server.methods }
+            val given = server.params("textDocument/didOpen").single().documentUri
+            named = AardinkWeb.createModel("named", "toy-names", given)
+            awaitUntil { server.methods.count { it == "textDocument/didOpen" } == 3 }
+
+            val opened = server.params("textDocument/didOpen").map { it["textDocument"]!!.jsonObject }
+            assertEquals(given, opened[1]["uri"]!!.jsonPrimitive.content)
+            assertEquals("named", opened[1]["text"]!!.jsonPrimitive.content)
+            assertNotEquals(given, opened[2]["uri"]!!.jsonPrimitive.content)
+            assertEquals("unnamed", opened[2]["text"]!!.jsonPrimitive.content)
+            // The server never has two documents under one name.
+            val closed = server.methods.indexOf("textDocument/didClose")
+            val reopened = server.methods.withIndex().filter { it.value == "textDocument/didOpen" }[1].index
+            assertTrue(closed in 0 until reopened, "${server.methods}")
+            assertEquals(given, server.params("textDocument/didClose").single().documentUri)
+        } finally {
+            AardinkWeb.disposeModel(unnamed)
+            named?.let(AardinkWeb::disposeModel)
+        }
+    }
+
+    @Test
+    fun `a server's edit applies at the version of the text it names, and not at an older one`() = runTest {
+        language("toy-apply")
+        val server = FakeServer()
+        connect("toy-apply", server)
+        val model = AardinkWeb.createModel("one", "toy-apply", "file:///work/apply.toy")
+        try {
+            awaitUntil { "textDocument/didOpen" in server.methods }
+            val opened = server.params("textDocument/didOpen").single()["textDocument"]!!.jsonObject["version"]!!.jsonPrimitive.int
+            fun applyEdit(id: Int, version: Int, text: String) = server.request(
+                id,
+                "workspace/applyEdit",
+                """{"edit":{"documentChanges":[{"textDocument":{"uri":"file:///work/apply.toy","version":$version},""" +
+                    """"edits":[{"range":${range(0, 0, 0, 3)},"newText":"$text"}]}]}}""",
+            )
+            suspend fun applied(id: Int): Boolean {
+                awaitUntil { server.answerTo(id) != null }
+                return server.answerTo(id)!!["result"]!!.jsonObject["applied"]!!.jsonPrimitive.content.toBoolean()
+            }
+
+            applyEdit(901, opened, "two")
+            assertTrue(applied(901))
+            assertEquals("two", AardinkWeb.getModelValue(model))
+
+            // Worked out against the text before that edit: stale, so nothing of it applies.
+            applyEdit(902, opened, "six")
+            assertFalse(applied(902))
+            assertEquals("two", AardinkWeb.getModelValue(model))
+        } finally {
+            AardinkWeb.disposeModel(model)
         }
     }
 

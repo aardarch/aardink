@@ -36,6 +36,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
+import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertSame
@@ -109,6 +110,18 @@ class WebModelsTest {
         assertTrue(a.uri != b.uri)
         val listed = AardinkWeb.models()
         assertTrue(listed.indexOf(a) < listed.indexOf(b))
+    }
+
+    @Test
+    fun `an unnamed model skips an inmemory uri a named model has taken`() {
+        val probe = model("")
+        val next = probe.uri.substringAfterLast('/').toInt()
+        // Creating it takes a number too, so the next unnamed model would be given its uri.
+        val taken = model("taken", uri = "inmemory://model/${next + 2}")
+        val unnamed = model("unnamed")
+        assertNotEquals(taken.uri, unnamed.uri)
+        assertSame(taken, AardinkWeb.modelByUri(taken.uri))
+        assertSame(unnamed, AardinkWeb.modelByUri(unnamed.uri))
     }
 
     @Test
@@ -304,5 +317,39 @@ class WebModelsTest {
         } finally {
             AardinkWeb.diffDispose(diff)
         }
+    }
+
+    @Test
+    fun `a diff follows a side switched in its own editor, and a side whose model is disposed`() {
+        val diff = AardinkWeb.mountDiff(container(), "old", "new")
+        try {
+            val other = model("a\nc")
+            AardinkWeb.setEditorModel(diff.modified, other)
+            assertSame(other.state, diff.state.modified)
+            assertSame(diff.original.state.value, diff.state.original)
+
+            AardinkWeb.disposeModel(other)
+            assertNull(AardinkWeb.editorModel(diff.modified))
+            assertSame(diff.modified.state.value, diff.state.modified)
+        } finally {
+            AardinkWeb.diffDispose(diff)
+        }
+    }
+
+    @Test
+    fun `a host's folding provider hears which model it is asked about`() = runTest {
+        val heard = mutableListOf<String>()
+        AardinkWeb.registerLanguage(
+            """{ "id": "toy-folds", "provided": ["foldingRanges"], "grammar": { "tokenizer": { "root": [] } } }""",
+        ) { method, _, argsJson ->
+            if (method == "foldingRanges") heard += argsJson
+            null
+        }
+        val asked = model("a\nb", "toy-folds", "file:///folds.toyf")
+
+        withContext(Dispatchers.Main) { asked.foldingProvider.requestFoldableRanges(asked.state.document.snapshot()) }
+
+        val last = Json.parseToJsonElement(heard.single()).jsonArray.last().jsonObject
+        assertEquals("file:///folds.toyf", last["aardinkModel"]!!.jsonPrimitive.content)
     }
 }

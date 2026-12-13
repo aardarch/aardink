@@ -913,7 +913,11 @@ internal fun languageFrom(
             semanticLegend,
         ),
         // The page's folds replace the language's own, as a Monaco folding provider's do.
-        foldingProvider = providers.foldingRanges?.let { WebFoldingProvider(it, configured.foldingProvider) } ?: configured.foldingProvider,
+        foldingProvider =
+        providers.foldingRanges?.let { ask ->
+            WebFoldingProvider(ask, configured.foldingProvider) { uri -> providers.perModel?.invoke(uri)?.foldingRanges }
+        }
+            ?: configured.foldingProvider,
     )
 }
 
@@ -1008,6 +1012,9 @@ private fun ChromeColors.orElse(base: ChromeColors): ChromeColors {
     )
 }
 
+/** [this] for the model [uri]: a registered language's folding provider learns which model it is asked about. */
+internal fun FoldingProvider.forModel(uri: String): FoldingProvider = (this as? WebFoldingProvider)?.forModel(uri) ?: this
+
 /** How many lenses that came without a command [LanguageService.codeLenses] resolves at a time. */
 private const val MAX_RESOLVED_LENSES = 100
 
@@ -1015,7 +1022,15 @@ private const val MAX_RESOLVED_LENSES = 100
  * The page's folds ([ask], Monaco's `FoldingRange`s), in place of [own]: the language's, used while
  * there is no answer yet, and when the page's provider fails or answers nothing.
  */
-private class WebFoldingProvider(private val ask: suspend (text: String) -> String?, private val own: FoldingProvider) : FoldingProvider {
+private class WebFoldingProvider(
+    private val ask: suspend (text: String) -> String?,
+    private val own: FoldingProvider,
+    /** The page's provider asked about the model with a URI, which it is then told of; null when it cannot be. */
+    private val askFor: (uri: String) -> (suspend (text: String) -> String?)?,
+) : FoldingProvider {
+    /** This provider for the model [uri], which the page's provider learns it is asked about. */
+    fun forModel(uri: String): WebFoldingProvider = askFor(uri)?.let { WebFoldingProvider(it, own, askFor) } ?: this
+
     override fun foldableRanges(document: CodeDocument): List<FoldRange> = own.foldableRanges(document)
 
     override suspend fun requestFoldableRanges(document: CodeDocument): List<FoldRange> {

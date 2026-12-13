@@ -85,7 +85,7 @@ class AardinkModelHandle internal constructor(
 
     /** The language's folding, or a server's where one folds. */
     internal val foldingProvider: FoldingProvider by derivedStateOf {
-        servedFolding(language.value.foldingProvider, languageServers.toList())
+        servedFolding(language.value.foldingProvider.forModel(uri), languageServers.toList())
     }
 
     /** The host's diagnostics, or null while the language's own are shown. */

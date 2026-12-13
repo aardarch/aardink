@@ -59,6 +59,9 @@ Several documents behind one editor. See [docs/MIGRATION_0.13.md](docs/MIGRATION
   extension.
 - A language's providers get the model asked about as their last argument. A rename or code action
   with edits to other models applies to all of them, each one undo step, or to none.
+- `LspLanguageService.syncedVersion()`: the version of the document the server has once every edit
+  so far has gone out. On the web, a server's edit to another model that names an older version is
+  refused, all of it.
 - A test that one `LspClient` follows several documents, each under its own URI.
 
 ### Changed

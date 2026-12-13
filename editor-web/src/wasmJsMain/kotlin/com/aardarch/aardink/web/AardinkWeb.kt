@@ -185,6 +185,9 @@ class AardinkEditorHandle internal constructor(
     /** Set for the original side of a diff editor that is not `originalEditable`: edits through the API are refused as in a read-only editor. */
     internal var readOnlyOverride: Boolean = false
 
+    /** The diff editor this is a side of, whose diff follows the model this side shows; null for an editor of its own. */
+    internal var diff: AardinkDiffHandle? = null
+
     /** The language servers following the shown model, oldest first; see [AardinkWeb.connectLanguageServer]. */
     internal val languageServers get() = model.value.languageServers
 
@@ -592,6 +595,8 @@ object AardinkWeb {
         originalSide.readOnlyOverride = !diffOptions.originalEditable
         val diff =
             AardinkDiffHandle(originalSide, modifiedSide, DiffEditorState(originalSide.state.value, modifiedSide.state.value), diffOptions)
+        originalSide.diff = diff
+        modifiedSide.diff = diff
         listenToDiff(diff)
         // The modified side owns the viewport; the keys that are Alt and a character go to the side with the focus.
         startViewport(modifiedSide, container, { event -> altCharacterKey(diff.focusedSide(), event) }) { DiffContent(diff) }
@@ -622,12 +627,25 @@ object AardinkWeb {
         require(original !== modified) { "The diff editor's two sides need two models" }
         checkShowable(original, except = diff.original)
         checkShowable(modified, except = diff.modified)
-        diff.diffListener?.let(diff.state::removeDiffListener)
-        diff.diffListener = null
+        // Each side's switch has the diff follow it.
         setEditorModel(diff.original, original)
         setEditorModel(diff.modified, modified)
+    }
+
+    /**
+     * Has [diff] compare what its two sides show now: after a side's [setEditorModel], through the
+     * diff editor or a side's own editor, and after a model a side shows is disposed (the side then
+     * shows its empty placeholder).
+     */
+    private fun followSides(diff: AardinkDiffHandle) {
+        if (diff.disposed) return
+        val original = diff.original.state.value
+        val modified = diff.modified.state.value
+        if (diff.state.original === original && diff.state.modified === modified) return
+        diff.diffListener?.let(diff.state::removeDiffListener)
+        diff.diffListener = null
         diff.lineChangesJson = "[]"
-        diff.stateHolder.value = DiffEditorState(original.state, modified.state)
+        diff.stateHolder.value = DiffEditorState(original, modified)
         listenToDiff(diff)
     }
 
@@ -667,7 +685,9 @@ object AardinkWeb {
         registry: LanguageRegistry,
         placeholder: Boolean = false,
     ): AardinkModelHandle {
-        val number = nextModel++
+        var number = nextModel++
+        // A model named by its creator may have taken a name this would give.
+        while (uri == null && "inmemory://model/$number" in liveModels) number = nextModel++
         val model = AardinkModelHandle(
             uri = uri ?: "inmemory://model/$number",
             id = "\$model$number",
@@ -818,6 +838,7 @@ object AardinkWeb {
             old.owner = null
             disposeModel(old)
         }
+        handle.diff?.let(::followSides)
         handle.onDidChangeModel?.invoke(
             buildJsonObject {
                 put("oldModelUrl", if (hadModel) JsonPrimitive(old.uri) else JsonNull)

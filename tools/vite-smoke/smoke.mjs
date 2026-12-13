@@ -1464,6 +1464,22 @@ async function modelsCheck(page) {
     opened: window.__models.opened,
     shows: window.__smokeEditor.getModel()?.uri,
   }));
+  const stale = await page.evaluate(async () => {
+    const { createModel } = window.__aardink;
+    const old = await createModel('old', 'plaintext', 'file:///work/stale.txt');
+    old.dispose();
+    const replacement = await createModel('new', 'plaintext', 'file:///work/stale.txt');
+    let refused = false;
+    try {
+      old.setValue('through a stale object');
+    } catch {
+      refused = true;
+    }
+    old.dispose();
+    const kept = !replacement.isDisposed() && replacement.getValue() === 'new';
+    replacement.dispose();
+    return { refused, kept };
+  });
   return {
     'a model\'s language comes from its file name or extension': state.languages.join() === 'toy-models,toy-models',
     'setModel shows another model\'s text': state.switched === 'one\nfar away',
@@ -1473,6 +1489,7 @@ async function modelsCheck(page) {
     'a provider is told which model it is asked about': after.asked.includes('file:///work/Toyfile'),
     'F12 to another model goes to the opener, which shows it':
       after.opened[0]?.same === true && after.opened[0]?.uri === 'file:///work/b.toym' && after.opened[0]?.line === 2 && after.shows === 'file:///work/b.toym',
+    'a disposed model\'s object refuses to be used, and leaves a new model under its uri alone': stale.refused && stale.kept,
   };
 }
 
