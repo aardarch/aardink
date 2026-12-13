@@ -343,6 +343,10 @@ private fun CodeEditorLayoutContent(
         }
     }
     val controller = remember(view) { EditorController(state, view) }
+    // A request from the state (the accessible diff viewer closing) hands the focus to the text.
+    LaunchedEffect(controller) {
+        snapshotFlow { state.focusRequests }.collect { if (it > 0) controller.requestFocus() }
+    }
 
     // ── View state: the scroll and folds that only the layout holds, lent to the state ──
     val positionHost = remember(view, foldState) {
@@ -1561,7 +1565,8 @@ private fun CodeEditorLayoutContent(
 
             EditorCommand.SearchWorkspace -> searchWorkspace?.invoke() != null
 
-            EditorCommand.NextChange, EditorCommand.PreviousChange, EditorCommand.RevertChange -> state.diffCommands?.invoke(command) ==
+            EditorCommand.NextChange, EditorCommand.PreviousChange, EditorCommand.RevertChange, EditorCommand.ShowAccessibleDiffViewer,
+            -> state.diffCommands?.invoke(command) ==
                 true
 
             EditorCommand.ShowReplace -> findReplaceState?.let {
@@ -1630,7 +1635,16 @@ private fun CodeEditorLayoutContent(
         addAll(listOf(EditorCommand.NextProblem, EditorCommand.PreviousProblem, EditorCommand.GoToLine))
         if (findReplaceState != null) addAll(listOf(EditorCommand.ShowFind, EditorCommand.ShowReplace))
         if (onSearchWorkspace != null) add(EditorCommand.SearchWorkspace)
-        state.diffCommands?.let { addAll(listOf(EditorCommand.NextChange, EditorCommand.PreviousChange, EditorCommand.RevertChange)) }
+        state.diffCommands?.let {
+            addAll(
+                listOf(
+                    EditorCommand.NextChange,
+                    EditorCommand.PreviousChange,
+                    EditorCommand.RevertChange,
+                    EditorCommand.ShowAccessibleDiffViewer,
+                ),
+            )
+        }
         if (!options.readOnly && options.colorDecorators && colorAt(state.selection.end) != null) add(EditorCommand.ShowColorPicker)
         if (foldState != null) addAll(listOf(EditorCommand.FoldAll, EditorCommand.UnfoldAll, EditorCommand.Fold, EditorCommand.Unfold))
         if (zoom != null) addAll(listOf(EditorCommand.ZoomIn, EditorCommand.ZoomOut, EditorCommand.ZoomReset))

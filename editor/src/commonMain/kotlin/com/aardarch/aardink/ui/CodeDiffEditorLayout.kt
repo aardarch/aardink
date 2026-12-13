@@ -354,6 +354,7 @@ fun CodeDiffEditorLayout(
         } else {
             ModifiedEditor(Modifier.fillMaxSize())
         }
+        AccessibleDiffViewer(state, Modifier.matchParentSize())
     }
 }
 
@@ -450,6 +451,14 @@ private fun runDiffCommand(state: DiffEditorState, command: EditorCommand, modif
         EditorCommand.RevertChange -> {
             val change = state.changeAt(caretLine, modifiedSide) ?: return false
             state.revert(change)
+        }
+
+        EditorCommand.ShowAccessibleDiffViewer -> {
+            val at = changes.indexOfFirst { change ->
+                val lines = if (modifiedSide) change.modifiedLines else change.originalLines
+                lines.last >= caretLine || lines.first >= caretLine
+            }
+            state.viewerChange = if (at >= 0) at else 0
         }
 
         else -> return false

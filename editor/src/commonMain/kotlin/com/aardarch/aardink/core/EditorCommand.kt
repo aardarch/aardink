@@ -239,4 +239,13 @@ sealed class EditorCommand {
      * a `CodeEditorLayout` whatever `EditorOptions.accessibilitySupport` is.
      */
     data object AnnounceLineStatus : EditorCommand()
+
+    /**
+     * In a diff editor: opens the accessible diff viewer at the change at the caret, or the next one
+     * after it, as Monaco's. It lists one change at a time as lines, each named added, removed or
+     * unchanged with its line number: Up and Down move through them, F7 and Shift+F7 to the next and
+     * previous change, Enter goes to the line, Escape closes it. Bound to nothing: F7 stays
+     * [NextChange].
+     */
+    data object ShowAccessibleDiffViewer : EditorCommand()
 }

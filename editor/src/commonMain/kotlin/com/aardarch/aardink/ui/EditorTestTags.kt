@@ -67,4 +67,7 @@ internal object EditorTestTags {
 
     /** The screen-reader mode's live region. */
     const val ANNOUNCEMENTS = "aardink.announcements"
+
+    /** The accessible diff viewer. */
+    const val DIFF_VIEWER = "aardink.diffViewer"
 }

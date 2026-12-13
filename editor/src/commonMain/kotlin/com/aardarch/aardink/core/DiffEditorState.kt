@@ -70,6 +70,9 @@ class DiffEditorState(val original: CodeEditorState, val modified: CodeEditorSta
     /** The versions of the two documents the last diff was worked out for; null before the first. */
     private var diffVersions: Pair<Long, Long>? = null
 
+    /** The change the accessible diff viewer shows, by its index in [changes]; null while it is closed. */
+    internal var viewerChange: Int? by mutableStateOf(null)
+
     /** The two renderers, while a layout shows them: set by the layout, for its commands and for tests. */
     internal var originalView: EditorView? = null
     internal var modifiedView: EditorView? = null

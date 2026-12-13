@@ -97,11 +97,13 @@ class EditorStringsTest {
             """(?:\bText\(\s*(?:text\s*=\s*)?|\btext\s*=\s*|contentDescription\s*=\s*|stateDescription\s*=\s*|onClickLabel\s*=\s*|""" +
                 """EditorMenuItem\(\s*|\blabel\s*=\s*)"((?:[^"\\]|\\.)*)"""",
         )
+        // A template's expressions are code, not text: "${line + 1}" is a number.
+        val template = Regex("""\$\{[^}]*}|\$[A-Za-z_][A-Za-z0-9_]*""")
         val found = ui.walkTopDown().filter { it.extension == "kt" && it.name != "EditorStrings.kt" }.flatMap { file ->
             file.readLines().withIndex().flatMap { (index, line) ->
                 if (line.trimStart().startsWith("*") || line.trimStart().startsWith("//")) return@flatMap emptyList()
                 handedTo.findAll(line).map { it.groupValues[1] }
-                    .filter { literal -> literal.any(Char::isLetter) && literal !in allowed }
+                    .filter { literal -> literal.replace(template, "").any(Char::isLetter) && literal !in allowed }
                     .map { "${file.name}:${index + 1}: \"$it\"" }
                     .toList()
             }

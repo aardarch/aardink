@@ -238,6 +238,23 @@ open class EditorStrings {
     open val diffNextChange: String = "Next change"
     open val diffPreviousChange: String = "Previous change"
 
+    /** The accessible diff viewer, as a reader names it. */
+    open val diffViewerName: String = "Accessible diff viewer"
+
+    /** Which change the accessible diff viewer shows: [index] (1-based) of [count]. */
+    open fun diffViewerChange(index: Int, count: Int): String = "Change $index of $count"
+
+    /** What a line of the accessible diff viewer is: added, removed or unchanged. */
+    open val diffLineAdded: String = "added"
+    open val diffLineRemoved: String = "removed"
+    open val diffLineUnchanged: String = "unchanged"
+
+    /**
+     * A line of the accessible diff viewer, as a reader says it: its [kind] ([diffLineAdded] and the
+     * others), its [line] (1-based; the original's for a removed line) and its [text] ([blankLine] when empty).
+     */
+    open fun diffViewerLine(kind: String, line: Int, text: String): String = "$kind, line $line: $text"
+
     /** A folded run of unchanged lines. */
     open fun diffUnchangedLines(count: Int): String = if (count == 1) "1 unchanged line" else "$count unchanged lines"
 

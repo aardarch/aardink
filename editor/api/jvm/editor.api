@@ -207,6 +207,7 @@ public final class com/aardarch/aardink/core/CodeEditorState {
 	public final fun scheduleTokenization ()V
 	public final fun setComputeDispatcher (Lkotlinx/coroutines/CoroutineDispatcher;)V
 	public final fun setDecorations (Ljava/lang/String;Ljava/util/List;)V
+	public final fun setFocused (Z)V
 	public final fun setSelection-5zc-tL8 (J)V
 	public final fun setSelections (Ljava/util/List;)V
 	public final fun setTokenizer (Lcom/aardarch/aardink/core/IncrementalTokenizer;)V
@@ -998,6 +999,14 @@ public final class com/aardarch/aardink/core/EditorCommand$SelectAllOccurrences 
 public final class com/aardarch/aardink/core/EditorCommand$SelectLine : com/aardarch/aardink/core/EditorCommand {
 	public static final field $stable I
 	public static final field INSTANCE Lcom/aardarch/aardink/core/EditorCommand$SelectLine;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/aardarch/aardink/core/EditorCommand$ShowAccessibleDiffViewer : com/aardarch/aardink/core/EditorCommand {
+	public static final field $stable I
+	public static final field INSTANCE Lcom/aardarch/aardink/core/EditorCommand$ShowAccessibleDiffViewer;
 	public fun equals (Ljava/lang/Object;)Z
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
@@ -2261,6 +2270,8 @@ public class com/aardarch/aardink/ui/EditorStrings {
 	public fun diagnosticCounter (Ljava/lang/String;II)Ljava/lang/String;
 	public fun diffMoreDeletedLines (I)Ljava/lang/String;
 	public fun diffUnchangedLines (I)Ljava/lang/String;
+	public fun diffViewerChange (II)Ljava/lang/String;
+	public fun diffViewerLine (Ljava/lang/String;ILjava/lang/String;)Ljava/lang/String;
 	public fun foldedLines (I)Ljava/lang/String;
 	public fun getApply ()Ljava/lang/String;
 	public fun getBlankLine ()Ljava/lang/String;
@@ -2270,9 +2281,13 @@ public class com/aardarch/aardink/ui/EditorStrings {
 	public fun getCopy ()Ljava/lang/String;
 	public fun getCut ()Ljava/lang/String;
 	public fun getDiffAcceptChange ()Ljava/lang/String;
+	public fun getDiffLineAdded ()Ljava/lang/String;
+	public fun getDiffLineRemoved ()Ljava/lang/String;
+	public fun getDiffLineUnchanged ()Ljava/lang/String;
 	public fun getDiffNextChange ()Ljava/lang/String;
 	public fun getDiffPreviousChange ()Ljava/lang/String;
 	public fun getDiffRevertChange ()Ljava/lang/String;
+	public fun getDiffViewerName ()Ljava/lang/String;
 	public fun getDismissDiagnostic ()Ljava/lang/String;
 	public fun getEditorName ()Ljava/lang/String;
 	public fun getFindCloseDescription ()Ljava/lang/String;

@@ -62,13 +62,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   read from VS Code's `editor.lineHighlightBorder`, `editor.selectionHighlightBorder`,
   `editor.findMatchBorder` and `editor.findMatchHighlightBorder`: outlines over the current line, the
   selection and the find matches.
+- An accessible diff viewer over `CodeDiffEditorLayout`, as Monaco's, opened by
+  `EditorCommand.ShowAccessibleDiffViewer` (bound to nothing: F7 stays the next change). It lists one
+  change at a time as lines, each named added, removed or unchanged with its line number, and says
+  each one it moves to: Up and Down move a line, F7 and Shift+F7 a change, Enter goes to the line,
+  Escape closes it and gives the focus back to the text.
 - `EditorCommand.AnnounceLineStatus`, bound to nothing: says the caret's line and column, a fold and
   the problems on its line, in any mode.
 
 ### Changed
 
 - **Breaking:** `EditorOptions` gains `accessibilitySupport` and `tabFocusMode`; recompile.
-- **Breaking:** `EditorCommand` gains `ToggleTabFocusMode` and `AnnounceLineStatus`: an exhaustive
+- **Breaking:** `EditorCommand` gains `ToggleTabFocusMode`, `AnnounceLineStatus` and
+  `ShowAccessibleDiffViewer`: an exhaustive
   `when` over it no longer compiles.
 - **Breaking:** Ctrl+M (Ctrl+Shift+M on macOS) is bound to `ToggleTabFocusMode`. A host that had the
   key removes the binding with `EditorKeyBinding(chord, null)`.

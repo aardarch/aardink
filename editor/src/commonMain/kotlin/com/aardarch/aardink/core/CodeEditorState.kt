@@ -379,6 +379,9 @@ class CodeEditorState(
      * shows this state.
      */
     var isFocused by mutableStateOf(false)
+
+    /** Counts requests for the layout showing this state to take the focus; the layout answers each. */
+    internal var focusRequests by mutableIntStateOf(0)
         internal set
 
     private var contentListeners: List<(List<ContentChange>) -> Unit> = emptyList()
