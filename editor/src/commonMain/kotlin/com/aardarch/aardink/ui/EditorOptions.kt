@@ -17,6 +17,7 @@ package com.aardarch.aardink.ui
 
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.unit.TextUnit
+import com.aardarch.aardink.core.EditorCommand
 import com.aardarch.aardink.core.LineEnding
 
 /**
@@ -143,6 +144,18 @@ import com.aardarch.aardink.core.LineEnding
  * @property hoverHidingDelayMs How long the hover card outlasts a mouse that moved off what it is
  *   about, so the mouse can cross to the card for a link or a Quick Fix, as Monaco's
  *   `hover.hidingDelay`. 300 ms by default.
+ * @property accessibilitySupport The screen-reader mode, as Monaco's `accessibilitySupport`. With it
+ *   on, the editor announces through a polite live region what a reader would not otherwise hear: a
+ *   jump to another line, the number of problems when it changes, the selected completion, tab
+ *   focus mode; and the text says the gutter's status of the caret's line (folded, a problem).
+ *   [AccessibilitySupport.Auto], the default, is on while the platform says a reader runs, which only
+ *   Android does (TalkBack's touch exploration); on the desktop and the web it is off unless a host
+ *   asks. Off, the semantics are those of 0.13.
+ * @property tabFocusMode Tab and Shift+Tab move focus out of the editor instead of indenting, as VS
+ *   Code's tab focus mode, so a keyboard is never trapped in it (WCAG 2.1.2).
+ *   [EditorCommand.ToggleTabFocusMode] (Ctrl+M, Ctrl+Shift+M on macOS) switches it while the editor
+ *   runs; this sets where it starts, and a new value given later replaces the switched one. Off by
+ *   default.
  */
 @Immutable
 data class EditorOptions(
@@ -191,6 +204,8 @@ data class EditorOptions(
     val dragAndDrop: Boolean = false,
     val hoverDelayMs: Long = 500,
     val hoverHidingDelayMs: Long = 300,
+    val accessibilitySupport: AccessibilitySupport = AccessibilitySupport.Auto,
+    val tabFocusMode: Boolean = false,
 ) {
     init {
         require(tabSize in 1..16) { "tabSize must be 1..16, was $tabSize" }
@@ -199,6 +214,18 @@ data class EditorOptions(
         require(hoverDelayMs >= 0) { "hoverDelayMs must not be negative, was $hoverDelayMs" }
         require(hoverHidingDelayMs >= 0) { "hoverHidingDelayMs must not be negative, was $hoverHidingDelayMs" }
     }
+}
+
+/** The screen-reader mode, [EditorOptions.accessibilitySupport]; Monaco's `accessibilitySupport` values. */
+enum class AccessibilitySupport {
+    /** On while the platform says a screen reader runs: on Android, while TalkBack explores by touch. */
+    Auto,
+
+    /** On, whether or not a reader runs. */
+    On,
+
+    /** Off: the semantics are those of a sighted user's editor. */
+    Off,
 }
 
 /** How [EditorOptions.lineNumbers] numbers the gutter's lines; VS Code's `editor.lineNumbers` values. */

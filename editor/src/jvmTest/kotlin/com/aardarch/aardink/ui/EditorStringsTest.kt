@@ -25,6 +25,7 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.runComposeUiTest
 import com.aardarch.aardink.core.CodeEditorState
+import com.aardarch.aardink.core.DiagnosticSeverity
 import com.aardarch.aardink.core.SymbolKind
 import java.io.File
 import java.lang.reflect.Modifier
@@ -43,6 +44,7 @@ class EditorStringsTest {
                     Int::class.javaPrimitiveType -> 3
                     String::class.java -> "x"
                     SymbolKind::class.java -> SymbolKind.Class
+                    DiagnosticSeverity::class.java -> DiagnosticSeverity.Error
                     else -> fail("No sample argument for ${method.name}'s ${type.simpleName}")
                 }
             }

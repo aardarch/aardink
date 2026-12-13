@@ -670,6 +670,14 @@ public final class com/aardarch/aardink/core/EditorCommand$AddLineComment : com/
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class com/aardarch/aardink/core/EditorCommand$AnnounceLineStatus : com/aardarch/aardink/core/EditorCommand {
+	public static final field $stable I
+	public static final field INSTANCE Lcom/aardarch/aardink/core/EditorCommand$AnnounceLineStatus;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
 public final class com/aardarch/aardink/core/EditorCommand$BlockComment : com/aardarch/aardink/core/EditorCommand {
 	public static final field $stable I
 	public static final field INSTANCE Lcom/aardarch/aardink/core/EditorCommand$BlockComment;
@@ -1060,6 +1068,14 @@ public final class com/aardarch/aardink/core/EditorCommand$SortLines : com/aarda
 public final class com/aardarch/aardink/core/EditorCommand$ToggleComment : com/aardarch/aardink/core/EditorCommand {
 	public static final field $stable I
 	public static final field INSTANCE Lcom/aardarch/aardink/core/EditorCommand$ToggleComment;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/aardarch/aardink/core/EditorCommand$ToggleTabFocusMode : com/aardarch/aardink/core/EditorCommand {
+	public static final field $stable I
+	public static final field INSTANCE Lcom/aardarch/aardink/core/EditorCommand$ToggleTabFocusMode;
 	public fun equals (Ljava/lang/Object;)Z
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
@@ -2001,6 +2017,15 @@ public final class com/aardarch/aardink/platform/PlatformInfo {
 	public final fun isMacOs ()Z
 }
 
+public final class com/aardarch/aardink/ui/AccessibilitySupport : java/lang/Enum {
+	public static final field Auto Lcom/aardarch/aardink/ui/AccessibilitySupport;
+	public static final field Off Lcom/aardarch/aardink/ui/AccessibilitySupport;
+	public static final field On Lcom/aardarch/aardink/ui/AccessibilitySupport;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/aardarch/aardink/ui/AccessibilitySupport;
+	public static fun values ()[Lcom/aardarch/aardink/ui/AccessibilitySupport;
+}
+
 public final class com/aardarch/aardink/ui/AnnotationTooltipKt {
 	public static final fun AnnotationTooltip (Ljava/lang/String;Lcom/aardarch/aardink/core/DiagnosticSeverity;Lkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function0;Landroidx/compose/runtime/Composer;II)V
 }
@@ -2117,8 +2142,8 @@ public final class com/aardarch/aardink/ui/EditorMenuItem {
 public final class com/aardarch/aardink/ui/EditorOptions {
 	public static final field $stable I
 	public fun <init> ()V
-	public synthetic fun <init> (ZZZZZZZZZZZZIZLcom/aardarch/aardink/ui/RenderWhitespace;Lcom/aardarch/aardink/core/LineEnding;ZZZZZZLjava/util/List;JJZZZZZZLcom/aardarch/aardink/ui/LineNumberStyle;Lcom/aardarch/aardink/ui/CursorStyle;Lcom/aardarch/aardink/ui/CursorBlinking;ZZLjava/util/List;ZIZLcom/aardarch/aardink/ui/WrappingIndent;Ljava/lang/Integer;ZJJIILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public synthetic fun <init> (ZZZZZZZZZZZZIZLcom/aardarch/aardink/ui/RenderWhitespace;Lcom/aardarch/aardink/core/LineEnding;ZZZZZZLjava/util/List;JJZZZZZZLcom/aardarch/aardink/ui/LineNumberStyle;Lcom/aardarch/aardink/ui/CursorStyle;Lcom/aardarch/aardink/ui/CursorBlinking;ZZLjava/util/List;ZIZLcom/aardarch/aardink/ui/WrappingIndent;Ljava/lang/Integer;ZJJLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (ZZZZZZZZZZZZIZLcom/aardarch/aardink/ui/RenderWhitespace;Lcom/aardarch/aardink/core/LineEnding;ZZZZZZLjava/util/List;JJZZZZZZLcom/aardarch/aardink/ui/LineNumberStyle;Lcom/aardarch/aardink/ui/CursorStyle;Lcom/aardarch/aardink/ui/CursorBlinking;ZZLjava/util/List;ZIZLcom/aardarch/aardink/ui/WrappingIndent;Ljava/lang/Integer;ZJJLcom/aardarch/aardink/ui/AccessibilitySupport;ZIILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (ZZZZZZZZZZZZIZLcom/aardarch/aardink/ui/RenderWhitespace;Lcom/aardarch/aardink/core/LineEnding;ZZZZZZLjava/util/List;JJZZZZZZLcom/aardarch/aardink/ui/LineNumberStyle;Lcom/aardarch/aardink/ui/CursorStyle;Lcom/aardarch/aardink/ui/CursorBlinking;ZZLjava/util/List;ZIZLcom/aardarch/aardink/ui/WrappingIndent;Ljava/lang/Integer;ZJJLcom/aardarch/aardink/ui/AccessibilitySupport;ZLkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Z
 	public final fun component10 ()Z
 	public final fun component11 ()Z
@@ -2159,14 +2184,17 @@ public final class com/aardarch/aardink/ui/EditorOptions {
 	public final fun component43 ()Z
 	public final fun component44 ()J
 	public final fun component45 ()J
+	public final fun component46 ()Lcom/aardarch/aardink/ui/AccessibilitySupport;
+	public final fun component47 ()Z
 	public final fun component5 ()Z
 	public final fun component6 ()Z
 	public final fun component7 ()Z
 	public final fun component8 ()Z
 	public final fun component9 ()Z
-	public final fun copy-mGlRzjY (ZZZZZZZZZZZZIZLcom/aardarch/aardink/ui/RenderWhitespace;Lcom/aardarch/aardink/core/LineEnding;ZZZZZZLjava/util/List;JJZZZZZZLcom/aardarch/aardink/ui/LineNumberStyle;Lcom/aardarch/aardink/ui/CursorStyle;Lcom/aardarch/aardink/ui/CursorBlinking;ZZLjava/util/List;ZIZLcom/aardarch/aardink/ui/WrappingIndent;Ljava/lang/Integer;ZJJ)Lcom/aardarch/aardink/ui/EditorOptions;
-	public static synthetic fun copy-mGlRzjY$default (Lcom/aardarch/aardink/ui/EditorOptions;ZZZZZZZZZZZZIZLcom/aardarch/aardink/ui/RenderWhitespace;Lcom/aardarch/aardink/core/LineEnding;ZZZZZZLjava/util/List;JJZZZZZZLcom/aardarch/aardink/ui/LineNumberStyle;Lcom/aardarch/aardink/ui/CursorStyle;Lcom/aardarch/aardink/ui/CursorBlinking;ZZLjava/util/List;ZIZLcom/aardarch/aardink/ui/WrappingIndent;Ljava/lang/Integer;ZJJIILjava/lang/Object;)Lcom/aardarch/aardink/ui/EditorOptions;
+	public final fun copy-uiYQ88g (ZZZZZZZZZZZZIZLcom/aardarch/aardink/ui/RenderWhitespace;Lcom/aardarch/aardink/core/LineEnding;ZZZZZZLjava/util/List;JJZZZZZZLcom/aardarch/aardink/ui/LineNumberStyle;Lcom/aardarch/aardink/ui/CursorStyle;Lcom/aardarch/aardink/ui/CursorBlinking;ZZLjava/util/List;ZIZLcom/aardarch/aardink/ui/WrappingIndent;Ljava/lang/Integer;ZJJLcom/aardarch/aardink/ui/AccessibilitySupport;Z)Lcom/aardarch/aardink/ui/EditorOptions;
+	public static synthetic fun copy-uiYQ88g$default (Lcom/aardarch/aardink/ui/EditorOptions;ZZZZZZZZZZZZIZLcom/aardarch/aardink/ui/RenderWhitespace;Lcom/aardarch/aardink/core/LineEnding;ZZZZZZLjava/util/List;JJZZZZZZLcom/aardarch/aardink/ui/LineNumberStyle;Lcom/aardarch/aardink/ui/CursorStyle;Lcom/aardarch/aardink/ui/CursorBlinking;ZZLjava/util/List;ZIZLcom/aardarch/aardink/ui/WrappingIndent;Ljava/lang/Integer;ZJJLcom/aardarch/aardink/ui/AccessibilitySupport;ZIILjava/lang/Object;)Lcom/aardarch/aardink/ui/EditorOptions;
 	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAccessibilitySupport ()Lcom/aardarch/aardink/ui/AccessibilitySupport;
 	public final fun getBracketPairColorization ()Z
 	public final fun getBracketPairGuides ()Z
 	public final fun getBreadcrumbs ()Z
@@ -2209,6 +2237,7 @@ public final class com/aardarch/aardink/ui/EditorOptions {
 	public final fun getSmoothScrolling ()Z
 	public final fun getSoftWrap ()Z
 	public final fun getStickyScroll ()Z
+	public final fun getTabFocusMode ()Z
 	public final fun getTabSize ()I
 	public final fun getWordWrapColumn ()Ljava/lang/Integer;
 	public final fun getWrappingIndent ()Lcom/aardarch/aardink/ui/WrappingIndent;
@@ -2220,12 +2249,16 @@ public class com/aardarch/aardink/ui/EditorStrings {
 	public static final field $stable I
 	public static final field Companion Lcom/aardarch/aardink/ui/EditorStrings$Companion;
 	public fun <init> ()V
+	public fun completionItem (Ljava/lang/String;Ljava/lang/String;II)Ljava/lang/String;
 	public fun diagnosticCounter (Ljava/lang/String;II)Ljava/lang/String;
 	public fun diffMoreDeletedLines (I)Ljava/lang/String;
 	public fun diffUnchangedLines (I)Ljava/lang/String;
+	public fun foldedLines (I)Ljava/lang/String;
 	public fun getApply ()Ljava/lang/String;
+	public fun getBlankLine ()Ljava/lang/String;
 	public fun getCancel ()Ljava/lang/String;
 	public fun getColor ()Ljava/lang/String;
+	public fun getColorPickerName ()Ljava/lang/String;
 	public fun getCopy ()Ljava/lang/String;
 	public fun getCut ()Ljava/lang/String;
 	public fun getDiffAcceptChange ()Ljava/lang/String;
@@ -2237,13 +2270,16 @@ public class com/aardarch/aardink/ui/EditorStrings {
 	public fun getFindCloseDescription ()Ljava/lang/String;
 	public fun getFindHideReplaceDescription ()Ljava/lang/String;
 	public fun getFindInSelection ()Ljava/lang/String;
+	public fun getFindMatchCaseDescription ()Ljava/lang/String;
 	public fun getFindNextMatchDescription ()Ljava/lang/String;
 	public fun getFindPlaceholder ()Ljava/lang/String;
 	public fun getFindPreserveCase ()Ljava/lang/String;
 	public fun getFindPreviousMatchDescription ()Ljava/lang/String;
 	public fun getFindReferences ()Ljava/lang/String;
+	public fun getFindRegexDescription ()Ljava/lang/String;
 	public fun getFindSearchAllFiles ()Ljava/lang/String;
 	public fun getFindShowReplaceDescription ()Ljava/lang/String;
+	public fun getFindWholeWordDescription ()Ljava/lang/String;
 	public fun getFormat ()Ljava/lang/String;
 	public fun getFormatDocument ()Ljava/lang/String;
 	public fun getFormatSelection ()Ljava/lang/String;
@@ -2252,11 +2288,14 @@ public class com/aardarch/aardink/ui/EditorStrings {
 	public fun getGoToLineLabel ()Ljava/lang/String;
 	public fun getGoToLineTitle ()Ljava/lang/String;
 	public fun getGoToSymbolPlaceholder ()Ljava/lang/String;
+	public fun getHoverName ()Ljava/lang/String;
 	public fun getInfo ()Ljava/lang/String;
 	public fun getNoMatchingSymbols ()Ljava/lang/String;
 	public fun getNoSymbols ()Ljava/lang/String;
+	public fun getParameterHintsName ()Ljava/lang/String;
 	public fun getPaste ()Ljava/lang/String;
 	public fun getPickColor ()Ljava/lang/String;
+	public fun getProblemName ()Ljava/lang/String;
 	public fun getQuickFix ()Ljava/lang/String;
 	public fun getQuickFixMenu ()Ljava/lang/String;
 	public fun getQuickFixesAndActions ()Ljava/lang/String;
@@ -2268,14 +2307,22 @@ public class com/aardarch/aardink/ui/EditorStrings {
 	public fun getReplaceButton ()Ljava/lang/String;
 	public fun getReplacePlaceholder ()Ljava/lang/String;
 	public fun getSelectAll ()Ljava/lang/String;
+	public fun getSuggestionsName ()Ljava/lang/String;
+	public fun getTabFocusModeOff ()Ljava/lang/String;
+	public fun getTabFocusModeOn ()Ljava/lang/String;
 	public fun getToolbarMoveLeft ()Ljava/lang/String;
 	public fun getToolbarMoveRight ()Ljava/lang/String;
 	public fun getToolbarRedo ()Ljava/lang/String;
 	public fun getToolbarUndo ()Ljava/lang/String;
 	public fun goToLineRange (I)Ljava/lang/String;
+	public fun lineAnnouncement (ILjava/lang/String;)Ljava/lang/String;
 	public fun lineOfLines (II)Ljava/lang/String;
+	public fun linePosition (II)Ljava/lang/String;
+	public fun problemCount (II)Ljava/lang/String;
+	public fun problemOnLine (Lcom/aardarch/aardink/core/DiagnosticSeverity;Ljava/lang/String;)Ljava/lang/String;
 	public fun referencesCount (I)Ljava/lang/String;
 	public fun renamePrompt (Ljava/lang/String;)Ljava/lang/String;
+	public fun severityName (Lcom/aardarch/aardink/core/DiagnosticSeverity;)Ljava/lang/String;
 	public fun symbolKindLabel (Lcom/aardarch/aardink/core/SymbolKind;)Ljava/lang/String;
 	public fun toolbarInsertChar (Ljava/lang/String;)Ljava/lang/String;
 }

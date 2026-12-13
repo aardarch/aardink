@@ -44,9 +44,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   in English. The editor never picks a language by itself. The replacement of the literals across
   the UI and the key names come from [#57](https://github.com/aardarch/aardink/pull/57) by
   naitangs (Naitan), whose review shaped the table.
+- A screen-reader mode, `EditorOptions.accessibilitySupport` (`Auto`, `On`, `Off`, as Monaco's).
+  With it on, the editor speaks through a polite live region: a jump of more than a line (Go to Line,
+  F8, a definition, Page Down) says the line it arrived at, its text and its problems; the number of
+  problems a second after it changes; the selected completion while the list is up. The text node's
+  state adds what the gutter shows on the caret's line: a fold, the problems there. `Auto`, the
+  default, is on while TalkBack explores by touch on Android, and off on the desktop and the web,
+  which cannot tell; there a host sets `On`.
+- Tab focus mode, `EditorOptions.tabFocusMode`, and `EditorCommand.ToggleTabFocusMode` on Ctrl+M
+  (Ctrl+Shift+M on macOS), as VS Code's: Tab and Shift+Tab move focus out of the editor instead of
+  indenting, so the keyboard is never trapped in it (WCAG 2.1.2). The switch is announced.
+- Semantics for the popups: each has a name from `EditorStrings` ("Suggestions", "Hover", "Parameter
+  hints", ...); the symbol picker and the color picker are dialogs; the completion list, the references
+  peek, the symbol picker and the code actions are lists with a count, and the row the arrows select
+  is marked selected. The find panel's "Aa", "ab" and ".*" chips are named for what they do.
+- `EditorCommand.AnnounceLineStatus`, bound to nothing: says the caret's line and column, a fold and
+  the problems on its line, in any mode.
 
 ### Changed
 
+- **Breaking:** `EditorOptions` gains `accessibilitySupport` and `tabFocusMode`; recompile.
+- **Breaking:** `EditorCommand` gains `ToggleTabFocusMode` and `AnnounceLineStatus`: an exhaustive
+  `when` over it no longer compiles.
+- **Breaking:** Ctrl+M (Ctrl+Shift+M on macOS) is bound to `ToggleTabFocusMode`. A host that had the
+  key removes the binding with `EditorKeyBinding(chord, null)`.
 - **Breaking:** the two British spellings are American, as the rest of the editor is: "Color" in the
   touch toolbar and "Pick color…" in the hover card. Override `color` and `pickColor` for the old ones.
 - The touch toolbar's "Select all" is "Select All", as in the context menu: one string for both.

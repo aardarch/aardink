@@ -63,7 +63,9 @@ fun CompletionDropdown(items: List<CompletionItem>, visible: Boolean, onAccept: 
             LazyRow(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(MaterialTheme.colorScheme.surfaceContainerHigh),
+                    .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                    .popupSemantics(LocalEditorStrings.current.suggestionsName)
+                    .listSemantics(items.size),
                 contentPadding = PaddingValues(horizontal = 6.dp, vertical = 4.dp),
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
             ) {

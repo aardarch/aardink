@@ -68,7 +68,8 @@ internal fun EditorHoverCard(
         Surface(
             modifier = modifier
                 .widthIn(max = 420.dp)
-                .shadow(8.dp, RoundedCornerShape(10.dp)),
+                .shadow(8.dp, RoundedCornerShape(10.dp))
+                .popupSemantics(strings.hoverName),
             shape = RoundedCornerShape(10.dp),
             tonalElevation = 4.dp,
             color = MaterialTheme.colorScheme.surfaceContainerHighest,

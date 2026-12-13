@@ -69,7 +69,9 @@ internal fun CompletionList(
                 .widthIn(min = 220.dp, max = 420.dp)
                 .heightIn(max = 240.dp)
                 .shadow(8.dp, RoundedCornerShape(8.dp))
-                .testTag(EditorTestTags.COMPLETION_LIST),
+                .testTag(EditorTestTags.COMPLETION_LIST)
+                .popupSemantics(LocalEditorStrings.current.suggestionsName)
+                .listSemantics(items.size),
             shape = RoundedCornerShape(8.dp),
             tonalElevation = 6.dp,
             color = MaterialTheme.colorScheme.surfaceContainerHigh,
@@ -81,6 +83,7 @@ internal fun CompletionList(
                         modifier = Modifier
                             .fillMaxWidth()
                             .background(if (index == selected) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent)
+                            .listRowSemantics(index, index == selected)
                             .clickable { onAccept(item) }
                             .padding(horizontal = 8.dp, vertical = 4.dp),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),

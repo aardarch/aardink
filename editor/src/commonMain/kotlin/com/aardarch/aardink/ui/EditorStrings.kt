@@ -17,6 +17,7 @@ package com.aardarch.aardink.ui
 
 import androidx.compose.runtime.ProvidableCompositionLocal
 import androidx.compose.runtime.staticCompositionLocalOf
+import com.aardarch.aardink.core.DiagnosticSeverity
 import com.aardarch.aardink.core.SymbolKind
 
 /**
@@ -56,6 +57,51 @@ open class EditorStrings {
     /** Where the caret is, as a screen reader says it: [line] is 1-based, of [lineCount] lines. */
     open fun lineOfLines(line: Int, lineCount: Int): String = "Line $line of $lineCount"
 
+    // ── The screen-reader mode's announcements ──────────────────────────────────────────────────
+
+    /** Announced when tab focus mode comes on: Tab now moves focus out of the editor. */
+    open val tabFocusModeOn: String = "Tab moves focus"
+
+    /** Announced when tab focus mode goes off: Tab indents again. */
+    open val tabFocusModeOff: String = "Tab inserts a tab"
+
+    /** Where the caret is, for `EditorCommand.AnnounceLineStatus`: [line] and [column] are 1-based. */
+    open fun linePosition(line: Int, column: Int): String = "Line $line, column $column"
+
+    /** A line the caret jumped to, announced with its [text] ([blankLine] when it has none); [line] is 1-based. */
+    open fun lineAnnouncement(line: Int, text: String): String = "Line $line: $text"
+
+    /** What a line with no text is called. */
+    open val blankLine: String = "blank"
+
+    /** The caret's line starts a fold that hides [count] lines. */
+    open fun foldedLines(count: Int): String = if (count == 1) "folded, 1 line" else "folded, $count lines"
+
+    /** A problem's kind, as said before its message. */
+    open fun severityName(severity: DiagnosticSeverity): String = when (severity) {
+        DiagnosticSeverity.Error -> "error"
+        DiagnosticSeverity.Warning -> "warning"
+        DiagnosticSeverity.Info -> "info"
+        DiagnosticSeverity.Hint -> "hint"
+    }
+
+    /** A problem on the caret's line. */
+    open fun problemOnLine(severity: DiagnosticSeverity, message: String): String = "${severityName(severity)}: $message"
+
+    /** The document's problems, announced when the number changes. */
+    open fun problemCount(errors: Int, warnings: Int): String {
+        if (errors == 0 && warnings == 0) return "No problems"
+        val parts = buildList {
+            if (errors > 0) add(if (errors == 1) "1 error" else "$errors errors")
+            if (warnings > 0) add(if (warnings == 1) "1 warning" else "$warnings warnings")
+        }
+        return parts.joinToString(", ")
+    }
+
+    /** The selected completion: its [label], its [detail] when it has one, and its place, [index] (1-based) of [count]. */
+    open fun completionItem(label: String, detail: String?, index: Int, count: Int): String =
+        listOfNotNull(label, detail?.takeIf { it.isNotBlank() }).joinToString(", ") + ", $index of $count"
+
     // ── Language actions, in the touch toolbar, the context menu and the hover card ─────────────
 
     /** The touch toolbar's item that shows the documentation of the symbol at the caret. */
@@ -86,6 +132,23 @@ open class EditorStrings {
     /** The hover card's link that opens the color picker. */
     open val pickColor: String = "Pick color…"
 
+    // ── What the popups are called, for a screen reader ─────────────────────────────────────────
+
+    /** The completion list, and the strip of completions on a touch screen. */
+    open val suggestionsName: String = "Suggestions"
+
+    /** The hover card: documentation, problems, a decoration's message. */
+    open val hoverName: String = "Hover"
+
+    /** The signature help over a call's arguments. */
+    open val parameterHintsName: String = "Parameter hints"
+
+    /** The color picker. */
+    open val colorPickerName: String = "Color picker"
+
+    /** A problem's tooltip, from a tap on the gutter or F8. */
+    open val problemName: String = "Problem"
+
     // ── Problems ────────────────────────────────────────────────────────────────────────────────
 
     /** What dismissing a problem's tooltip is called, for its close button and its text. */
@@ -105,6 +168,9 @@ open class EditorStrings {
     open val findPreviousMatchDescription: String = "Previous match"
     open val findNextMatchDescription: String = "Next match"
     open val findCloseDescription: String = "Close find and replace"
+    open val findMatchCaseDescription: String = "Match case"
+    open val findWholeWordDescription: String = "Match whole word"
+    open val findRegexDescription: String = "Use regular expression"
     open val findInSelection: String = "In selection"
     open val findPreserveCase: String = "Preserve case"
     open val findSearchAllFiles: String = "Search all files"

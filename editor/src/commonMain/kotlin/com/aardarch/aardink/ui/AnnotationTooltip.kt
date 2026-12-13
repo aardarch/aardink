@@ -59,6 +59,7 @@ fun AnnotationTooltip(
             modifier = modifier
                 .fillMaxWidth()
                 .background(bg)
+                .popupSemantics(strings.problemName)
                 // The buttons bring their own 48 dp minimum height; keep the strip to that.
                 .padding(horizontal = 12.dp, vertical = 2.dp),
             verticalAlignment = Alignment.CenterVertically,

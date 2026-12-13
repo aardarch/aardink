@@ -321,6 +321,11 @@ private fun CodeEditorLayoutContent(
     val coroutineScope = rememberCoroutineScope()
     val theme = LocalEditorTheme.current
     val strings = LocalEditorStrings.current
+    // ── Accessibility: the screen-reader mode, its live region, tab focus mode ──
+    val screenReader = rememberScreenReaderMode(options.accessibilitySupport)
+    val announcer = remember { EditorAnnouncer() }
+    // Where the host's option sets it, and switched by Ctrl+M until the host gives another value.
+    var tabFocus by remember(options.tabFocusMode) { mutableStateOf(options.tabFocusMode) }
     val diffColors = remember(theme) { DiffColors.of(theme) }
     // A theme without a default token colour falls back to the chrome's text colour, not the host's.
     val textColor = theme.tokenColors[TokenType.Default] ?: remember(theme) { EditorChromeColors(theme).foreground }
@@ -1599,6 +1604,15 @@ private fun CodeEditorLayoutContent(
 
             is EditorCommand.CycleInlineCompletion -> state.inlineCompletions.cycle(command.forward)
 
+            EditorCommand.ToggleTabFocusMode -> true.also {
+                tabFocus = !tabFocus
+                announcer.announce(if (tabFocus) strings.tabFocusModeOn else strings.tabFocusModeOff)
+            }
+
+            EditorCommand.AnnounceLineStatus -> true.also {
+                announcer.announce(caretStatus(strings, state, foldState, currentShownDiagnostics.value))
+            }
+
             else -> false
         }
     }
@@ -1620,6 +1634,7 @@ private fun CodeEditorLayoutContent(
         if (!options.readOnly && options.colorDecorators && colorAt(state.selection.end) != null) add(EditorCommand.ShowColorPicker)
         if (foldState != null) addAll(listOf(EditorCommand.FoldAll, EditorCommand.UnfoldAll, EditorCommand.Fold, EditorCommand.Unfold))
         if (zoom != null) addAll(listOf(EditorCommand.ZoomIn, EditorCommand.ZoomOut, EditorCommand.ZoomReset))
+        addAll(listOf(EditorCommand.ToggleTabFocusMode, EditorCommand.AnnounceLineStatus))
     }
     DisposableEffect(state) {
         onDispose {
@@ -1630,6 +1645,27 @@ private fun CodeEditorLayoutContent(
     // Ghost text gives way to the list at the caret. Derived, and read here and not in the side
     // effect: this scope has to run when the list comes and goes, and for nothing else about it.
     val listAtCaret = remember { derivedStateOf { completionAtCaret && showCompletion && completionItems.isNotEmpty() } }.value
+    ScreenReaderAnnouncements(
+        enabled = screenReader,
+        announcer = announcer,
+        strings = strings,
+        state = state,
+        foldState = foldState,
+        diagnostics = currentShownDiagnostics,
+        completion = {
+            if (showCompletion && completionItems.isNotEmpty()) {
+                completionItems.getOrNull(completionSelected)?.let { it to ((completionSelected + 1) to completionItems.size) }
+            } else {
+                null
+            }
+        },
+    )
+    // The text says the gutter's status of the caret's line in the screen-reader mode.
+    // Read here, not in the side effect: a switch must recompose to reach the controller.
+    val tabFocusMode = tabFocus
+    val lineStatusOf: (Int) -> List<String> = remember(strings, foldState) {
+        { line -> lineStatus(strings, state, foldState, currentShownDiagnostics.value, line) }
+    }
     SideEffect {
         state.readOnly = options.readOnly
         state.inlineCompletions.hideForList(listAtCaret)
@@ -1639,6 +1675,9 @@ private fun CodeEditorLayoutContent(
         state.lineEndingOverride = options.eol
         controller.readOnly = options.readOnly
         controller.strings = strings
+        controller.tabFocusMode = tabFocusMode
+        controller.screenReaderMode = screenReader
+        controller.lineStatus = lineStatusOf
         controller.scope = coroutineScope
         controller.languageService = { currentLanguageService.value }
         controller.touchMenuItems = touchMenuItems
@@ -1940,6 +1979,7 @@ private fun CodeEditorLayoutContent(
                 .fillMaxWidth(),
             // ── Popups at the caret (or the symbol, or the diagnostic) ───────
             popups = {
+                AnnouncementRegion(announcer)
                 if (completionAtCaret && showCompletion && completionItems.isNotEmpty()) {
                     CompletionPopup(
                         anchor = view.caretRect(state.selection.end),

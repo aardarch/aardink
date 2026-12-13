@@ -107,7 +107,8 @@ internal fun SymbolPickerCard(
                 .widthIn(min = 260.dp, max = 520.dp)
                 .heightIn(max = 320.dp)
                 .shadow(8.dp, RoundedCornerShape(8.dp))
-                .testTag(EditorTestTags.SYMBOL_PICKER),
+                .testTag(EditorTestTags.SYMBOL_PICKER)
+                .popupSemantics(strings.goToSymbolPlaceholder, dialog = true),
             shape = RoundedCornerShape(8.dp),
             tonalElevation = 6.dp,
             color = MaterialTheme.colorScheme.surfaceContainerHigh,
@@ -158,12 +159,13 @@ internal fun SymbolPickerCard(
                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
                     )
                 }
-                LazyColumn(state = listState) {
+                LazyColumn(state = listState, modifier = Modifier.listSemantics(rows.size)) {
                     itemsIndexed(rows) { index, row ->
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .background(if (index == selected) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent)
+                                .listRowSemantics(index, index == selected)
                                 .clickable { onPick(row.symbol) }
                                 .padding(start = (8 + 12 * row.depth).dp, end = 8.dp, top = 4.dp, bottom = 4.dp),
                             horizontalArrangement = Arrangement.spacedBy(8.dp),

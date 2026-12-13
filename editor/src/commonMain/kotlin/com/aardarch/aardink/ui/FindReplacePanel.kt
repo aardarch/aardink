@@ -241,17 +241,20 @@ internal fun FindReplacePanel(
                         FilterChip(
                             selected = state.caseSensitive,
                             onClick = { state.caseSensitive = !state.caseSensitive },
-                            label = { Text("Aa") },
+                            label = { Text("Aa", modifier = Modifier.clearAndSetSemantics { }) },
+                            modifier = Modifier.semantics { contentDescription = strings.findMatchCaseDescription },
                         )
                         FilterChip(
                             selected = state.wholeWord,
                             onClick = { state.wholeWord = !state.wholeWord },
-                            label = { Text("ab") },
+                            label = { Text("ab", modifier = Modifier.clearAndSetSemantics { }) },
+                            modifier = Modifier.semantics { contentDescription = strings.findWholeWordDescription },
                         )
                         FilterChip(
                             selected = state.useRegex,
                             onClick = { state.useRegex = !state.useRegex },
-                            label = { Text(".*") },
+                            label = { Text(".*", modifier = Modifier.clearAndSetSemantics { }) },
+                            modifier = Modifier.semantics { contentDescription = strings.findRegexDescription },
                         )
                         FilterChip(
                             selected = state.inSelection,

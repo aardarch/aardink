@@ -68,7 +68,8 @@ internal fun SignatureHelpCard(help: SignatureHelp, modifier: Modifier = Modifie
         Surface(
             modifier = modifier
                 .widthIn(max = 380.dp)
-                .shadow(6.dp, RoundedCornerShape(8.dp)),
+                .shadow(6.dp, RoundedCornerShape(8.dp))
+                .popupSemantics(LocalEditorStrings.current.parameterHintsName),
             shape = RoundedCornerShape(8.dp),
             tonalElevation = 6.dp,
             color = MaterialTheme.colorScheme.surfaceContainerHigh,

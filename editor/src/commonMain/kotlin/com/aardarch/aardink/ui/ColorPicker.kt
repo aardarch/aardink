@@ -139,6 +139,7 @@ internal fun ColorPickerCard(initial: Color, onPick: (Color) -> Unit, onDismiss:
                 .width(240.dp)
                 .shadow(8.dp, RoundedCornerShape(8.dp))
                 .testTag(EditorTestTags.COLOR_PICKER)
+                .popupSemantics(strings.colorPickerName, dialog = true)
                 .onPreviewKeyEvent { event ->
                     if (event.type == KeyEventType.KeyDown && event.key == Key.Escape) true.also { onDismiss() } else false
                 },

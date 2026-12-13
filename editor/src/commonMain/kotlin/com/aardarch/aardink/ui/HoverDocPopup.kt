@@ -57,7 +57,8 @@ internal fun HoverDocCard(doc: HoverDoc, modifier: Modifier = Modifier, onOpenLi
         Surface(
             modifier = modifier
                 .widthIn(max = 360.dp)
-                .shadow(8.dp, RoundedCornerShape(10.dp)),
+                .shadow(8.dp, RoundedCornerShape(10.dp))
+                .popupSemantics(LocalEditorStrings.current.hoverName),
             shape = RoundedCornerShape(10.dp),
             tonalElevation = 4.dp,
             color = MaterialTheme.colorScheme.surfaceContainerHighest,

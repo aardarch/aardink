@@ -63,7 +63,9 @@ internal fun CodeActionCard(
         Surface(
             modifier = modifier
                 .widthIn(min = 220.dp, max = 340.dp)
-                .shadow(8.dp, RoundedCornerShape(10.dp)),
+                .shadow(8.dp, RoundedCornerShape(10.dp))
+                .popupSemantics(strings.quickFixesAndActions)
+                .listSemantics(actions.size),
             shape = RoundedCornerShape(10.dp),
             tonalElevation = 8.dp,
             color = MaterialTheme.colorScheme.surfaceContainerHighest,
@@ -78,10 +80,11 @@ internal fun CodeActionCard(
                 )
                 HorizontalDivider(thickness = 0.5.dp)
 
-                actions.forEach { action ->
+                actions.forEachIndexed { index, action ->
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
+                            .listRowSemantics(index, selected = false)
                             .clickable {
                                 onSelectAction(action)
                                 onDismiss()
