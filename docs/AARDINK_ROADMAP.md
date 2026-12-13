@@ -33,8 +33,8 @@ is no 1.0: each release raises the minor (§9).
 | 0.11 | Released 2026-11-20 | Not in the roadmap: stylus handwriting on Android 14 and later, handed to the input method as `BasicTextField` does, and a stylus tip that taps, long-presses and scrolls as a finger does. |
 | 0.12 | Released 2026-11-23 (0.12.1 on 2026-12-03); spike 2026-11-22 (`docs/spikes/0.12-diff-rows.md`), ledger approved as a whole 2026-11-22 (§17; as built in §17.1) | §9.1: the diff editor, side by side and inline, with the web's `createDiffEditor`; `semanticTokens/range` and the HTML body rescan carried in. |
 | 0.13 | Built on branch `feat/0.13`; ledger approved as a whole 2026-12-13 (§18), with a model refused in a second editor and a server opening every model of its language; as built in §18.1, migration in `docs/MIGRATION_0.13.md`. Released 2026-12-13 | §9.2: models and view state. |
-| 0.14 | Ledger drafted 2026-12-13 (§19), not approved: the web spike (`docs/spikes/0.14-web-accessibility.md`) answers first | §9.3: accessibility, and the string table 0.15 was to bring, so that what a screen reader says is never a literal. US English is the base; British English (`en-GB`, `en-AU`) is the first other language. |
-| 0.15 | Planned | §9.4: the rest of i18n: strings as data, more languages, the web's strings from JavaScript. |
+| 0.14 | Ledger drafted 2026-12-13 (§19), not approved: the web spike (`docs/spikes/0.14-web-accessibility.md`) answers first | §9.3: accessibility, and the string table 0.15 was to bring, so that what a screen reader says is never a literal. The table only, in US English: no other language ships in 0.14. |
+| 0.15 | Planned | §9.4: i18n on 0.14's string table: British English (`en-GB`, `en-AU`) first, then Brazilian Portuguese and others, the web's `locale`, strings as data. |
 | 0.16 | Planned | §9.5: the API stability policy. |
 
 ## 1. Where 0.6.2 stands
@@ -545,10 +545,9 @@ Revised 2026-12-13, after 0.13. The ledger is §19.
   announced, what a popup is called, the accessible diff viewer. Written as literals in 0.14 and
   taken out in 0.15, each would be written twice. So `EditorStrings` and `LocalEditorStrings` land
   before the rest, with every string the editor shows or says today moved into them. US English
-  is the base and the default, and the editor does not follow the system's locale unless the host
-  asks. British English, which `en-GB` and `en-AU` both resolve to, is the first other language
-  and the proof that a language overrides only what it changes. Brazilian Portuguese follows in
-  the same release (§19, "Pull request #57").
+  is the base and the only language in 0.14: the release prepares the strings and translates
+  none (decided 2026-12-13). A host can already override any of them. Other languages, the
+  variants of English among them, are 0.15's (§9.4).
 - **A spike on the web before the ledger is approved**, as 0.9's and 0.12's were. The web editor
   is a canvas in a `ComposeViewport`, and nothing in `:editor-web`, the npm package or the smoke
   test touches accessibility. What Compose 1.13 gives NVDA and VoiceOver of the semantics tree
@@ -570,13 +569,23 @@ Revised 2026-12-13, after 0.13. The ledger is §19.
 
 ### 9.4 0.15: the rest of i18n (`:editor`, `:editor-web`)
 
-Revised 2026-12-13: the table itself, British English, Brazilian Portuguese and the web's `locale`
-option moved to 0.14 (§9.3).
+Revised 2026-12-13: the table itself moved to 0.14 (§9.3), in US English only. Every language
+other than that, and every way of choosing one, is here.
 
+- Finding a language: `EditorStrings.forLanguageTag(tag)`, by BCP 47's fallback (the tag, then the
+  tag without its last subtag, then US English), and a `locale` option on the web. The editor
+  still does not follow the system's locale unless the host asks.
+- British English first, for `en-GB` and `en-AU`: a handful of overrides ("Colour"), and so the
+  smallest proof that a language overrides only what it changes before a full translation leans
+  on it.
+- Brazilian Portuguese, from pull request #57's translation, with the credit §19 sets out; #57 is
+  closed when it is in `main`, unless its author has reworked it onto the table by then.
+- Where languages live, in `:editor` or in an artifact of their own, is decided by what they cost
+  in `aardink-web.wasm`, measured when the second one lands.
 - Strings as data: a JSON form of the table with CLDR's plural categories (`zero`, `one`, `two`,
   `few`, `many`, `other`), not `one` and `other` alone, which is wrong for Russian, Polish and
   Arabic. On the web, strings registered from JavaScript in that form.
-- More languages, each a set of overrides over the base, and a guide to adding one.
+- More languages after those, each a set of overrides over the base, and a guide to adding one.
 - Right-to-left chrome, and a check of the layouts with longer text: the find panel's row and the
   touch chips are one line and do not wrap.
 
@@ -1504,13 +1513,11 @@ wave overruns").
 | --- | --- | --- |
 | How 0.14 lands | One `feat/0.14` branch, one PR, as 0.8 to 0.13. The string table is its first unit of work | Every later unit adds strings |
 | The table's shape | `EditorStrings` is an open class with US English in it: a property for each fixed string, a function for each with a number or a name in it (`lineOfLines(line, count)`), so a language written in Kotlin can follow any grammar. A language is a subclass that overrides what it translates and is English for the rest | A new string in a later version breaks no host and no language (#57's review, point 1) |
-| The default | `LocalEditorStrings` is never null and gives US English, as `LocalEditorTheme` gives a theme. The editor does not read the system's locale. A host opts in: `EditorStrings.forLanguageTag(Locale.current.toLanguageTag())` | An app only in English must not show another language after an update (point 3) |
+| The default | `LocalEditorStrings` is never null and gives US English, as `LocalEditorTheme` gives a theme. The editor does not read the system's locale | An app only in English must not show another language after an update (point 3) |
 | The base language | US English: "Color". The two British literals become American | Decided 2026-12-13 |
-| The first other language | `EditorStrings.BritishEnglish`, for `en-GB` and `en-AU` (and `en-NZ`, `en-IE`, `en-ZA`, `en-IN`, which spell as it does). A handful of overrides | Decided 2026-12-13. The smallest language there is proves the override and the fallback before a full translation leans on them |
-| Finding a language | `EditorStrings.forLanguageTag(tag)`: the tag, then the tag without its last subtag, then English. `pt` alone is English until there is a Portuguese that is not Brazil's. Unknown tags are English | BCP 47's fallback |
-| Where languages live | In `:editor`, each an object that only `forLanguageTag` names. Their gzipped cost in `aardink-web.wasm` is measured when the second lands and written in §19.1; past 1 % of the bundle for all languages together, they move to an artifact of their own in 0.15 | Decided 2026-12-13: Portuguese is baked in. The web's `locale` is chosen at run time, so the web carries every language |
+| Other languages | None in 0.14, British English and Portuguese included: the release prepares the strings and ships the default only. A host that wants another wording subclasses `EditorStrings` and provides it through `LocalEditorStrings`. Languages, `forLanguageTag` and the web's `locale` are 0.15's (§9.4) | Decided 2026-12-13. Translations before the layouts are checked with longer text would ship clipped rows |
 | No `EditorOptions.languageTag` | The CompositionLocal is the one way in Kotlin | Two ways, of which one silently wins (point 3) |
-| Web | A `locale` option on `create`, `createDiffEditor` and `updateOptions`, default `'en'`. Strings from JavaScript wait for 0.15's JSON form | What a reader says on the web must be translatable in the release that makes it say anything |
+| Web | No `locale` option and no strings from JavaScript: the web is in US English until 0.15. `ariaLabel` alone names the editor | 0.15 brings both with the languages |
 | Key names | Named for what the string is for, not its English text: one name for a string used in two places with different capitals, the emoji of a chip outside the translation | #57's review, "Smaller" |
 | `accessibilitySupport` | `Auto`, `On`, `Off`, as Monaco's; `Auto` is the default and asks the platform (an `expect` under `platform/`): Android's touch exploration, the desktop's and the web's as the spike finds. Where the platform cannot say, `Auto` is `Off` | Monaco's option |
 | What the mode changes | The text node reads the line at the caret first and announces moves; positions, problems and the selected completion are announced; soft wrap and folding stay as the host set them. With the mode off, the semantics are as today, so UI tests and Android's accessibility services lose nothing | Spike. Monaco turns wrapping off in the mode; the editor's rows are not the reader's lines, so it need not |
@@ -1529,21 +1536,20 @@ wave overruns").
 Brazilian Portuguese translation. Its review asked for another shape of API (the points cited above),
 and it has not changed since. 0.14 does not wait for it and does not build on its branch.
 
-- What 0.14 takes from it carries the credit: the literals replaced across the thirteen UI files, key
-  names kept as they are, and the Portuguese text. Each such commit has a `Co-authored-by:` trailer
-  for its author, and the changelog entry for the table and for Portuguese names them and the pull
-  request.
-- `EditorStrings.BrazilianPortuguese` is built from its `EditorStringsPtBr`, as overrides over the
-  base, with the strings 0.14 adds left in English until someone translates them.
-- If the author reworks #57 onto 0.14's table before the release, that is merged in place of the
-  line above. Otherwise #57 is closed when Portuguese is in `main`, with a note that says where its
-  work went.
+- What 0.14 takes from it carries the credit: the literals replaced across the thirteen UI files, and
+  key names kept as they are. Each such commit has a `Co-authored-by:` trailer for its author, and
+  the changelog entry for the table names them and the pull request.
+- Its Portuguese text is not taken in 0.14. In 0.15 it becomes a set of overrides over the base, with
+  the same credit, and the strings 0.14 added are translated or left in English.
+- #57 stays open through 0.14. If its author reworks it onto 0.14's table, it is merged in 0.15 in
+  place of the line above. Otherwise it is closed when Portuguese is in `main`, with a note that
+  says where its work went.
 
 ### `:editor`, new
 
 | Symbol | Item |
 | --- | --- |
-| `open class EditorStrings` with a member for each string; `EditorStrings.English`, `EditorStrings.BritishEnglish`, `EditorStrings.BrazilianPortuguese`; `EditorStrings.forLanguageTag(tag: String): EditorStrings` | §9.3 strings |
+| `open class EditorStrings` with a member for each string, in US English; `EditorStrings.Default`, the instance `LocalEditorStrings` gives | §9.3 strings |
 | `LocalEditorStrings: ProvidableCompositionLocal<EditorStrings>` | §9.3 strings |
 | `enum class AccessibilitySupport { Auto, On, Off }` and `EditorOptions.accessibilitySupport` (default `Auto`) | §9.3 screen-reader mode |
 | `EditorOptions.tabFocusMode: Boolean = false`; `EditorCommand.ToggleTabFocusMode` | §9.3 Tab |
@@ -1560,7 +1566,7 @@ and it has not changed since. 0.14 does not wait for it and does not build on it
 
 | Symbol | Item |
 | --- | --- |
-| Options `locale` (a BCP 47 tag, default `'en'`), `accessibilitySupport` (`'auto' \| 'on' \| 'off'`), `tabFocusMode` and `ariaLabel` (what the editor is called, in place of the table's "Code editor") | §9.3 web |
+| Options `accessibilitySupport` (`'auto' \| 'on' \| 'off'`), `tabFocusMode` and `ariaLabel` (what the editor is called, in place of the table's "Code editor") | §9.3 web |
 | `trigger` ids `editor.action.toggleTabFocusMode`, `editor.action.accessibleDiffViewer.next` and `.prev` (the viewer, with the mode on), `editor.action.showAccessibilityHelp` taken and ignored | §9.3 web |
 | Theme data: the four border keys in `defineTheme`'s `colors` | §9.3 outlines |
 | A DOM mirror, if the spike calls for one | Spike |
@@ -1573,7 +1579,7 @@ and it has not changed since. 0.14 does not wait for it and does not build on it
 | `ChromeColors` | Gains four constructor parameters (recompile) | §9.3 outlines |
 | `EditorCommand` | Three new commands: an exhaustive `when` over it in a host no longer compiles | §9.3 |
 | The two high-contrast themes | Outlines where they filled | §9.3 outlines |
-| "Colour" and "Pick colour…" | "Color" and "Pick color…" unless the host provides `EditorStrings.BritishEnglish` | §9.3 strings |
+| "Colour" and "Pick colour…" | "Color" and "Pick color…". A host that wants the old spelling overrides the two strings | §9.3 strings |
 | Ctrl+M | Bound, where a host's own binding or the browser had it | §9.3 Tab |
 | `accessibleDiffViewer.next` and `.prev` on the web | Open the viewer when the mode is on | §9.3 diff viewer |
 | The text node's semantics with the mode on | What it reads first, and its announcements; a UI test that reads the node with `accessibilitySupport = On` sees the new form | §9.3 screen-reader mode |
@@ -1582,29 +1588,29 @@ and it has not changed since. 0.14 does not wait for it and does not build on it
 
 - Strings as JSON, plural categories as data, strings registered from JavaScript, right-to-left chrome
   and the layouts with longer text: 0.15 (§9.4).
-- Following the system's locale without the host asking.
-- A language other than the three. `pt` and `pt-PT` are English.
+- Any language but US English: British English, Brazilian Portuguese, `forLanguageTag` and the web's
+  `locale` are 0.15's (§9.4). Following the system's locale without the host asking is in no version.
 - `accessibilityPageSize`, Monaco's accessibility help dialog, and audio cues.
 - A semantics node for each line, each gutter mark or each fold.
 - Voice access and switch access beyond what the semantics above give them.
 
 ### If the wave overruns
 
-In this order, each to the next minor: Brazilian Portuguese, the accessible diff viewer, the outlines,
-the web's screen-reader mode if the spike asks for a DOM mirror. The string table, British English,
+In this order, each to the next minor: the accessible diff viewer, the outlines, the web's
+screen-reader mode if the spike asks for a DOM mirror. The string table,
 `tabFocusMode` and the mode on Android and the desktop are the release.
 
 ### Notes for the build
 
 - The table lands first and alone, with no change a user sees but the two American spellings: Roborazzi
   must pass with no new baseline but the scenes that show "Colour".
-- A test fails when a member of `EditorStrings` is blank in any language, and another reads the UI
+- A test fails when a member of `EditorStrings` is blank, and another reads the UI
   sources for a quoted literal handed to `Text(` or `contentDescription`, so a new literal cannot come
   back.
 - Tests over the semantics tree for each popup, the announcements and `tabFocusMode`, on the JVM and, as
   the spike allows, in the browser.
 - `perf.mjs --a11y --gate` in CI, at the plain run's limits, and the mode on in `:editor:jvmPerfTest`.
-- The bundle: see below. Each language's cost is measured as it lands.
+- The bundle: see below.
 
 ### The bundle before 0.14
 
