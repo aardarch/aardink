@@ -21,7 +21,7 @@ jobs:
       - name: Set up JDK 21
         uses: actions/setup-java@v6
         with:
-          java-version: '25'
+          java-version: '21'
           distribution: 'temurin'
 
       # Karma launches headless Chrome for the wasmJs browser tests below and finds the
@@ -238,7 +238,7 @@ jobs:
       - name: Set up JDK 21
         uses: actions/setup-java@v6
         with:
-          java-version: '25'
+          java-version: '21'
           distribution: 'temurin'
 
       - name: Set up Gradle
