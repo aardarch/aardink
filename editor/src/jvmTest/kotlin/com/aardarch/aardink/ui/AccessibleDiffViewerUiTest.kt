@@ -17,17 +17,30 @@
 
 package com.aardarch.aardink.ui
 
+import androidx.compose.foundation.focusable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.test.withKeyDown
@@ -39,6 +52,7 @@ import com.aardarch.aardink.core.EditorCommand
 import kotlinx.coroutines.Dispatchers
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -56,12 +70,12 @@ class AccessibleDiffViewerUiTest {
         }
     }.joinToString("\n")
 
-    private fun ComposeUiTest.show(): DiffEditorState {
+    private fun ComposeUiTest.show(options: DiffEditorOptions = DiffEditorOptions()): DiffEditorState {
         val state = DiffEditorState(
             CodeEditorState(original).also { it.computeDispatcher = Dispatchers.Unconfined },
             CodeEditorState(modified).also { it.computeDispatcher = Dispatchers.Unconfined },
         )
-        setContent { CodeDiffEditorLayout(state, Modifier.size(1000.dp, 800.dp)) }
+        setContent { CodeDiffEditorLayout(state, Modifier.size(1000.dp, 800.dp), options) }
         waitForIdle()
         waitUntil(timeoutMillis = 5_000) { state.changes.isNotEmpty() }
         waitForIdle()
@@ -124,5 +138,85 @@ class AccessibleDiffViewerUiTest {
         viewerKeys { pressKey(Key.Enter) }
         assertNull(state.viewerChange)
         assertEquals(TextRange(state.original.document.lineStart(12)), state.original.selection)
+        assertTrue(state.original.isFocused)
+    }
+
+    @Test
+    fun `enter on a deleted line in the inline view goes where the modified text shows it`() = runComposeUiTest {
+        val state = show(DiffEditorOptions(renderSideBySide = false))
+        state.modified.selection = TextRange(state.modified.document.lineStart(10))
+        runOnIdle { state.modified.execute(EditorCommand.ShowAccessibleDiffViewer) }
+        waitForIdle()
+        viewerKeys { pressKey(Key.DirectionDown) } // the deleted line 12
+        assertEquals("removed, line 13: line 12", viewerAnnounced())
+        viewerKeys { pressKey(Key.Enter) }
+        assertNull(state.viewerChange)
+        // Line 12 of the original was deleted above line 12 of the modified text ("line 13").
+        assertEquals(TextRange(state.modified.document.lineStart(12)), state.modified.selection)
+        assertTrue(state.modified.isFocused)
+    }
+
+    @Test
+    fun `the buttons and a line's action do what the keys do, for a reader on a touch screen`() = runComposeUiTest {
+        val state = show()
+        state.modified.selection = TextRange(0)
+        runOnIdle { state.modified.execute(EditorCommand.ShowAccessibleDiffViewer) }
+        waitForIdle()
+        onNodeWithContentDescription("Next change").performClick()
+        waitForIdle()
+        assertEquals(1, state.viewerChange)
+        onNodeWithContentDescription("Previous change").performClick()
+        waitForIdle()
+        assertEquals(0, state.viewerChange)
+        onNodeWithContentDescription("removed, line 6: line 5").performSemanticsAction(SemanticsActions.OnClick)
+        waitForIdle()
+        assertNull(state.viewerChange)
+        assertEquals(TextRange(state.original.document.lineStart(5)), state.original.selection)
+
+        runOnIdle { state.modified.execute(EditorCommand.ShowAccessibleDiffViewer) }
+        waitForIdle()
+        onNodeWithContentDescription("Close accessible diff viewer").performClick()
+        waitForIdle()
+        assertNull(state.viewerChange)
+        assertTrue(state.modified.isFocused)
+    }
+
+    @Test
+    fun `the editors under the viewer are hidden from a reader, and the focus leaving it closes it`() = runComposeUiTest {
+        val state = show()
+        runOnIdle { state.modified.execute(EditorCommand.ShowAccessibleDiffViewer) }
+        waitForIdle()
+        onAllNodesWithTag(EditorTestTags.EDITOR).assertCountEquals(0)
+        // Tab, or anything else, taking the focus to an editor under it.
+        runOnIdle { state.original.focusRequests++ }
+        waitForIdle()
+        assertNull(state.viewerChange)
+        assertTrue(state.original.isFocused)
+        onAllNodesWithTag(EditorTestTags.EDITOR).assertCountEquals(2)
+    }
+
+    @Test
+    fun `a layout shown again does not take the focus for a request answered before`() = runComposeUiTest {
+        val state = CodeEditorState("abc").also { it.computeDispatcher = Dispatchers.Unconfined }
+        val elsewhere = FocusRequester()
+        var shown by mutableStateOf(true)
+        setContent {
+            Column {
+                Box(Modifier.size(10.dp).focusRequester(elsewhere).focusable())
+                if (shown) CodeEditorLayout(state, Modifier.size(300.dp, 200.dp))
+            }
+        }
+        waitForIdle()
+        runOnIdle { state.focusRequests++ }
+        waitForIdle()
+        assertTrue(state.isFocused)
+        runOnIdle { elsewhere.requestFocus() }
+        waitForIdle()
+        assertFalse(state.isFocused)
+        runOnIdle { shown = false }
+        waitForIdle()
+        runOnIdle { shown = true }
+        waitForIdle()
+        assertFalse(state.isFocused)
     }
 }

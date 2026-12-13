@@ -37,6 +37,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.unit.dp
 import com.aardarch.aardink.core.CodeEditorState
@@ -329,9 +330,11 @@ fun CodeDiffEditorLayout(
             }
         }
 
+        // While the accessible diff viewer covers the editors, a reader does not reach them either.
+        val covered = if (state.viewerChange != null) Modifier.clearAndSetSemantics { } else Modifier
         if (sideBySide) {
             val dividerWidth = if (options.enableSplitViewResizing) DIVIDER_WIDTH else 1.dp
-            Row(Modifier.fillMaxSize()) {
+            Row(Modifier.fillMaxSize().then(covered)) {
                 OriginalEditor(Modifier.weight(ratio).fillMaxHeight())
                 val currentWidth = rememberUpdatedState(totalWidth)
                 androidx.compose.foundation.layout.Box(
@@ -352,7 +355,7 @@ fun CodeDiffEditorLayout(
                 ModifiedEditor(Modifier.weight(1f - ratio).fillMaxHeight())
             }
         } else {
-            ModifiedEditor(Modifier.fillMaxSize())
+            ModifiedEditor(Modifier.fillMaxSize().then(covered))
         }
         AccessibleDiffViewer(state, Modifier.matchParentSize())
     }

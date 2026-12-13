@@ -61,12 +61,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `ChromeColors.lineHighlightBorder`, `selectionBorder`, `findMatchBorder` and `findMatchHighlightBorder`,
   read from VS Code's `editor.lineHighlightBorder`, `editor.selectionHighlightBorder`,
   `editor.findMatchBorder` and `editor.findMatchHighlightBorder`: outlines over the current line, the
-  selection and the find matches.
+  selection and the find matches. As Monaco draws them, the current match's outline is solid and
+  thicker and the other matches' dotted, so the current one stands out where the fills are dropped.
 - An accessible diff viewer over `CodeDiffEditorLayout`, as Monaco's, opened by
   `EditorCommand.ShowAccessibleDiffViewer` (bound to nothing: F7 stays the next change). It lists one
   change at a time as lines, each named added, removed or unchanged with its line number, and says
   each one it moves to: Up and Down move a line, F7 and Shift+F7 a change, Enter goes to the line,
-  Escape closes it and gives the focus back to the text.
+  Escape closes it and gives the focus back to the text. Buttons for the previous and next change and
+  for closing it, and a tap on a line, do the same by touch. The focus leaving it closes it.
 - On the web, the options `accessibilitySupport` (`'auto' | 'on' | 'off'`), `tabFocusMode` and
   `ariaLabel` (what a reader calls the editor), and the `trigger` id `editor.action.toggleTabFocusMode`.
   With `accessibilitySupport: 'on'`, `editor.action.accessibleDiffViewer.next` and `.prev` open the

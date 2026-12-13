@@ -142,8 +142,9 @@ data class OverviewRulerColors(
  * - [lineHighlightBorder] (`editor.lineHighlightBorder`), [selectionBorder]
  *   (`editor.selectionHighlightBorder`), [findMatchBorder] (`editor.findMatchBorder`) and
  *   [findMatchHighlightBorder] (`editor.findMatchHighlightBorder`): an outline around the caret's
- *   line, the selection, the current find match and the other matches, drawn over their fill. None
- *   by default; the high-contrast themes outline where the others fill.
+ *   line, the selection, the current find match and the other matches, drawn over their fill: the
+ *   current match's solid and thicker, the other matches' dotted. None by default; the high-contrast
+ *   themes outline where the others fill.
  */
 @Immutable
 data class ChromeColors(

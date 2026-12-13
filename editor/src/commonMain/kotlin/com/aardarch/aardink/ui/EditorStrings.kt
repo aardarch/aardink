@@ -241,6 +241,9 @@ open class EditorStrings {
     /** The accessible diff viewer, as a reader names it. */
     open val diffViewerName: String = "Accessible diff viewer"
 
+    /** The accessible diff viewer's close button. */
+    open val diffViewerClose: String = "Close accessible diff viewer"
+
     /** Which change the accessible diff viewer shows: [index] (1-based) of [count]. */
     open fun diffViewerChange(index: Int, count: Int): String = "Change $index of $count"
 

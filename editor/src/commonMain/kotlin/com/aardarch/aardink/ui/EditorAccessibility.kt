@@ -116,14 +116,71 @@ internal fun rememberScreenReaderMode(support: AccessibilitySupport): Boolean {
 }
 
 /**
+ * The problems the gutter shows (hints left out, as the gutter leaves them out), ordered so that those
+ * on a stretch of text are found without visiting the others: sorted by where they start, with the
+ * furthest any of the first `i + 1` reaches beside them. Sorted the first time it is asked: only the
+ * screen-reader mode asks, and the list changes with each edit.
+ */
+internal class DiagnosticLines(private val all: List<Diagnostic>) {
+    private val sorted: List<Diagnostic> by lazy(LazyThreadSafetyMode.NONE) {
+        all.filter { it.severity != DiagnosticSeverity.Hint }.sortedBy { it.range.first }
+    }
+
+    /** The last offset each diagnostic covers: its start when it covers none. */
+    private fun Diagnostic.reach() = maxOf(range.first, range.last)
+
+    private val reach: IntArray by lazy(LazyThreadSafetyMode.NONE) {
+        IntArray(sorted.size).also { reach ->
+            var furthest = Int.MIN_VALUE
+            sorted.forEachIndexed { i, diagnostic ->
+                furthest = maxOf(furthest, diagnostic.reach())
+                reach[i] = furthest
+            }
+        }
+    }
+
+    /**
+     * The problems on [start, end] (a line, [end] its last offset or its length), worst first. One that ends just
+     * before [start] is not on it, and an empty one is where it starts, as the squiggles draw them.
+     */
+    fun on(start: Int, end: Int): List<Diagnostic> {
+        // The caret's line is asked for again and again (the text's semantics, and what it observes).
+        if (start == lastStart && end == lastEnd) return last
+        // The first that starts after the stretch: none from there on can be on it.
+        var lo = 0
+        var hi = sorted.size
+        while (lo < hi) {
+            val mid = (lo + hi) ushr 1
+            if (sorted[mid].range.first <= end) lo = mid + 1 else hi = mid
+        }
+        val found = ArrayList<Diagnostic>()
+        var i = lo - 1
+        while (i >= 0 && reach[i] >= start) {
+            if (sorted[i].reach() >= start) found += sorted[i]
+            i--
+        }
+        found.reverse()
+        found.sortBy { it.severity }
+        lastStart = start
+        lastEnd = end
+        last = found
+        return found
+    }
+
+    private var lastStart = -1
+    private var lastEnd = -1
+    private var last: List<Diagnostic> = emptyList()
+}
+
+/**
  * What the gutter shows on [line], as words: the fold it starts if folded, then its problems, worst
- * first (hints left out, as the gutter leaves them out). Empty when it shows nothing.
+ * first. Empty when it shows nothing.
  */
 internal fun lineStatus(
     strings: EditorStrings,
     state: CodeEditorState,
     foldState: FoldState?,
-    diagnostics: List<Diagnostic>,
+    diagnostics: DiagnosticLines,
     line: Int,
 ): List<String> {
     val document = state.document
@@ -132,10 +189,7 @@ internal fun lineStatus(
     val end = document.lineEnd(line)
     return buildList {
         if (foldState?.isFolded(line) == true) foldState.rangeAt(line)?.let { add(strings.foldedLines(it.lineCount - 1)) }
-        diagnostics
-            .filter { it.severity != DiagnosticSeverity.Hint && it.range.first <= end && it.range.last + 1 >= start }
-            .sortedBy { it.severity }
-            .forEach { add(strings.problemOnLine(it.severity, it.message)) }
+        diagnostics.on(start, end).forEach { add(strings.problemOnLine(it.severity, it.message)) }
     }
 }
 
@@ -144,7 +198,7 @@ internal fun lineAnnouncement(
     strings: EditorStrings,
     state: CodeEditorState,
     foldState: FoldState?,
-    diagnostics: List<Diagnostic>,
+    diagnostics: DiagnosticLines,
     line: Int,
 ): String {
     val text = state.document.lineText(line).toString().trim().ifEmpty { strings.blankLine }
@@ -152,7 +206,7 @@ internal fun lineAnnouncement(
 }
 
 /** [EditorCommand.AnnounceLineStatus]: the caret's line and column, then what the gutter shows there. */
-internal fun caretStatus(strings: EditorStrings, state: CodeEditorState, foldState: FoldState?, diagnostics: List<Diagnostic>): String {
+internal fun caretStatus(strings: EditorStrings, state: CodeEditorState, foldState: FoldState?, diagnostics: DiagnosticLines): String {
     val (line, column) = state.document.offsetToLineCol(state.selection.end)
     return (
         listOf(
@@ -174,6 +228,7 @@ internal fun ScreenReaderAnnouncements(
     state: CodeEditorState,
     foldState: FoldState?,
     diagnostics: State<List<Diagnostic>>,
+    diagnosticLines: State<DiagnosticLines>,
     completion: () -> Pair<CompletionItem, Pair<Int, Int>>?,
 ) {
     if (!enabled) return
@@ -182,7 +237,7 @@ internal fun ScreenReaderAnnouncements(
         var lastVersion = -1
         snapshotFlow { state.document.offsetToLineCol(state.selection.end).first to state.textVersion }.collect { (line, version) ->
             if (lastLine >= 0 && version == lastVersion && abs(line - lastLine) > 1) {
-                announcer.announce(lineAnnouncement(strings, state, foldState, diagnostics.value, line))
+                announcer.announce(lineAnnouncement(strings, state, foldState, diagnosticLines.value, line))
             }
             lastLine = line
             lastVersion = version

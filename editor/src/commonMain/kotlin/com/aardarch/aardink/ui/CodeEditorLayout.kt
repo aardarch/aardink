@@ -133,6 +133,7 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChangedBy
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -343,9 +344,10 @@ private fun CodeEditorLayoutContent(
         }
     }
     val controller = remember(view) { EditorController(state, view) }
-    // A request from the state (the accessible diff viewer closing) hands the focus to the text.
+    // A request from the state (the accessible diff viewer closing) hands the focus to the text. Only one
+    // made while this layout shows the state: one answered before, by an earlier layout, is not replayed.
     LaunchedEffect(controller) {
-        snapshotFlow { state.focusRequests }.collect { if (it > 0) controller.requestFocus() }
+        snapshotFlow { state.focusRequests }.drop(1).collect { controller.requestFocus() }
     }
 
     // ── View state: the scroll and folds that only the layout holds, lent to the state ──
@@ -436,6 +438,8 @@ private fun CodeEditorLayoutContent(
         SideEffect { if (diagnosticsTracker.given !== diagnostics) diagnosticsTracker.replace(diagnostics) }
     }
     val currentShownDiagnostics = rememberUpdatedState(shownDiagnostics)
+    // The same problems, found by line: the screen-reader mode looks up the caret's line on each move.
+    val currentDiagnosticLines = rememberUpdatedState(remember(shownDiagnostics) { DiagnosticLines(shownDiagnostics) })
 
     // ── Document symbols: asked after each pause in typing, moved with edits between ─
     LaunchedEffect(state, languageService) {
@@ -1615,7 +1619,7 @@ private fun CodeEditorLayoutContent(
             }
 
             EditorCommand.AnnounceLineStatus -> true.also {
-                announcer.announce(caretStatus(strings, state, foldState, currentShownDiagnostics.value))
+                announcer.announce(caretStatus(strings, state, foldState, currentDiagnosticLines.value))
             }
 
             else -> false
@@ -1666,6 +1670,7 @@ private fun CodeEditorLayoutContent(
         state = state,
         foldState = foldState,
         diagnostics = currentShownDiagnostics,
+        diagnosticLines = currentDiagnosticLines,
         completion = {
             if (showCompletion && completionItems.isNotEmpty()) {
                 completionItems.getOrNull(completionSelected)?.let { it to ((completionSelected + 1) to completionItems.size) }
@@ -1678,7 +1683,7 @@ private fun CodeEditorLayoutContent(
     // Read here, not in the side effect: a switch must recompose to reach the controller.
     val tabFocusMode = tabFocus
     val lineStatusOf: (Int) -> List<String> = remember(strings, foldState) {
-        { line -> lineStatus(strings, state, foldState, currentShownDiagnostics.value, line) }
+        { line -> lineStatus(strings, state, foldState, currentDiagnosticLines.value, line) }
     }
     SideEffect {
         state.readOnly = options.readOnly

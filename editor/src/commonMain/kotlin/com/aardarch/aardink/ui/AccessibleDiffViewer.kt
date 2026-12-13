@@ -17,6 +17,7 @@ package com.aardarch.aardink.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -28,6 +29,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -35,11 +38,15 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
@@ -47,9 +54,11 @@ import androidx.compose.ui.input.key.isShiftPressed
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.style.TextOverflow
@@ -132,38 +141,50 @@ internal fun AccessibleDiffViewer(state: DiffEditorState, modifier: Modifier = M
         announcer.announce(strings.describe(lines[selected]))
     }
 
+    fun step(by: Int) {
+        state.viewerChange = (at + by).mod(changes.size)
+    }
+
     fun go(line: DiffViewerLine) {
-        val side = if (line.kind == DiffLineKind.Removed) state.original else state.modified
-        val offset = side.document.lineStart(line.line.coerceIn(0, side.document.lineCount - 1))
+        // A removed line is the original's, unless only the modified text is shown (inline, or too
+        // narrow for both): then the caret goes where the inline view shows the deleted rows.
+        val (side, target) = if (line.kind != DiffLineKind.Removed) {
+            state.modified to line.line
+        } else if (state.originalView != null) {
+            state.original to line.line
+        } else {
+            state.modified to changes[at].modifiedLines.first
+        }
+        val offset = side.document.lineStart(target.coerceIn(0, side.document.lineCount - 1))
         side.selection = TextRange(offset)
         side.execute(EditorCommand.Reveal(offset, center = true))
         state.viewerChange = null
         side.focusRequests++
     }
 
+    // The viewer covers the editors: the focus leaving it (Tab, a click elsewhere) closes it, so
+    // nothing is typed into an editor it hides. The focus stays where it went.
+    var hadFocus by remember { mutableStateOf(false) }
+
     EditorChromeTheme {
         Surface(
             modifier = modifier
                 .testTag(EditorTestTags.DIFF_VIEWER)
                 .popupSemantics(strings.diffViewerName, dialog = true)
+                .onFocusChanged {
+                    if (hadFocus && !it.hasFocus && state.viewerChange != null) state.viewerChange = null
+                    hadFocus = it.hasFocus
+                }
                 .focusRequester(focus)
                 .focusable()
                 .onPreviewKeyEvent { event ->
                     if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
                     when (event.key) {
                         Key.DirectionDown -> true.also { move(selected + 1) }
-
                         Key.DirectionUp -> true.also { move(selected - 1) }
-
-                        Key.F7 -> true.also {
-                            val step = if (event.isShiftPressed) -1 else 1
-                            state.viewerChange = (at + step).mod(changes.size)
-                        }
-
+                        Key.F7 -> true.also { step(if (event.isShiftPressed) -1 else 1) }
                         Key.Enter, Key.NumPadEnter -> true.also { lines.getOrNull(selected)?.let(::go) }
-
                         Key.Escape -> true.also { close() }
-
                         else -> false
                     }
                 },
@@ -172,16 +193,41 @@ internal fun AccessibleDiffViewer(state: DiffEditorState, modifier: Modifier = M
             Box {
                 AnnouncementRegion(announcer)
                 Column {
-                    Text(
-                        text = strings.diffViewerChange(at + 1, changes.size),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
-                    )
+                    // The keys' actions as buttons too, for a reader on a touch screen.
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            text = strings.diffViewerChange(at + 1, changes.size),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp).weight(1f),
+                        )
+                        // The glyphs mean nothing to a screen reader; the buttons carry the labels.
+                        IconButton(
+                            onClick = { step(-1) },
+                            modifier = Modifier.semantics { contentDescription = strings.diffPreviousChange },
+                        ) {
+                            Text("▲", modifier = Modifier.clearAndSetSemantics { })
+                        }
+                        IconButton(
+                            onClick = { step(1) },
+                            modifier = Modifier.semantics { contentDescription = strings.diffNextChange },
+                        ) {
+                            Text("▼", modifier = Modifier.clearAndSetSemantics { })
+                        }
+                        IconButton(onClick = ::close) {
+                            Icon(EditorIcons.Close, contentDescription = strings.diffViewerClose)
+                        }
+                    }
                     HorizontalDivider()
                     LazyColumn(state = listState, modifier = Modifier.listSemantics(lines.size)) {
                         itemsIndexed(lines) { row, line ->
-                            DiffViewerRow(line, row == selected, strings.describe(line), Modifier.listRowSemantics(row, row == selected))
+                            DiffViewerRow(
+                                line,
+                                row == selected,
+                                strings.describe(line),
+                                onGo = { go(line) },
+                                modifier = Modifier.listRowSemantics(row, row == selected),
+                            )
                         }
                     }
                 }
@@ -191,7 +237,8 @@ internal fun AccessibleDiffViewer(state: DiffEditorState, modifier: Modifier = M
 }
 
 @Composable
-private fun DiffViewerRow(line: DiffViewerLine, selected: Boolean, description: String, modifier: Modifier) {
+private fun DiffViewerRow(line: DiffViewerLine, selected: Boolean, description: String, onGo: () -> Unit, modifier: Modifier) {
+    val currentGo by rememberUpdatedState(onGo)
     val sign = when (line.kind) {
         DiffLineKind.Added -> "+"
         DiffLineKind.Removed -> "−"
@@ -209,7 +256,16 @@ private fun DiffViewerRow(line: DiffViewerLine, selected: Boolean, description: 
         modifier = modifier
             .fillMaxWidth()
             .background(background)
-            .clearAndSetSemantics { contentDescription = description }
+            // A tap, or a reader's double tap, goes to the line, as Enter does. Not a focus stop: the
+            // arrows move through the rows.
+            .pointerInput(Unit) { detectTapGestures { currentGo() } }
+            .clearAndSetSemantics {
+                contentDescription = description
+                onClick {
+                    onGo()
+                    true
+                }
+            }
             .padding(horizontal = 8.dp, vertical = 2.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {

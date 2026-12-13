@@ -207,7 +207,6 @@ public final class com/aardarch/aardink/core/CodeEditorState {
 	public final fun scheduleTokenization ()V
 	public final fun setComputeDispatcher (Lkotlinx/coroutines/CoroutineDispatcher;)V
 	public final fun setDecorations (Ljava/lang/String;Ljava/util/List;)V
-	public final fun setFocused (Z)V
 	public final fun setSelection-5zc-tL8 (J)V
 	public final fun setSelections (Ljava/util/List;)V
 	public final fun setTokenizer (Lcom/aardarch/aardink/core/IncrementalTokenizer;)V
@@ -2287,6 +2286,7 @@ public class com/aardarch/aardink/ui/EditorStrings {
 	public fun getDiffNextChange ()Ljava/lang/String;
 	public fun getDiffPreviousChange ()Ljava/lang/String;
 	public fun getDiffRevertChange ()Ljava/lang/String;
+	public fun getDiffViewerClose ()Ljava/lang/String;
 	public fun getDiffViewerName ()Ljava/lang/String;
 	public fun getDismissDiagnostic ()Ljava/lang/String;
 	public fun getEditorName ()Ljava/lang/String;
