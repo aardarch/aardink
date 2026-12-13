@@ -343,7 +343,7 @@ internal fun VirtualizedEditorBody(
     val currentStickyRanges = rememberUpdatedState(stickyRanges)
     val sticky: () -> List<StickyLine> = { view.stickyLines(currentStickyRanges.value) }
     SideEffect { controller.pointer.stickyLineAt = { position -> view.stickyLineAt(currentStickyRanges.value, position) } }
-    val lineCount = remember(state.textVersion) { state.document.lineCount }
+    val lineCount = remember(state, state.textVersion) { state.document.lineCount }
     // The overview ruler's marks, and the minimap's: worked out when what they show changes, not
     // per frame.
     val currentDiagnostics = rememberUpdatedState(diagnostics)
