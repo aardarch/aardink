@@ -77,6 +77,31 @@ class FoldStateTest {
     }
 
     @Test
+    fun `a fold among ranges sharing its first line keeps its own range`() {
+        val ranges = listOf(FoldRange(0, 2), FoldRange(0, 4))
+        val state = FoldState()
+        state.updateFoldableRanges(ranges)
+        state.toggle(0)
+        assertEquals(listOf(FoldRange(0, 2)), state.foldedRanges())
+
+        // The same list again: the fold must not widen to the last range on its line.
+        state.updateFoldableRanges(ranges)
+        assertEquals(listOf(FoldRange(0, 2)), state.foldedRanges())
+
+        // Whichever range is folded stays that range, whatever order the ranges are reported in.
+        state.unfoldAll()
+        state.updateFoldableRanges(listOf(FoldRange(0, 4), FoldRange(0, 2)))
+        state.toggle(0)
+        assertEquals(listOf(FoldRange(0, 4)), state.foldedRanges())
+        state.updateFoldableRanges(listOf(FoldRange(0, 2), FoldRange(0, 4)))
+        assertEquals(listOf(FoldRange(0, 4)), state.foldedRanges())
+
+        // Neither range reported any more: the first one now on that line, as toggle would pick.
+        state.updateFoldableRanges(listOf(FoldRange(0, 3), FoldRange(0, 6)))
+        assertEquals(listOf(FoldRange(0, 3)), state.foldedRanges())
+    }
+
+    @Test
     fun `foldAll folds every foldable range`() {
         val state = FoldState()
         state.updateFoldableRanges(listOf(FoldRange(0, 5), FoldRange(10, 15), FoldRange(20, 25)))
