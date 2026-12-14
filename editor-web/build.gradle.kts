@@ -34,6 +34,13 @@ plugins {
 kotlin {
     jvmToolchain(jvmVersionInt)
 
+    // WebGlRelease.kt and ComposeWindowDisposal.kt reach Skiko's and Compose's internals with
+    // @Suppress("INVISIBLE_REFERENCE"); each says why, and when it can go. The compiler warns at
+    // each such suppression; that warning, and only it, is off here.
+    compilerOptions {
+        freeCompilerArgs.add("-Xwarning-level=ERROR_SUPPRESSION:disabled")
+    }
+
     @OptIn(ExperimentalWasmDsl::class)
     wasmJs {
         browser()
