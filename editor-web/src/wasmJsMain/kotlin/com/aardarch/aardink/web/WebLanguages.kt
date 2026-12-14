@@ -216,7 +216,7 @@ private fun providersOver(dispatcher: suspend (String, String, String) -> String
     codeLenses = { text -> dispatcher("codeLenses", text, "[]") },
     // No text: a click is about a command, and the document may have moved on since the answer.
     runCodeLensCommand = { id, argsJson ->
-        dispatcher("runCodeLensCommand", "", "[${JsonPrimitive(id)},$argsJson]")
+        val _ = dispatcher("runCodeLensCommand", "", "[${JsonPrimitive(id)},$argsJson]")
     },
     formatOnType = { text, line, column, ch, optionsJson ->
         dispatcher("formatOnType", text, "[$line,$column,${JsonPrimitive(ch)},$optionsJson]")

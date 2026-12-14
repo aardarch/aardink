@@ -121,7 +121,7 @@ class InlineInputConnectionTest {
                 if (realHint) {
                     state.publishInlayHints(listOf(InlayHint(column, hint)))
                 } else {
-                    made.injections = { line -> if (line == 0) injected else null }
+                    made.injections = { line -> injected.takeIf { line == 0 } }
                 }
                 made.attach()
                 made.prepare(600, 400)

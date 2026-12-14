@@ -201,7 +201,7 @@ internal fun lineAnnouncement(
     diagnostics: DiagnosticLines,
     line: Int,
 ): String {
-    val text = state.document.lineText(line).toString().trim().ifEmpty { strings.blankLine }
+    val text = state.document.lineText(line).trim().ifEmpty { strings.blankLine }
     return (listOf(strings.lineAnnouncement(line + 1, text)) + lineStatus(strings, state, foldState, diagnostics, line)).joinToString(", ")
 }
 

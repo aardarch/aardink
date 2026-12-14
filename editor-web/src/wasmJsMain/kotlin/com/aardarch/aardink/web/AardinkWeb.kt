@@ -1047,7 +1047,7 @@ object AardinkWeb {
         // dispose(): an editor disposed by then is never started, so Skia does not set up WebGL on
         // a canvas that has left the page, which can fail and throw where nothing catches it.
         @OptIn(InternalSkikoApi::class)
-        awaitSkiko.then {
+        val _ = awaitSkiko.then {
             if (!owner.disposed.value) {
                 ComposeViewport(viewport) {
                     val disposeWindow = composeWindowDisposal()
@@ -2183,7 +2183,7 @@ private fun callStop(stop: JsAny): Unit = js("stop()")
 private fun disposeEditorWindow(handle: AardinkEditorHandle, viewport: Element) {
     val disposeWindow = handle.disposeWindow ?: return
     handle.disposeWindow = {}
-    runCatching(disposeWindow)
+    val _ = runCatching(disposeWindow)
     releaseWebGlContexts(viewport)
 }
 

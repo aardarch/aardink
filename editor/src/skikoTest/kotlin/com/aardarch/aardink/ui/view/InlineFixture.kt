@@ -34,6 +34,7 @@ import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.createFontFamilyResolver
+import androidx.compose.ui.text.intl.LocaleList
 import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
@@ -64,7 +65,7 @@ internal object InlineFixture {
         registerSkikoComposeImplementation()
     }
 
-    val measurer = TextMeasurer(createFontFamilyResolver(), Density(1f), LayoutDirection.Ltr, cacheSize = 0)
+    val measurer = TextMeasurer(createFontFamilyResolver(), LocaleList.current, Density(1f), LayoutDirection.Ltr, cacheSize = 0)
 
     val textStyle = TextStyle(
         fontFamily = FontFamily.Monospace,

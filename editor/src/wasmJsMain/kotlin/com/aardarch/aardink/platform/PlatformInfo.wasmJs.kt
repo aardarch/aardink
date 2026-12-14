@@ -36,4 +36,4 @@ private fun detectMacOs(): Boolean {
     return platform.startsWith("Mac", ignoreCase = true)
 }
 
-private fun maxTouchPoints(): Int = window.navigator.maxTouchPoints.toInt()
+private fun maxTouchPoints(): Int = window.navigator.maxTouchPoints

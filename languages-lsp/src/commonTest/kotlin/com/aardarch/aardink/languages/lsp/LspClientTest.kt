@@ -13,6 +13,8 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+@file:OptIn(kotlinx.coroutines.DelicateCoroutinesApi::class)
+
 package com.aardarch.aardink.languages.lsp
 
 import kotlinx.coroutines.CompletableDeferred
@@ -122,7 +124,7 @@ class LspClientTest {
         server.await()
 
         assertTrue(failure is LspRequestException, "expected LspRequestException, got $failure")
-        assertEquals(-32601, (failure as LspRequestException).code)
+        assertEquals(-32601, failure.code)
         assertEquals("not supported", failure.message)
         client.stop()
     }
@@ -292,7 +294,7 @@ class LspClientTest {
 
         val failure = awaitSoon(outcome).exceptionOrNull()
         assertTrue(failure is LspRequestException, "expected LspRequestException, got $failure")
-        assertEquals(LspRequestException.CONNECTION_CLOSED, (failure as LspRequestException).code)
+        assertEquals(LspRequestException.CONNECTION_CLOSED, failure.code)
     }
 
     @Test
@@ -307,7 +309,7 @@ class LspClientTest {
 
         val failure = awaitSoon(outcome).exceptionOrNull()
         assertTrue(failure is LspRequestException, "expected LspRequestException, got $failure")
-        assertEquals(LspRequestException.CONNECTION_CLOSED, (failure as LspRequestException).code)
+        assertEquals(LspRequestException.CONNECTION_CLOSED, failure.code)
     }
 
     @Test
@@ -331,7 +333,7 @@ class LspClientTest {
 
         val failure = awaitSoon(outcome).exceptionOrNull()
         assertTrue(failure is LspRequestException, "expected LspRequestException, got $failure")
-        assertEquals(LspRequestException.CONNECTION_CLOSED, (failure as LspRequestException).code)
+        assertEquals(LspRequestException.CONNECTION_CLOSED, failure.code)
         assertFalse(uncaught.isCompleted, "the exception must not reach the scope's handler")
     }
 
@@ -354,7 +356,7 @@ class LspClientTest {
 
         val failure = awaitSoon(outcome).exceptionOrNull()
         assertTrue(failure is LspRequestException, "expected LspRequestException, got $failure")
-        assertEquals(LspRequestException.CONNECTION_CLOSED, (failure as LspRequestException).code)
+        assertEquals(LspRequestException.CONNECTION_CLOSED, failure.code)
         assertFalse(uncaught.isCompleted, "the failure must not reach the scope's handler")
     }
 
@@ -371,7 +373,7 @@ class LspClientTest {
 
         val failure = runCatching { orphan.sendRequest("textDocument/hover") }.exceptionOrNull()
         assertTrue(failure is LspRequestException, "expected LspRequestException, got $failure")
-        assertEquals(LspRequestException.CONNECTION_CLOSED, (failure as LspRequestException).code)
+        assertEquals(LspRequestException.CONNECTION_CLOSED, failure.code)
         assertTrue(transport.sendChannel.isClosedForSend, "the transport is released")
     }
 
@@ -422,11 +424,11 @@ class LspClientTest {
 
         val failed = runCatching { client.sendRequest("textDocument/definition") }.exceptionOrNull()
         assertTrue(failed is LspRequestException, "expected LspRequestException, got $failed")
-        assertEquals(LspRequestException.CONNECTION_CLOSED, (failed as LspRequestException).code)
+        assertEquals(LspRequestException.CONNECTION_CLOSED, failed.code)
 
         val strandedFailure = awaitSoon(stranded).exceptionOrNull()
         assertTrue(strandedFailure is LspRequestException, "the earlier request must not hang: got $strandedFailure")
-        assertEquals(LspRequestException.CONNECTION_CLOSED, (strandedFailure as LspRequestException).code)
+        assertEquals(LspRequestException.CONNECTION_CLOSED, strandedFailure.code)
     }
 
     @Test
@@ -462,7 +464,7 @@ class LspClientTest {
 
         val failed = runCatching { client.sendRequest("textDocument/definition") }.exceptionOrNull()
         assertTrue(failed is LspRequestException, "expected LspRequestException, got $failed")
-        assertEquals(LspRequestException.CONNECTION_CLOSED, (failed as LspRequestException).code)
+        assertEquals(LspRequestException.CONNECTION_CLOSED, failed.code)
 
         val strandedFailure = awaitSoon(stranded).exceptionOrNull()
         assertEquals(LspRequestException.CONNECTION_CLOSED, (strandedFailure as LspRequestException).code)
@@ -498,7 +500,7 @@ class LspClientTest {
 
         val strandedFailure = awaitSoon(stranded).exceptionOrNull()
         assertTrue(strandedFailure is LspRequestException, "the pending request must be released: got $strandedFailure")
-        assertEquals(LspRequestException.CONNECTION_CLOSED, (strandedFailure as LspRequestException).code)
+        assertEquals(LspRequestException.CONNECTION_CLOSED, strandedFailure.code)
         assertFalse(uncaught.isCompleted, "the failure must not reach the scope's handler")
     }
 
@@ -558,7 +560,7 @@ class LspClientTest {
 
         val failure = awaitSoon(stranded).exceptionOrNull()
         assertTrue(failure is LspRequestException, "the pending request must be released: got $failure")
-        assertEquals(LspRequestException.CONNECTION_CLOSED, (failure as LspRequestException).code)
+        assertEquals(LspRequestException.CONNECTION_CLOSED, failure.code)
         assertEquals(1, closes.value, "the transport must be closed exactly once")
     }
 

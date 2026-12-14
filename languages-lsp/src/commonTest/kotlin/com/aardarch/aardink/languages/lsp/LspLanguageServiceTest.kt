@@ -299,9 +299,9 @@ class LspLanguageServiceTest {
         server.await()
 
         assertNotNull(hover)
-        assertEquals("kotlin", hover?.title)
-        assertEquals("Doc", hover?.content)
-        assertNull(hover?.range)
+        assertEquals("kotlin", hover.title)
+        assertEquals("Doc", hover.content)
+        assertNull(hover.range)
     }
 
     @Test
@@ -723,7 +723,7 @@ class LspLanguageServiceTest {
         server.await()
 
         assertNotNull(help)
-        val signature = help!!.signatures.single()
+        val signature = help.signatures.single()
         assertEquals("fun foo(a: Int, b: String)", signature.label)
         assertEquals("Foo doc", signature.documentation)
         assertEquals(listOf("a: Int", "b: String"), signature.parameters.map { it.label })

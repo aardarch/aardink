@@ -137,7 +137,7 @@ internal fun FindReplacePanel(
                 // The fields (the replace row may be new) are attached from the next frame.
                 withFrameNanos { }
                 val target = if (state.replaceMode && state.query.isNotEmpty()) replaceFocus else findFocus
-                runCatching { target.requestFocus() }
+                val _ = runCatching { target.requestFocus() }
             }
             Surface(
                 color = MaterialTheme.colorScheme.surfaceContainerHigh,

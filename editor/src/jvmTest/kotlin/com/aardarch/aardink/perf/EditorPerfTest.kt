@@ -132,10 +132,10 @@ class EditorPerfTest {
     }
 
     private fun medianMs(runs: Int, block: () -> Any): Double {
-        block()
+        val _ = block()
         return List(runs) {
             val mark = TimeSource.Monotonic.markNow()
-            block()
+            val _ = block()
             mark.elapsedNow().inWholeMicroseconds / 1000.0
         }.sorted()[runs / 2]
     }

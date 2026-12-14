@@ -211,7 +211,7 @@ class MarkdownDocUiTest {
     /** A service whose hover is [answer], and whose signature help is [signature] inside any call. */
     private class HoverService(private val signature: SignatureHelp? = null, private val answer: suspend () -> HoverDoc?) :
         LanguageService {
-        override suspend fun completions(document: CodeDocument, offset: Int): List<CompletionItem> = emptyList()
+        override suspend fun completions(document: CodeDocument, cursorOffset: Int): List<CompletionItem> = emptyList()
 
         override suspend fun diagnostics(document: CodeDocument): List<Diagnostic> = emptyList()
 

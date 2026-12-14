@@ -311,7 +311,7 @@ class GhostTextViewTest {
         view.caretAt(8)
         view.offer(InlineCompletion("nihao"))
         val (request, adapter) = requestFor(view)
-        assertEquals("val s = ", request.state.text.toString())
+        assertEquals("val s = ", request.state.text)
         assertEquals("val s = ", adapter.value().text)
     }
 
