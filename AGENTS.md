@@ -251,7 +251,7 @@ The `editor` module is intentionally language-agnostic:
 | `LspFoldingProvider` | A server's folds as a `FoldingProvider` (`:languages-lsp`) |
 | `IncrementalTokenizer` | Interface — implement for syntax highlighting |
 | `FoldingProvider` | Interface — implement for code folding; `requestFoldableRanges` for an answer that must be awaited |
-| `EditorStrings` / `LocalEditorStrings` | Every string the editor shows or says, in US English; a host subclasses it and overrides what it changes. No UI literal outside it (a test reads the sources) |
+| `EditorStrings` / `LocalEditorStrings` | Every string the editor shows or says, in US English; a host subclasses it and overrides what it changes. `forLanguageTag(tag)` gives the editor's own languages (British English, Brazilian Portuguese, Swedish; internal objects in `ui/EditorStrings*.kt`), `fromJson(json, languageTag, base)` a table from the JSON form (`docs/i18n/en-US.json`). No UI literal outside it (a test reads the sources). Guide: `docs/I18N.md` |
 | `EditorTheme` / `LocalEditorTheme` | Theme data class and CompositionLocal; `EditorTheme.fromColorScheme` for Material 3 |
 | `DocumentSymbol` / `CodeEditorState.symbolPathAt` | The document's structure from the language service; the symbols around an offset |
 | `Decoration` / `CodeEditorState.setDecorations` | A host's highlights on the text, per owner, kept on their text through edits; `DecorationStyle.before`, `after` and `inlineColor` for text inside the line |

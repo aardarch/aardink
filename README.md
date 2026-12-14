@@ -13,7 +13,8 @@ draws only the lines on screen, so a keystroke costs the same in a 5,000-line fi
 [![minSdk](https://img.shields.io/badge/minSdk-26-brightgreen.svg)](#requirements)
 [![Platforms](https://img.shields.io/badge/platforms-Android%20%7C%20JVM%20%7C%20Wasm-blue.svg)](#requirements)
 
-> **Upgrading?** From 0.13, [`docs/MIGRATION_0.14.md`](docs/MIGRATION_0.14.md); from 0.12,
+> **Upgrading?** From 0.14, [`docs/MIGRATION_0.15.md`](docs/MIGRATION_0.15.md); from 0.13,
+> [`docs/MIGRATION_0.14.md`](docs/MIGRATION_0.14.md); from 0.12,
 > [`docs/MIGRATION_0.13.md`](docs/MIGRATION_0.13.md); from 0.10 or 0.11,
 > [`docs/MIGRATION_0.12.md`](docs/MIGRATION_0.12.md); from 0.9,
 > [`docs/MIGRATION_0.10.md`](docs/MIGRATION_0.10.md); from 0.8,
@@ -68,6 +69,7 @@ draws only the lines on screen, so a keystroke costs the same in a 5,000-line fi
 | Touch menu and right-click menu, with your own items | ✓ | ✓ | ✓ |
 | Language servers (`aardink-languages-lsp`): every feature above that a server declares, kept in step edit by edit | streams | streams | WebSocket, `connectLanguageServer` |
 | Themes: `EditorTheme` data classes, six built in, VS Code theme JSON, or Monaco's `defineTheme` data | ✓ | ✓ | ✓ |
+| The editor's own words in British English, Brazilian Portuguese or Swedish, or your own table (`EditorStrings`, or JSON with CLDR plurals); chrome that mirrors right to left over left-to-right code ([`docs/I18N.md`](docs/I18N.md)) | ✓ | ✓ | `locale`, `registerStrings` |
 
 Code lens rows and multi-line ghost text add rows inside a line's layout. On Android that is tested
 under Robolectric with real text layout, not yet on a physical device or with Gboard and Samsung
