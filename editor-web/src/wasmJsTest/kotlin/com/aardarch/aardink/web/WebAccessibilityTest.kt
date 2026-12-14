@@ -41,10 +41,10 @@ class WebAccessibilityTest {
 
     @Test
     fun `ariaLabel names the editor, and without it the strings are the default`() {
-        assertEquals("Query", webStrings("Query").editorName)
-        assertEquals("Color", webStrings("Query").color)
-        assertSame(EditorStrings.Default, webStrings(null))
-        assertSame(EditorStrings.Default, webStrings(" "))
+        assertEquals("Query", webStrings(null, "Query").editorName)
+        assertEquals("Color", webStrings(null, "Query").color)
+        assertSame(EditorStrings.Default, webStrings(null, null))
+        assertSame(EditorStrings.Default, webStrings(null, " "))
     }
 
     @Test

@@ -99,6 +99,14 @@ export interface AardinkOptions {
   tabFocusMode?: boolean;
   /** What a screen reader calls the editor, in place of "Code editor". */
   ariaLabel?: string | null;
+  /**
+   * The language of the editor's own menus, dialogs and announcements, as a BCP 47 tag such as
+   * `'pt-BR'` or `'sv'`: strings registered for it with `registerStrings`, else the editor's own
+   * (`'en-GB'`, `'pt-BR'`, `'sv'`), found by the tag and then the tag without its last subtag. A
+   * language the editor does not have is US English, as `null`, the default, is. The browser's
+   * language is not read: pass `navigator.language` to follow it. `ariaLabel` still names the editor.
+   */
+  locale?: string | null;
   readOnly?: boolean;
   showGutter?: boolean;
   showLineNumbers?: boolean;

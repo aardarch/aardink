@@ -2066,7 +2066,7 @@ private fun EditorContent(handle: AardinkEditorHandle) {
         CompositionLocalProvider(
             LocalEditorTheme provides theme,
             LocalEditorTypography provides typography,
-            LocalEditorStrings provides remember(options.ariaLabel) { webStrings(options.ariaLabel) },
+            LocalEditorStrings provides remember(options.locale, options.ariaLabel) { webStrings(options.locale, options.ariaLabel) },
             LocalCodeFenceTokenizers provides remember(handle.registry) { codeFenceTokenizers(handle.registry) },
         ) {
             CodeEditorLayout(
@@ -2584,13 +2584,15 @@ internal fun accessibilitySupportOf(value: String): AccessibilitySupport = when 
     else -> AccessibilitySupport.Auto
 }
 
-/** The editor's strings, with [ariaLabel] as its name when the page gives one. */
-internal fun webStrings(ariaLabel: String?): EditorStrings = if (ariaLabel.isNullOrBlank()) {
-    EditorStrings.Default
-} else {
-    object : EditorStrings() {
-        override val editorName: String = ariaLabel
-    }
+/**
+ * The editor's strings for a page's [locale] (US English without one), with [ariaLabel] as the
+ * editor's name when the page gives one.
+ */
+internal fun webStrings(locale: String?, ariaLabel: String?): EditorStrings {
+    val language = if (locale.isNullOrBlank()) EditorStrings.Default else EditorStrings.forLanguageTag(locale)
+    if (ariaLabel.isNullOrBlank()) return language
+    val named = buildJsonObject { put("editorName", ariaLabel) }.toString()
+    return EditorStrings.fromJson(named, locale.orEmpty(), base = language)
 }
 
 /** The editor's switches for a handle's [options]. */

@@ -513,6 +513,7 @@ function toKotlinOptions(options) {
   if (options.accessibilitySupport !== undefined) out.accessibilitySupport = String(options.accessibilitySupport);
   if (options.tabFocusMode !== undefined) out.tabFocusMode = !!options.tabFocusMode;
   if (options.ariaLabel !== undefined) out.ariaLabel = options.ariaLabel === null ? null : String(options.ariaLabel);
+  if (options.locale !== undefined) out.locale = options.locale === null ? null : String(options.locale);
   for (const key of ['smoothScrolling', 'scrollBeyondLastLine', 'dragAndDrop']) {
     if (options[key] !== undefined) out[key] = !!options[key];
   }

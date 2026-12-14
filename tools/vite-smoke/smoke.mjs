@@ -1531,6 +1531,43 @@ async function configurationCheck(page) {
   };
 }
 
+/**
+ * The `locale` option, on the editor and the diff editor: taken at creation, changed by
+ * `updateOptions` and set back to `null`, without an error, and the editor still edits. Which
+ * strings a tag gives is the wasm tests' (`WebLocaleTest`): the canvas does not show them to a page.
+ */
+async function localeCheck(page) {
+  setPhase('locale');
+  const result = await page.evaluate(async (mount) => {
+    window.__smokeEditor?.dispose();
+    window.__smokeDiff?.dispose();
+    window.__smokeDiff = undefined;
+    document.getElementById('check')?.remove();
+    const { createEditor, createDiffEditor } = window.__aardink;
+    const editor = await createEditor(eval(mount), undefined, { value: 'one', locale: 'pt-BR', ariaLabel: 'Consulta' });
+    window.__smokeEditor = editor;
+    await new Promise((r) => setTimeout(r, 300));
+    editor.updateOptions({ locale: 'sv-SE' });
+    await new Promise((r) => setTimeout(r, 200));
+    editor.updateOptions({ locale: null });
+    editor.setValue('two');
+    const value = editor.getValue();
+    editor.dispose();
+    const diff = await createDiffEditor(eval(mount), { original: 'a', modified: 'b', locale: 'en-GB' });
+    await new Promise((r) => setTimeout(r, 300));
+    diff.updateOptions({ locale: 'pt' });
+    await new Promise((r) => setTimeout(r, 200));
+    const modified = diff.getModifiedEditor().getValue();
+    diff.dispose();
+    window.__smokeEditor = undefined;
+    return { value, modified };
+  }, MOUNT);
+  return {
+    'locale is taken and changed on the editor': result.value === 'two',
+    'locale is taken and changed on the diff editor': result.modified === 'b',
+  };
+}
+
 try {
   const page = await browser.newPage();
   await page.setViewport({ width: 900, height: 500, hasTouch: true });
@@ -1580,6 +1617,7 @@ try {
     ...(await fontCheck(desktop)),
     ...(await diffCheck(desktop)),
     ...(await modelsCheck(desktop)),
+    ...(await localeCheck(desktop)),
   };
   Object.assign(interactions, editorChecks);
   for (const [name, ok] of Object.entries(editorChecks)) console.log(`  ${ok ? 'ok  ' : 'FAIL'} ${name}`);
