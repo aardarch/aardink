@@ -25,7 +25,7 @@ plugins {
 val versionName = providers.gradleProperty("VERSION_NAME")
 
 // ── BuildInfo.VERSION for aardinkVersion() ────────────────────────────────────
-val generateBuildInfo by tasks.registering {
+val generateBuildInfo = tasks.register("generateBuildInfo") {
     val outputDir = layout.buildDirectory.dir("generated/buildInfo/kotlin")
     val version = versionName
     inputs.property("version", version)
@@ -84,7 +84,7 @@ val generatedPackageJson = tasks.named("wasmJsPackageJson")
 
 val npmPackageDir = layout.buildDirectory.dir("npm")
 
-val npmPackage by tasks.registering(Sync::class) {
+val npmPackage = tasks.register<Sync>("npmPackage") {
     group = "distribution"
     description = "Assembles the @aardarch/aardink-web npm package in build/npm."
 
@@ -160,7 +160,7 @@ val npmPackage by tasks.registering(Sync::class) {
 // ── Keep Exports.kt in step with the compiled template ──────────────────────────
 // The template in editor-web's tests is what consumers copy; this module's Exports.kt is the
 // running copy index.js calls. They must export the same functions with the same parameters.
-val verifyExportsMatchTemplate by tasks.registering {
+val verifyExportsMatchTemplate = tasks.register("verifyExportsMatchTemplate") {
     group = "verification"
     description = "Fails if Exports.kt and editor-web's ExportsTemplate.kt export different functions."
     val template = rootProject.file("editor-web/src/wasmJsTest/kotlin/com/aardarch/aardink/web/ExportsTemplate.kt")
