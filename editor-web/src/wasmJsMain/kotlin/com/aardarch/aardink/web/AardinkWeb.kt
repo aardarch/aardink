@@ -471,6 +471,46 @@ object AardinkWeb {
         registrations.intValue++
     }
 
+    /** Strings registered by [registerStrings], by tag as [registeredStringsFor] looks it up; the newest of a tag last. */
+    private val registeredStrings = mutableMapOf<String, List<RegisteredStrings>>()
+
+    /**
+     * Adds strings for [WebEditorOptions.locale] to find, in the JSON form of
+     * [EditorStrings.fromJson], for the BCP 47 [tag]. An editor whose locale is [tag], or a tag
+     * below it (`pt` serves `pt-BR` too), shows them, over the editor's own language for its
+     * locale: a key they leave out is that language's, or US English. [tag] also chooses the plural
+     * rules their categories are picked by. Strings registered again for a tag win until disposed;
+     * editors open now change at once. [WebEditorOptions.ariaLabel] still names the editor.
+     *
+     * Keys the JSON has that the editor does not take are left out, as [EditorStrings.fromJson]
+     * leaves them. Throws [IllegalArgumentException] when [json] is not a JSON object. Returns
+     * the handle that takes them away again.
+     */
+    fun registerStrings(tag: String, json: String): DisposableHandle {
+        EditorStrings.fromJson(json, tag)
+        val key = languageTagKey(tag)
+        val entry = RegisteredStrings(tag, json)
+        registeredStrings[key] = registeredStrings[key].orEmpty() + entry
+        registrations.intValue++
+        return DisposableHandle {
+            val before = registeredStrings[key].orEmpty()
+            if (entry !in before) return@DisposableHandle
+            val rest = before - entry
+            if (rest.isEmpty()) registeredStrings.remove(key) else registeredStrings[key] = rest
+            registrations.intValue++
+        }
+    }
+
+    /** The newest strings registered for [locale], or for the tag without its last subtag, and so on; null when none are. */
+    internal fun registeredStringsFor(locale: String): RegisteredStrings? {
+        var key = languageTagKey(locale)
+        while (key.isNotEmpty()) {
+            registeredStrings[key]?.lastOrNull()?.let { return it }
+            key = key.substringBeforeLast('-', missingDelimiterValue = "")
+        }
+        return null
+    }
+
     /**
      * Adds (or replaces) a font, a TrueType or OpenType file's [bytes], for [WebEditorOptions.fontFamily]
      * to name. Editors naming it change to it at once. The editor draws on a canvas, so a font the
@@ -2066,7 +2106,9 @@ private fun EditorContent(handle: AardinkEditorHandle) {
         CompositionLocalProvider(
             LocalEditorTheme provides theme,
             LocalEditorTypography provides typography,
-            LocalEditorStrings provides remember(options.locale, options.ariaLabel) { webStrings(options.locale, options.ariaLabel) },
+            LocalEditorStrings provides remember(options.locale, options.ariaLabel, AardinkWeb.registrations.intValue) {
+                webStrings(options.locale, options.ariaLabel)
+            },
             LocalCodeFenceTokenizers provides remember(handle.registry) { codeFenceTokenizers(handle.registry) },
         ) {
             CodeEditorLayout(
@@ -2584,15 +2626,24 @@ internal fun accessibilitySupportOf(value: String): AccessibilitySupport = when 
     else -> AccessibilitySupport.Auto
 }
 
+/** Strings a page registered for [tag], in the JSON form, as [AardinkWeb.registerStrings] took them. */
+internal class RegisteredStrings(val tag: String, val json: String)
+
+/** A tag as registered strings are found by: trimmed, `_` read as `-`, in lower case. */
+internal fun languageTagKey(tag: String): String = tag.trim().replace('_', '-').lowercase()
+
 /**
- * The editor's strings for a page's [locale] (US English without one), with [ariaLabel] as the
- * editor's name when the page gives one.
+ * The editor's strings for a page's [locale] (US English without one): strings the page registered
+ * for it, over the editor's own language for it, with [ariaLabel] as the editor's name when the
+ * page gives one.
  */
 internal fun webStrings(locale: String?, ariaLabel: String?): EditorStrings {
     val language = if (locale.isNullOrBlank()) EditorStrings.Default else EditorStrings.forLanguageTag(locale)
-    if (ariaLabel.isNullOrBlank()) return language
+    val registered = if (locale.isNullOrBlank()) null else AardinkWeb.registeredStringsFor(locale)
+    val strings = registered?.let { EditorStrings.fromJson(it.json, it.tag, base = language) } ?: language
+    if (ariaLabel.isNullOrBlank()) return strings
     val named = buildJsonObject { put("editorName", ariaLabel) }.toString()
-    return EditorStrings.fromJson(named, locale.orEmpty(), base = language)
+    return EditorStrings.fromJson(named, locale.orEmpty(), base = strings)
 }
 
 /** The editor's switches for a handle's [options]. */

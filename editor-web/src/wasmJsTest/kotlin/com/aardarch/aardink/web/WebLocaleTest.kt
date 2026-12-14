@@ -18,10 +18,12 @@ package com.aardarch.aardink.web
 import com.aardarch.aardink.ui.EditorStrings
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
 import kotlin.test.assertSame
+import kotlin.test.assertTrue
 
-/** 0.15's `locale` option: which strings a page's tag gives, and `ariaLabel` over them. */
+/** 0.15's `locale` option and `registerStrings`: which strings a page's tag gives, and `ariaLabel` over them. */
 class WebLocaleTest {
     @Test
     fun `locale is read from the options, and is null without one`() {
@@ -58,5 +60,70 @@ class WebLocaleTest {
     @Test
     fun `an ariaLabel with quotes in it is the name as it is`() {
         assertEquals("""The "main" file \ query""", webStrings("sv", """The "main" file \ query""").editorName)
+    }
+
+    @Test
+    fun `registered strings are shown for their tag and the tags below it, over the editor's language`() {
+        val registration = AardinkWeb.registerStrings(
+            "pt",
+            """{"cut": "Cortar já", "referencesCount": {"one": "{count} uso", "other": "{count} usos"}}""",
+        )
+        try {
+            val portuguese = EditorStrings.forLanguageTag("pt-BR")
+            val strings = webStrings("pt-BR", null)
+            assertEquals("Cortar já", strings.cut)
+            assertEquals(portuguese.copy, strings.copy)
+            // The registered tag's rules: 0 is `one` in Portuguese.
+            assertEquals("0 uso", strings.referencesCount(0))
+            assertEquals("2 usos", strings.referencesCount(2))
+            assertEquals("Cortar já", webStrings("PT_br", "Consulta").cut)
+            assertEquals("Consulta", webStrings("pt-BR", "Consulta").editorName)
+            assertSame(EditorStrings.Default, webStrings(null, null))
+            assertSame(EditorStrings.forLanguageTag("sv"), webStrings("sv", null))
+        } finally {
+            registration.dispose()
+        }
+        assertSame(EditorStrings.forLanguageTag("pt-BR"), webStrings("pt-BR", null))
+    }
+
+    @Test
+    fun `a tag the editor has no language for gets the registered strings over US English`() {
+        val registration = AardinkWeb.registerStrings(
+            "ru",
+            """{"referencesCount": {"one": "{count} ссылка", "few": "{count} ссылки", "many": "{count} ссылок"}}""",
+        )
+        try {
+            val strings = webStrings("ru-RU", null)
+            assertEquals("21 ссылка", strings.referencesCount(21))
+            assertEquals("22 ссылки", strings.referencesCount(22))
+            assertEquals("Cut", strings.cut)
+        } finally {
+            registration.dispose()
+        }
+    }
+
+    @Test
+    fun `the newest registration for a tag wins until it is disposed, and disposing twice does nothing`() {
+        val registrations = AardinkWeb.registrations.intValue
+        val first = AardinkWeb.registerStrings("sv", """{"cut": "Klipp ut 1"}""")
+        val second = AardinkWeb.registerStrings("SV", """{"cut": "Klipp ut 2"}""")
+        try {
+            assertTrue(AardinkWeb.registrations.intValue > registrations, "open editors are told")
+            assertEquals("Klipp ut 2", webStrings("sv", null).cut)
+            second.dispose()
+            second.dispose()
+            assertEquals("Klipp ut 1", webStrings("sv", null).cut)
+        } finally {
+            first.dispose()
+            second.dispose()
+        }
+        assertSame(EditorStrings.forLanguageTag("sv"), webStrings("sv", null))
+    }
+
+    @Test
+    fun `strings that are not a JSON object are refused, and nothing is registered`() {
+        assertFailsWith<IllegalArgumentException> { AardinkWeb.registerStrings("sv", "[1, 2]") }
+        assertFailsWith<IllegalArgumentException> { AardinkWeb.registerStrings("sv", "{\"cut\": ") }
+        assertNull(AardinkWeb.registeredStringsFor("sv"))
     }
 }

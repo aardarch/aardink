@@ -39,6 +39,9 @@ private var nextLanguageServerId = 1
 private val inlineCompletionsProviders = mutableMapOf<Int, DisposableHandle>()
 private var nextInlineCompletionsProviderId = 1
 
+private val stringRegistrations = mutableMapOf<Int, DisposableHandle>()
+private var nextStringRegistrationId = 1
+
 private fun handle(id: Int): AardinkEditorHandle =
     handles[id] ?: error("No Aardink editor with id $id; it was never created or is already disposed")
 
@@ -210,6 +213,26 @@ fun aardinkRegisterTheme(name: String, themeJson: String): String = try {
     ""
 } catch (e: IllegalArgumentException) {
     e.message ?: "not a theme"
+}
+
+/**
+ * Adds strings for the `locale` option, in the JSON form, for [tag]; see `AardinkWeb.registerStrings`.
+ * Returns their id for [aardinkDisposeStrings], or 0 when [json] is not a JSON object.
+ */
+@JsExport
+fun aardinkRegisterStrings(tag: String, json: String): Int = try {
+    val registration = AardinkWeb.registerStrings(tag, json)
+    val id = nextStringRegistrationId++
+    stringRegistrations[id] = registration
+    id
+} catch (_: IllegalArgumentException) {
+    0
+}
+
+/** Takes away what [aardinkRegisterStrings] added. Safe to call twice; the second call is a no-op. */
+@JsExport
+fun aardinkDisposeStrings(id: Int) {
+    stringRegistrations.remove(id)?.dispose()
 }
 
 /**

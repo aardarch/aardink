@@ -1156,6 +1156,20 @@ export function registerInlineCompletionsProvider(
 export const defineTheme: typeof registerTheme;
 
 /**
+ * Adds strings for the `locale` option, for a BCP 47 `tag`: an object (or its JSON text) in the JSON
+ * form of the editor's strings, whose template is `docs/i18n/en-US.json` in the repository. A key is
+ * named as the string is (`"cut"`, `"lineOfLines"`); a value with a number or a name in it names it
+ * in braces (`"Rad {line} av {lineCount}"`); a value that counts is an object of CLDR's plural
+ * categories (`zero`, `one`, `two`, `few`, `many`, `other`), chosen by `tag`'s plural rules.
+ *
+ * An editor whose `locale` is `tag`, or a tag below it (`'pt'` serves `'pt-BR'` too), shows them,
+ * and the editor's own language for that locale (or US English) for every key they leave out. Strings
+ * registered again for a tag win until disposed; open editors change at once. Keys the editor does
+ * not take are left out. Rejects when `strings` is not a JSON object; `dispose()` takes them away.
+ */
+export function registerStrings(tag: string, strings: Record<string, unknown> | string): Promise<{ dispose(): void }>;
+
+/**
  * Adds a font for the `fontFamily` option: a TrueType or OpenType file, by URL (fetched) or as its
  * bytes. Editors naming it change to it at once. A monospaced font is meant.
  */

@@ -1533,8 +1533,10 @@ async function configurationCheck(page) {
 
 /**
  * The `locale` option, on the editor and the diff editor: taken at creation, changed by
- * `updateOptions` and set back to `null`, without an error, and the editor still edits. Which
- * strings a tag gives is the wasm tests' (`WebLocaleTest`): the canvas does not show them to a page.
+ * `updateOptions` and set back to `null`, without an error, and the editor still edits. Strings
+ * registered for a tag, as an object and as JSON text, while an editor shows it, and disposed; text
+ * that is not a JSON object is refused. Which strings a tag gives is the wasm tests'
+ * (`WebLocaleTest`): the canvas does not show them to a page.
  */
 async function localeCheck(page) {
   setPhase('locale');
@@ -1543,12 +1545,19 @@ async function localeCheck(page) {
     window.__smokeDiff?.dispose();
     window.__smokeDiff = undefined;
     document.getElementById('check')?.remove();
-    const { createEditor, createDiffEditor } = window.__aardink;
+    const { createEditor, createDiffEditor, registerStrings } = window.__aardink;
+    const fromObject = await registerStrings('sv', { cut: 'Klipp ut', foldedLines: { one: 'hopfälld, {count} rad', other: 'hopfällda, {count} rader' } });
     const editor = await createEditor(eval(mount), undefined, { value: 'one', locale: 'pt-BR', ariaLabel: 'Consulta' });
     window.__smokeEditor = editor;
     await new Promise((r) => setTimeout(r, 300));
     editor.updateOptions({ locale: 'sv-SE' });
     await new Promise((r) => setTimeout(r, 200));
+    const fromText = await registerStrings('sv-SE', '{"copy": "Kopiera nu"}');
+    await new Promise((r) => setTimeout(r, 200));
+    fromText.dispose();
+    fromText.dispose();
+    fromObject.dispose();
+    const refused = await registerStrings('sv', '[1]').then(() => false, (e) => /not a JSON object/.test(e.message));
     editor.updateOptions({ locale: null });
     editor.setValue('two');
     const value = editor.getValue();
@@ -1560,11 +1569,12 @@ async function localeCheck(page) {
     const modified = diff.getModifiedEditor().getValue();
     diff.dispose();
     window.__smokeEditor = undefined;
-    return { value, modified };
+    return { value, modified, refused };
   }, MOUNT);
   return {
     'locale is taken and changed on the editor': result.value === 'two',
     'locale is taken and changed on the diff editor': result.modified === 'b',
+    'registerStrings takes an object or JSON text, disposes, and refuses what is not an object': result.refused === true,
   };
 }
 

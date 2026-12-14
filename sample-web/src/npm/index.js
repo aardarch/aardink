@@ -450,6 +450,18 @@ export async function registerTheme(name, theme) {
 export const defineTheme = registerTheme;
 
 /**
+ * Adds strings for the `locale` option, for a BCP 47 tag, in the JSON form of docs/i18n/en-US.json:
+ * an object, or its JSON text.
+ */
+export async function registerStrings(tag, strings) {
+  const k = await load();
+  const json = typeof strings === 'string' ? strings : JSON.stringify(strings);
+  const id = k.aardinkRegisterStrings(String(tag), json);
+  if (!id) throw new Error(`Aardink: the strings for '${tag}' are not a JSON object`);
+  return { dispose: () => k.aardinkDisposeStrings(id) };
+}
+
+/**
  * Adds a font for the `fontFamily` option, from a URL (fetched) or a font file's bytes (an
  * ArrayBuffer or a typed array). Resolves once the editors can use it; rejects for what is not a
  * TrueType or OpenType font.

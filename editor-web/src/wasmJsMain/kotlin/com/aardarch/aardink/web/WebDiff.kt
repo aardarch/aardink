@@ -145,7 +145,9 @@ internal fun DiffContent(diff: AardinkDiffHandle) {
     if (look.fontFamily != null) {
         CompositionLocalProvider(
             LocalEditorTheme provides look.theme,
-            LocalEditorStrings provides remember(options.locale, options.ariaLabel) { webStrings(options.locale, options.ariaLabel) },
+            LocalEditorStrings provides remember(options.locale, options.ariaLabel, AardinkWeb.registrations.intValue) {
+                webStrings(options.locale, options.ariaLabel)
+            },
             LocalEditorTypography provides look.typography,
             LocalCodeFenceTokenizers provides remember(modified.registry) { codeFenceTokenizers(modified.registry) },
         ) {
