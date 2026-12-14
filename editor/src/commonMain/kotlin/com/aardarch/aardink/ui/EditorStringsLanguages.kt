@@ -32,6 +32,7 @@ internal val editorLanguages: Map<String, EditorStrings> by lazy {
         "en-ZA" to EditorStringsEnGb,
         "pt" to EditorStringsPtBr,
         "pt-BR" to EditorStringsPtBr,
+        "sv" to EditorStringsSv,
     )
 }
 

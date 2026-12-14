@@ -110,16 +110,16 @@ class EditorStringsTest {
     fun fullTranslationsLeaveNothingInEnglish() {
         val sameAsEnglish = mapOf(
             "pt-BR" to setOf("goToLineRange"),
+            "sv" to setOf("goToLineRange", "getInfo", "getProblemName"),
         )
+        // Symbol kinds that are loanwords, or the same word, in the languages above.
+        val kindsNamedAsInEnglish = setOf("enum", "interface", "namespace", "array", "string", "struct", "null", "operator")
         val base = allStrings(EditorStrings.Default)
         for ((tag, same) in sameAsEnglish) {
             val translated = allStrings(EditorStrings.forLanguageTag(tag))
             val untranslated = translated.filter { (name, value) -> base[name] == value }.keys
             assertEquals(same, untranslated, "$tag: members still in English")
-            for (kind in SymbolKind.entries.filter {
-                it.name.lowercase() !in
-                    setOf("enum", "interface", "namespace", "array", "string", "struct")
-            }) {
+            for (kind in SymbolKind.entries.filter { it.name.lowercase() !in kindsNamedAsInEnglish }) {
                 assertTrue(
                     EditorStrings.forLanguageTag(tag).symbolKindLabel(kind) != EditorStrings.Default.symbolKindLabel(kind),
                     "$tag: $kind is in English",

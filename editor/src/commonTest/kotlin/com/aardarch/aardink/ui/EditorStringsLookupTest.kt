@@ -85,6 +85,16 @@ class EditorStringsLookupTest {
     }
 
     @Test
+    fun swedishForSvAndItsRegions() {
+        for (tag in listOf("sv", "sv-SE", "sv_FI", "SV")) assertSame(EditorStringsSv, EditorStrings.forLanguageTag(tag), tag)
+        val sv = EditorStrings.forLanguageTag("sv-SE")
+        assertEquals("1 referens", sv.referencesCount(1))
+        assertEquals("0 referenser", sv.referencesCount(0))
+        assertEquals("2 fel, 1 varning", sv.problemCount(2, 1))
+        assertEquals("fel: x", sv.problemOnLine(DiagnosticSeverity.Error, "x"))
+    }
+
+    @Test
     fun britishEnglishChangesOnlyTheSpelling() {
         val british = EditorStrings.forLanguageTag("en-GB")
         assertEquals("Colour", british.color)
