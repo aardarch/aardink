@@ -623,6 +623,11 @@ drafted in §20.
   `js-skiko-reexport-symbols.mjs`) are measured and not gated, and Compose 1.13 moved about 32 KB
   gzipped into them (§19, "The bundle before 0.14"). Gate them if they grow again with no Compose
   update behind it.
+- The editor's text fields (find and replace, rename, go to line, the colour and symbol pickers) use
+  `BasicTextField`/`OutlinedTextField` over a `String` or `TextFieldValue`, which Compose deprecates
+  for the `TextFieldState` overloads. Move them all at once: moving only the two pickers put both
+  implementations in the web bundle, 63 KB gzipped (3.4%) over its ceiling. The pickers'
+  `@Suppress("DEPRECATION")` goes with them.
 - `:sample`'s baseline and startup profiles were recorded on 2026-11-15, before Compose 1.13: R8 now
   says about 70 of their `androidx.compose.animation` classes and methods are not found. Harmless,
   and the sample only, but the profile covers less than it did. Record them again on an emulator

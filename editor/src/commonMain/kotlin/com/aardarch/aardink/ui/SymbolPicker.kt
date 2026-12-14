@@ -31,8 +31,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.input.TextFieldLineLimits
-import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -41,6 +39,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -91,10 +90,8 @@ internal fun SymbolPickerCard(
     modifier: Modifier = Modifier,
 ) {
     val strings = LocalEditorStrings.current
-    val queryField = rememberTextFieldState()
-    val query = queryField.text.toString()
-    // A new query starts again from its first row.
-    var selected by remember(query) { mutableIntStateOf(0) }
+    var query by remember { mutableStateOf("") }
+    var selected by remember { mutableIntStateOf(0) }
     val rows = remember(symbols, query) { symbolRows(symbols, query) }
     val listState = rememberLazyListState()
     val focus = remember { FocusRequester() }
@@ -118,9 +115,17 @@ internal fun SymbolPickerCard(
             border = editorWidgetBorder(),
         ) {
             Column {
+                // Deprecated in favour of the TextFieldState overload, but every other field in the editor (find,
+                // rename, go to line) uses this implementation: a second one costs the web bundle about 63 KB
+                // gzipped. The fields move together (docs/AARDINK_ROADMAP.md §9.6).
+                @Suppress("DEPRECATION")
                 BasicTextField(
-                    state = queryField,
-                    lineLimits = TextFieldLineLimits.SingleLine,
+                    value = query,
+                    onValueChange = {
+                        query = it
+                        selected = 0
+                    },
+                    singleLine = true,
                     textStyle = MaterialTheme.typography.bodyMedium.copy(color = MaterialTheme.colorScheme.onSurface),
                     cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
                     modifier = Modifier
@@ -138,7 +143,7 @@ internal fun SymbolPickerCard(
                                 else -> false
                             }
                         },
-                    decorator = { field ->
+                    decorationBox = { field ->
                         if (query.isEmpty()) {
                             Text(
                                 text = strings.goToSymbolPlaceholder,

@@ -32,9 +32,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.input.TextFieldLineLimits
-import androidx.compose.foundation.text.input.TextFieldState
-import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -130,10 +127,10 @@ internal fun parseCssHex(text: String): Color? {
 internal fun ColorPickerCard(initial: Color, onPick: (Color) -> Unit, onDismiss: () -> Unit, modifier: Modifier = Modifier) {
     val strings = LocalEditorStrings.current
     var hsva by remember(initial) { mutableStateOf(Hsva.of(initial)) }
-    val hexField = remember(initial) { TextFieldState(cssHex(initial)) }
+    var hexText by remember(initial) { mutableStateOf(cssHex(initial)) }
     fun update(next: Hsva) {
         hsva = next
-        hexField.setTextAndPlaceCursorAtEnd(cssHex(next.toColor()))
+        hexText = cssHex(next.toColor())
     }
     val current = hsva.toColor()
     EditorChromeTheme {
@@ -203,11 +200,17 @@ internal fun ColorPickerCard(initial: Color, onPick: (Color) -> Unit, onDismiss:
                     drawThumb(hsva.alpha)
                 }
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    // Deprecated in favour of the TextFieldState overload, but every other field in the editor (find,
+                    // rename, go to line) uses this implementation: a second one costs the web bundle about 63 KB
+                    // gzipped. The fields move together (docs/AARDINK_ROADMAP.md §9.6).
+                    @Suppress("DEPRECATION")
                     BasicTextField(
-                        state = hexField,
-                        // Only what the reader types: update's own text is already hsva's.
-                        inputTransformation = { parseCssHex(asCharSequence().toString())?.let { hsva = Hsva.of(it) } },
-                        lineLimits = TextFieldLineLimits.SingleLine,
+                        value = hexText,
+                        onValueChange = { text ->
+                            hexText = text
+                            parseCssHex(text)?.let { hsva = Hsva.of(it) }
+                        },
+                        singleLine = true,
                         textStyle = MaterialTheme.typography.bodyMedium.copy(
                             color = MaterialTheme.colorScheme.onSurface,
                             fontFamily = LocalEditorTypography.current.fontFamily,
