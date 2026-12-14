@@ -78,7 +78,7 @@ class DeclarativeTokenizer(private val grammar: DeclarativeGrammar, private val 
     /** One scan: the text, where each line starts, the stack each starts in, and each line's tokens (columns). */
     private class Scan(val text: String, val lineStarts: IntArray, val stacks: Array<Stack>, val lines: Array<LineTokens>)
 
-    /** A line's tokens: run `i` covers columns [starts[i], ends[i]). */
+    /** A line's tokens: run `i` covers columns `starts[i]` until `ends[i]`. */
     private class LineTokens(val starts: IntArray, val ends: IntArray, val types: Array<TokenType>) {
         companion object {
             val EMPTY = LineTokens(IntArray(0), IntArray(0), emptyArray())

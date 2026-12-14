@@ -36,7 +36,7 @@ internal class SnippetStop(val index: Int, val ranges: List<IntRange>, val choic
  * - `$1`, `${1}`: a tab stop; `$0` is where the caret ends up.
  * - `${1:text}`: a placeholder, selected when Tab reaches it. Placeholders nest.
  * - `${1|one,two|}`: a choice; the first is inserted and the rest offered.
- * - `$NAME`, `${NAME}`, `${NAME:default}`: a variable, from [variable]. One it does not know
+ * - `$NAME`, `${NAME}`, `${NAME:default}`: a variable, from `variable`. One it does not know
  *   becomes a placeholder with its own name, as in VS Code.
  * - `\$`, `\}` and `\\` are the characters themselves. Anything that does not parse is inserted as
  *   written.

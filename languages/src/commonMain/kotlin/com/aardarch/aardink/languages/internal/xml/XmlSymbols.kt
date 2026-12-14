@@ -28,7 +28,7 @@ import com.aardarch.aardink.languages.internal.diagnosticsPacer
  *
  * Built on [XmlScan]'s forgiving scan, so a document being typed still has a structure: an element
  * never closed ends where its parent does, or at the end of the text; a closing tag with no open
- * element of its name is ignored. In [htmlMode] names match without case, the [voidElements]
+ * element of its name is ignored. In `htmlMode` names match without case, the `voidElements`
  * (`br`, `img`, …) have no content, and the [TEXT_ONLY_ELEMENTS] no elements inside.
  */
 internal object XmlSymbols {

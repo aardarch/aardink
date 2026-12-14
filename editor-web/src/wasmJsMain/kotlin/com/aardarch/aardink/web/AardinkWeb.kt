@@ -663,7 +663,7 @@ object AardinkWeb {
     private var nextModel = 1
     private var onDidCreateModel: ((AardinkModelHandle) -> Unit)? = null
 
-    /** What [registerEditorOpener]'s openers are called through, once. */
+    /** What `registerEditorOpener`'s openers are called through, once. */
     private var onOpenEditor: ((AardinkEditorHandle, String, String) -> Unit)? = null
 
     /**
@@ -918,7 +918,7 @@ object AardinkWeb {
     }
 
     /**
-     * Registers the one function that opens another file, for [registerEditorOpener]'s openers: called
+     * Registers the one function that opens another file, for `registerEditorOpener`'s openers: called
      * with the editor a definition, a reference or a link was followed in, the target's URI (a model's,
      * where one has that name for a language server) and where in it, Monaco's `IRange` as JSON
      * (1-based, an empty range for a place); `null` removes it, and nothing opens another file then.

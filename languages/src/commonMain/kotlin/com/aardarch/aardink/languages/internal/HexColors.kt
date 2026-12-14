@@ -24,7 +24,7 @@ import kotlin.math.roundToInt
 
 /**
  * Hex colours as the built-in services read and write them: `#rgb`, `#rrggbb` and, with alpha,
- * `#rgba` and `#rrggbbaa` as CSS writes them, or `#argb` and `#aarrggbb` with [alphaFirst], as
+ * `#rgba` and `#rrggbbaa` as CSS writes them, or `#argb` and `#aarrggbb` with `alphaFirst`, as
  * Android resources do.
  */
 internal object HexColors {

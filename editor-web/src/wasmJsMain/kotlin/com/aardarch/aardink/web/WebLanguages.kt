@@ -248,7 +248,7 @@ private fun providersOver(dispatcher: suspend (String, String, String) -> String
 /** [provider] if the page has the provider [name] (see [has]), else null. */
 private fun <F> Set<String>?.ifHas(name: String, provider: F): F? = if (has(name)) provider else null
 
-/** Whether a page that says which providers it has ([provided]) has [name]; one that does not say has them all. */
+/** Whether a page that says which providers it has (`provided`) has [name]; one that does not say has them all. */
 private fun Set<String>?.has(name: String): Boolean = this == null || name in this
 
 /** The names of the providers a definition says the page has (its `provided`), or null when it does not say. */
@@ -261,7 +261,7 @@ internal fun providedIn(definitionJson: String): Set<String>? =
  * A registered language's service: the host's providers ([JsProviderService]) first, then a
  * language [server]'s if one follows the editor, then what [base] (the language it extends) has,
  * each by [CompositeLanguageService]'s rules. With [inheritCompletions] the base's completions come
- * last, and [ownTriggerCharacters] (those the definition gave, if any) add to the base's; without
+ * last, and `ownTriggerCharacters` (those the definition gave, if any) add to the base's; without
  * it, they replace them. On top of the composite's rules: an answer `{ suggestions, exclusive: true }`
  * leaves out the base's completions for that request (a server's still come), and whether the list
  * is asked for again on each keystroke is the host's answer's `incomplete` alone.

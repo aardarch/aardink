@@ -65,7 +65,7 @@ internal class EditorPointerHandler(private val view: EditorView, private val co
 
     /**
      * Called on every press in the text, before it moves the selection: focus and the keyboard. With
-     * [typing] false it is on something a click runs, which wants neither: on Android, focus alone
+     * `typing` false it is on something a click runs, which wants neither: on Android, focus alone
      * can bring up the keyboard.
      */
     var onPress: (touch: Boolean, typing: Boolean) -> Unit = { _, _ -> }
@@ -80,8 +80,8 @@ internal class EditorPointerHandler(private val view: EditorView, private val co
     var handwriting: () -> Boolean = { false }
 
     /**
-     * A stylus stroke passed the handwriting slop ([active] true), after it placed the caret where the
-     * stroke began; then its end ([active] false), whether it lifted or the input method took it over.
+     * A stylus stroke passed the handwriting slop (`active` true), after it placed the caret where the
+     * stroke began; then its end (`active` false), whether it lifted or the input method took it over.
      */
     var onHandwriting: (active: Boolean) -> Unit = {}
 

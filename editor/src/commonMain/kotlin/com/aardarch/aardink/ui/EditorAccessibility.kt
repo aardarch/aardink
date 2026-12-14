@@ -205,7 +205,7 @@ internal fun lineAnnouncement(
     return (listOf(strings.lineAnnouncement(line + 1, text)) + lineStatus(strings, state, foldState, diagnostics, line)).joinToString(", ")
 }
 
-/** [EditorCommand.AnnounceLineStatus]: the caret's line and column, then what the gutter shows there. */
+/** [com.aardarch.aardink.core.EditorCommand.AnnounceLineStatus]: the caret's line and column, then what the gutter shows there. */
 internal fun caretStatus(strings: EditorStrings, state: CodeEditorState, foldState: FoldState?, diagnostics: DiagnosticLines): String {
     val (line, column) = state.document.offsetToLineCol(state.selection.end)
     return (

@@ -115,7 +115,7 @@ internal class EditorController(val state: CodeEditorState, val view: EditorView
 
     var readOnly by mutableStateOf(false)
 
-    /** The strings the text node says, from the layout's [LocalEditorStrings]. */
+    /** The strings the text node says, from the layout's [com.aardarch.aardink.ui.LocalEditorStrings]. */
     var strings by mutableStateOf(EditorStrings.Default)
 
     /** Tab and Shift+Tab move focus instead of indenting: [com.aardarch.aardink.ui.EditorOptions.tabFocusMode], or Ctrl+M. */

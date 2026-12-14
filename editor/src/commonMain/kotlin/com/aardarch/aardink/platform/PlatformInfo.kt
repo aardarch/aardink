@@ -20,7 +20,7 @@ import com.aardarch.aardink.ui.KeyboardToolbarPlacement
 /**
  * Static facts about the host platform that the editor UI has to branch on.
  *
- * Kept here because [expect]/[actual] declarations live only under this package; UI code reads
+ * Kept here because `expect`/`actual` declarations live only under this package; UI code reads
  * these properties rather than testing for a platform itself.
  */
 expect object PlatformInfo {
