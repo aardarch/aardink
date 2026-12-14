@@ -64,6 +64,19 @@ class FoldStateTest {
     }
 
     @Test
+    fun `a fold whose end moves stays folded over its new range`() {
+        val state = FoldState()
+        state.updateFoldableRanges(listOf(FoldRange(2, 46)))
+        state.toggle(2)
+
+        // The same first line, a shorter range: a diff's unchanged region once the diff is known.
+        state.updateFoldableRanges(listOf(FoldRange(2, 4), FoldRange(17, 27)))
+
+        assertTrue(state.isFolded(2))
+        assertEquals(listOf(FoldRange(2, 4)), state.foldedRanges())
+    }
+
+    @Test
     fun `foldAll folds every foldable range`() {
         val state = FoldState()
         state.updateFoldableRanges(listOf(FoldRange(0, 5), FoldRange(10, 15), FoldRange(20, 25)))
