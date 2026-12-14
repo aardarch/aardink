@@ -16,7 +16,7 @@
 
 # Aardink roadmap
 
-Status: **in progress**, drafted 2026-10-22; the table below is current as of 2026-12-13. Continues
+Status: **in progress**, drafted 2026-10-22; the table below is current as of 2026-12-14. Continues
 [`AARDINK_0.6_PLAN.md`](AARDINK_0.6_PLAN.md), which stays as the record of 0.6. In §1 to §8, facts
 about the code are as of `v0.6.2` (commit `3fbaef6`); §9, from 0.12 on, is as of `v0.11.0`. There
 is no 1.0: each release raises the minor (§9).
@@ -33,8 +33,8 @@ is no 1.0: each release raises the minor (§9).
 | 0.11 | Released 2026-11-20 | Not in the roadmap: stylus handwriting on Android 14 and later, handed to the input method as `BasicTextField` does, and a stylus tip that taps, long-presses and scrolls as a finger does. |
 | 0.12 | Released 2026-11-23 (0.12.1 on 2026-12-03); spike 2026-11-22 (`docs/spikes/0.12-diff-rows.md`), ledger approved as a whole 2026-11-22 (§17; as built in §17.1) | §9.1: the diff editor, side by side and inline, with the web's `createDiffEditor`; `semanticTokens/range` and the HTML body rescan carried in. |
 | 0.13 | Built on branch `feat/0.13`; ledger approved as a whole 2026-12-13 (§18), with a model refused in a second editor and a server opening every model of its language; as built in §18.1, migration in `docs/MIGRATION_0.13.md`. Released 2026-12-13 | §9.2: models and view state. |
-| 0.14 | Built on branch `feat/0.14` 2026-12-13, not merged. Ledger approved as a whole 2026-12-13 (§19), with the differences in §19.1, migration in `docs/MIGRATION_0.14.md`. The web spike is half done (`docs/spikes/0.14-web-accessibility.md`): what a headless browser shows is recorded, what a reader says is not. The checks by hand (`docs/ACCESSIBILITY.md`) have not been run | §9.3: accessibility, and the string table 0.15 was to bring, so that what a screen reader says is never a literal. The table only, in US English: no other language ships in 0.14. |
-| 0.15 | Planned | §9.4: i18n on 0.14's string table: British English (`en-GB`, `en-AU`) first, then Brazilian Portuguese and others, the web's `locale`, strings as data. |
+| 0.14 | Released 2026-12-14. Built on branch `feat/0.14` 2026-12-13, merged in #71. Ledger approved as a whole 2026-12-13 (§19), with the differences in §19.1, migration in `docs/MIGRATION_0.14.md`. The web spike is half done (`docs/spikes/0.14-web-accessibility.md`): what a headless browser shows is recorded, what a reader says is not. The checks by hand (`docs/ACCESSIBILITY.md`) have not been run | §9.3: accessibility, and the string table 0.15 was to bring, so that what a screen reader says is never a literal. The table only, in US English: no other language ships in 0.14. |
+| 0.15 | Planned. Ledger drafted 2026-12-14 (§20), not approved | §9.4: i18n on 0.14's string table: British English (`en-GB`, `en-AU`) first, then Brazilian Portuguese and others, the web's `locale`, strings as data. |
 | 0.16 | Planned | §9.5: the API stability policy. |
 
 ## 1. Where 0.6.2 stands
@@ -539,7 +539,7 @@ The work:
 
 ### 9.3 0.14: accessibility and the string table (`:editor`, `:editor-web`)
 
-Revised 2026-12-13, after 0.13. The ledger is §19.
+Revised 2026-12-13, after 0.13. The ledger is §19. Released 2026-12-14.
 
 - **The string table first**, moved here from §9.4. Accessibility is mostly new strings: what is
   announced, what a popup is called, the accessible diff viewer. Written as literals in 0.14 and
@@ -570,7 +570,8 @@ Revised 2026-12-13, after 0.13. The ledger is §19.
 ### 9.4 0.15: the rest of i18n (`:editor`, `:editor-web`)
 
 Revised 2026-12-13: the table itself moved to 0.14 (§9.3), in US English only. Every language
-other than that, and every way of choosing one, is here.
+other than that, and every way of choosing one, is here. After 0.14 (2026-12-14), the ledger is
+drafted in §20.
 
 - Finding a language: `EditorStrings.forLanguageTag(tag)`, by BCP 47's fallback (the tag, then the
   tag without its last subtag, then US English), and a `locale` option on the web. The editor
@@ -1662,6 +1663,133 @@ in it was built too. The wave did not overrun. What differs from the ledger, and
 | The web | As listed. `ariaLabel` overrides `editorName` through a subclass of the table. No DOM mirror: Compose 1.13 mirrors the semantics into the DOM itself (the spike) | |
 | Performance | `perf.mjs --a11y` at the plain run's limits, gated in CI after the semantic run. `:editor:jvmPerfTest` types the same keys again with the mode on and gates `a11yKeyToIdleP95Ms` at 50 ms (8.6 ms, against 10.9 off). On the web the mode's key p95 was 23 to 26 ms where the plain run's was 62 to 72 ms on the same machine in the same hour: no cost that can be told from noise | |
 | The checks by hand | `docs/ACCESSIBILITY.md`: the list, and a record in which every platform is "Not run" | No reader could be run while building |
+
+## 20. API ledger for 0.15
+
+Drafted on 2026-12-14 from §9.4, against `main` at `v0.14.0`. **Not approved.** Every choice below is
+proposed, and each symbol is named as it would be, not as it is.
+
+### What §9.4 found in the code
+
+| §9.4 item | As of `v0.14.0` |
+| --- | --- |
+| The table | `open class EditorStrings` (`ui/EditorStrings.kt`), in US English: a property for each fixed string, a function for each with a number or a name in it. `EditorStrings.Default`, and `LocalEditorStrings`, which gives it. No other language |
+| Finding a language | Nothing: no `forLanguageTag`, and nothing reads the system's locale. A host subclasses the table and provides it |
+| Plurals | Five functions choose between two wordings by `count == 1`, in Kotlin: `foldedLines`, `problemCount` (twice, for errors and warnings), `referencesCount`, `diffUnchangedLines` and `diffMoreDeletedLines`. Right for English, and for no language with more than two forms |
+| Strings by kind | `severityName(DiagnosticSeverity)` and `symbolKindLabel(SymbolKind)` answer by `when`. A form as data needs a key for each kind |
+| Strings as data | None: no JSON form and no parser. `EditorThemeParser` is the precedent for JSON in `:editor`, on `kotlinx-serialization-json` |
+| The web | `webStrings(ariaLabel)` (`AardinkWeb.kt`, also the diff editor's in `WebDiff.kt`) subclasses the table to rename the editor, and that is all. No `locale` in `WebEditorOptions` or `index.d.ts`, no strings from JavaScript |
+| Right to left | Nothing in `ui/` acts on the layout direction: the two popup position providers (`EditorPopupLayer.kt`) are handed it and place the popup the same way whatever it is. The text itself is left to right, as code is |
+| Longer text | Not checked. The find panel's row and the touch chips are one line and do not wrap (§9.4) |
+| The guard | `EditorStringsTest` (`jvmTest`) fails on a blank string and on a quoted literal in `ui/`. It knows one language |
+| #57 | Open, on its own branch, last changed 2026-12-01 and not reworked onto 0.14's table. Its Portuguese text is in `EditorStringsPtBr.kt` there |
+
+### Choices behind the ledger
+
+| Choice | Proposed | Why |
+| --- | --- | --- |
+| How 0.15 lands | One `feat/0.15` branch, one PR, as 0.8 to 0.14. The lookup and British English are its first unit of work | The smallest proof that a language overrides only what it changes, before a full translation leans on it (§9.4) |
+| Finding a language | `EditorStrings.forLanguageTag(tag)`, by BCP 47's fallback: the tag, then the tag without its last subtag, then US English. Case and `_` for `-` are forgiven. It never returns null | §9.4 |
+| Who chooses | The host, by asking: `LocalEditorStrings provides EditorStrings.forLanguageTag(tag)`. The editor still reads no locale by itself, and there is still no `EditorOptions.languageTag` | §19: an app only in English must not show another language after an update, and two ways in, of which one silently wins |
+| British English | For `en-GB` and `en-AU`, and so for `en-NZ`, `en-IE` and `en-ZA` by a list, not by fallback: `en` alone is US English. A handful of overrides ("Colour") | §9.4. BCP 47's fallback takes `en-AU` to `en`, not to `en-GB` |
+| Brazilian Portuguese | For `pt-BR` and `pt`: #57's text as overrides over the base, with the credit §19 set out. What 0.14 added after #57 was written is translated or left in English, and the changelog says which | §19, "Pull request #57" |
+| Where languages live | In `:editor` to begin with. Measured in `aardink-web.wasm` when Portuguese lands; if a language costs more than the bundle's allowance can carry release after release, they move to an artifact of their own before the release, and `forLanguageTag` with them | §9.4. The ceiling is 2 % a release (see "The bundle before 0.15") |
+| Strings as data | A JSON form of the table: a key for each member, named as the member is; `{name}` placeholders named as the parameters are; an object of CLDR's plural categories (`zero`, `one`, `two`, `few`, `many`, `other`) where a member counts. `EditorStrings.fromJson(json, base)` gives a table that is `base` for every key the JSON leaves out | §9.4: `one` and `other` alone are wrong for Russian, Polish and Arabic |
+| Which category a number takes | The plural rules of the languages that ship, and of those a guide names, written in Kotlin in `:editor`. No ICU and no dependency: common Kotlin has neither, and `Intl.PluralRules` is the web's alone | No new runtime dependency (AGENTS.md) |
+| An unknown key or a bad placeholder in JSON | The key is ignored and reported in a list the caller can read; the rest loads | A table from a later version must load in an earlier one |
+| The web | A `locale` option (a BCP 47 tag, `null` by default for US English), on the editor and the diff editor, changed by `updateOptions`. Strings from JavaScript in the JSON form, registered for a tag; `ariaLabel` still wins for the editor's name. `navigator.language` is not read: the page passes it if it wants it | §9.4, and "Who chooses" |
+| Right to left | The chrome follows the layout direction the host gives (`LocalLayoutDirection`): the find panel, the dialogs, the popups' rows, the toolbar. The text, the gutter and the minimap stay left to right in every locale | Code is left to right. Bidirectional text inside a line is not this item |
+| Longer text | The find panel's row and the touch chips checked with a table whose every string is half as long again, by a Roborazzi scene, and made to wrap or shorten where they clip | §9.4; §19 held translations back for this |
+| The guide | `docs/I18N.md`: how a host chooses a language, overrides a string, loads JSON, and how a language is added to the editor | §9.4 |
+
+### Pull request #57
+
+As §19 left it: [#57](https://github.com/aardarch/aardink/pull/57) stays open until Portuguese is in
+`main`. If its author reworks it onto 0.14's table before then, it is merged in place of the line
+above; otherwise it is closed with a note that says where its work went. Either way the commits that
+carry its text have a `Co-authored-by:` trailer for its author, and the changelog names them.
+
+### `:editor`, new
+
+| Symbol | Item |
+| --- | --- |
+| `EditorStrings.forLanguageTag(tag: String): EditorStrings`, on the companion | §9.4 finding a language |
+| `EditorStrings.availableLanguageTags: List<String>`, on the companion | §9.4 finding a language |
+| The languages themselves, reached through `forLanguageTag` only: no public class for each | §9.4 British English, Portuguese |
+| `EditorStrings.fromJson(json: String, base: EditorStrings = Default)`, and what it reports of the keys it did not take | §9.4 strings as data |
+| A member of `EditorStrings` for any string the build finds it needs | As §19.1's second row |
+
+### `:languages` and `:languages-lsp`, new
+
+| Symbol | Item |
+| --- | --- |
+| No new symbol. A language's own names and a server's messages are not the editor's strings | As §19 |
+
+### `:editor-web` and the npm package, new
+
+| Symbol | Item |
+| --- | --- |
+| Option `locale` (`string \| null`) on the editor and the diff editor | §9.4 web |
+| `registerStrings(tag, strings)`, in the JSON form, returning a disposable | §9.4 strings as data |
+| `WebEditorOptions.locale`, and what `AardinkWeb` needs behind the two lines above | §9.4 web |
+
+### Breaking
+
+| Symbol | Change | Item |
+| --- | --- | --- |
+| `WebEditorOptions` | Gains a constructor parameter (recompile) | §9.4 web |
+| The find panel and the touch chips | May wrap or shorten where they were one line, if the check with longer text asks for it; screenshot tests of them are recorded again | §9.4 longer text |
+| The chrome under a right-to-left layout direction | Mirrors, where it was left to right whatever the host gave | §9.4 right to left |
+| Nothing else is meant to break | A host that provides no strings and no `locale` sees US English, as in 0.14 | |
+
+### Not in 0.15
+
+- The API stability policy, `@ExperimentalAardinkApi` and the deprecation rule: 0.16 (§9.5).
+- Following the system's or the browser's locale without the host asking: in no version.
+- `EditorOptions.languageTag`: the CompositionLocal stays the one way in Kotlin (§19).
+- Translating what a language service or a server says, and the built-in languages' own names.
+- Bidirectional text inside a line, and a right-to-left text area.
+- Formatting numbers by locale (digits, separators): line numbers and counts stay as Kotlin prints them.
+- The checks by hand with TalkBack, NVDA and VoiceOver, which 0.14 left "Not run" (`docs/ACCESSIBILITY.md`):
+  they are 0.14's, run when a reader can be, and not part of this ledger.
+
+### If the wave overruns
+
+In this order, each to the next minor: right-to-left chrome, strings registered from JavaScript, the
+JSON form. The lookup, British English, Brazilian Portuguese, the web's `locale` and the check with
+longer text are the release.
+
+### Notes for the build
+
+- `EditorStringsTest` grows with the languages: no language has a blank string, each overrides only
+  members the base has, and a function's placeholders are all used. A test over `forLanguageTag`
+  for the fallback, tag by tag.
+- The JSON form has a test that writes the base as JSON, reads it back and compares every member, so
+  a member added later without a key fails.
+- `docs/MIGRATION_0.15.md` is written as built, as 0.14's was, and README's "Upgrading?" note gains it.
+- The ABI dumps change (`updateAbiAll`); `index.d.ts`, `ExportsTemplate.kt` and `:sample-web`'s
+  `Exports.kt` stay in step.
+- The bundle is measured after British English and again after Portuguese, for "Where languages live".
+
+### The bundle before 0.15
+
+As `v0.14.0`'s release commit recorded it (`tools/vite-smoke/bundle-size.json`), against 0.13.0's:
+
+| File | Gzipped, 0.13.0 | Gzipped, 0.14.0 | Change | Gated |
+| --- | --- | --- | --- | --- |
+| `aardink-web.wasm` | 1,845,991 | 1,866,084 | +1.09 % | Yes; new ceiling 1,903,405 |
+| `skiko.wasm` | 3,063,455 | 3,063,455 | | Yes; ceiling 3,124,724 |
+| `skiko.mjs` | 82,030 | 82,030 | | No |
+| `aardink-web.import-object.mjs` | 10,890 | 10,890 | | No |
+| `js-skiko-reexport-symbols.mjs` | 9,248 | 9,248 | | No |
+| `aardink-web.mjs` | 1,435 | 1,088 | −24.2 % | No |
+| `aardink-web.js-builtins.mjs` | 607 | 607 | | No |
+| All | 5,013,656 | 5,033,402 | +0.39 % | |
+
+- `aardink-web.wasm` grew 1.09 % with the string table, the screen-reader mode and the diff viewer,
+  inside the allowance. 0.15 has 37,321 bytes gzipped before its gate fails: that is what the
+  languages, the plural rules and the JSON parser share.
+- Compose did not move, so neither did Skiko's files.
 
 ## 13. Verification
 

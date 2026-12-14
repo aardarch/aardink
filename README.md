@@ -13,7 +13,10 @@ draws only the lines on screen, so a keystroke costs the same in a 5,000-line fi
 [![minSdk](https://img.shields.io/badge/minSdk-26-brightgreen.svg)](#requirements)
 [![Platforms](https://img.shields.io/badge/platforms-Android%20%7C%20JVM%20%7C%20Wasm-blue.svg)](#requirements)
 
-> **Upgrading?** From 0.9, [`docs/MIGRATION_0.10.md`](docs/MIGRATION_0.10.md); from 0.8,
+> **Upgrading?** From 0.13, [`docs/MIGRATION_0.14.md`](docs/MIGRATION_0.14.md); from 0.12,
+> [`docs/MIGRATION_0.13.md`](docs/MIGRATION_0.13.md); from 0.10 or 0.11,
+> [`docs/MIGRATION_0.12.md`](docs/MIGRATION_0.12.md); from 0.9,
+> [`docs/MIGRATION_0.10.md`](docs/MIGRATION_0.10.md); from 0.8,
 > [`docs/MIGRATION_0.9.md`](docs/MIGRATION_0.9.md); from 0.7,
 > [`docs/MIGRATION_0.8.md`](docs/MIGRATION_0.8.md); from 0.6,
 > [`docs/MIGRATION_0.7.md`](docs/MIGRATION_0.7.md); from 0.5, which had a different text field
