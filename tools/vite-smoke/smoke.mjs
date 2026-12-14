@@ -1532,11 +1532,11 @@ async function configurationCheck(page) {
 }
 
 /**
- * The `locale` option, on the editor and the diff editor: taken at creation, changed by
- * `updateOptions` and set back to `null`, without an error, and the editor still edits. Strings
- * registered for a tag, as an object and as JSON text, while an editor shows it, and disposed; text
- * that is not a JSON object is refused. Which strings a tag gives is the wasm tests'
- * (`WebLocaleTest`): the canvas does not show them to a page.
+ * The `locale` option and `registerStrings`, read where a screen reader reads them: Compose mirrors
+ * the editor's semantics into a shadow root, where the text is a `textbox` named by `editorName`.
+ * The name follows `locale` at creation and through `updateOptions`, strings registered for the tag
+ * while the editor shows it, their disposal, and `null`; `ariaLabel` wins over all of them. The diff
+ * editor takes `locale` too. Strings that are not a JSON object are refused.
  */
 async function localeCheck(page) {
   setPhase('locale');
@@ -1546,35 +1546,70 @@ async function localeCheck(page) {
     window.__smokeDiff = undefined;
     document.getElementById('check')?.remove();
     const { createEditor, createDiffEditor, registerStrings } = window.__aardink;
-    const fromObject = await registerStrings('sv', { cut: 'Klipp ut', foldedLines: { one: 'hopfälld, {count} rad', other: 'hopfällda, {count} rader' } });
-    const editor = await createEditor(eval(mount), undefined, { value: 'one', locale: 'pt-BR', ariaLabel: 'Consulta' });
+    const box = eval(mount);
+    const pause = (ms = 300) => new Promise((r) => setTimeout(r, ms));
+    // The names of the textboxes under the mount, through the shadow roots Compose mirrors into.
+    const names = () => {
+      const found = [];
+      const walk = (root) => {
+        for (const e of root.querySelectorAll('*')) {
+          if (e.getAttribute('role') === 'textbox') found.push(e.getAttribute('aria-label'));
+          if (e.shadowRoot) walk(e.shadowRoot);
+        }
+      };
+      walk(box);
+      return found;
+    };
+    const seen = {};
+    const editor = await createEditor(box, undefined, { value: 'one', locale: 'pt-BR' });
     window.__smokeEditor = editor;
-    await new Promise((r) => setTimeout(r, 300));
+    await pause(1000);
+    seen.portuguese = names();
     editor.updateOptions({ locale: 'sv-SE' });
-    await new Promise((r) => setTimeout(r, 200));
-    const fromText = await registerStrings('sv-SE', '{"copy": "Kopiera nu"}');
-    await new Promise((r) => setTimeout(r, 200));
+    await pause();
+    seen.swedish = names();
+    const fromObject = await registerStrings('sv', { editorName: 'Min kodredigerare', foldedLines: { one: '{count} rad', other: '{count} rader' } });
+    await pause();
+    seen.registered = names();
+    const fromText = await registerStrings('sv-SE', '{"editorName": "Närmare taggen"}');
+    await pause();
+    seen.closerTag = names();
     fromText.dispose();
     fromText.dispose();
+    await pause();
+    seen.closerDisposed = names();
+    editor.updateOptions({ ariaLabel: 'Fråga' });
+    await pause();
+    seen.ariaLabel = names();
     fromObject.dispose();
-    const refused = await registerStrings('sv', '[1]').then(() => false, (e) => /not a JSON object/.test(e.message));
-    editor.updateOptions({ locale: null });
+    editor.updateOptions({ ariaLabel: null, locale: null });
+    await pause();
+    seen.none = names();
     editor.setValue('two');
-    const value = editor.getValue();
+    seen.value = editor.getValue();
     editor.dispose();
-    const diff = await createDiffEditor(eval(mount), { original: 'a', modified: 'b', locale: 'en-GB' });
-    await new Promise((r) => setTimeout(r, 300));
-    diff.updateOptions({ locale: 'pt' });
-    await new Promise((r) => setTimeout(r, 200));
-    const modified = diff.getModifiedEditor().getValue();
-    diff.dispose();
     window.__smokeEditor = undefined;
-    return { value, modified, refused };
+    const diff = await createDiffEditor(box, { original: 'a', modified: 'b', locale: 'pt' });
+    await pause(1000);
+    seen.diff = names();
+    diff.updateOptions({ locale: 'en-GB' });
+    await pause();
+    seen.diffBack = names();
+    diff.dispose();
+    seen.refused = await registerStrings('sv', '[1]').then(() => false, (e) => /not a JSON object/.test(e.message));
+    return seen;
   }, MOUNT);
+  const only = (list, name) => Array.isArray(list) && list.length > 0 && list.every((n) => n === name);
   return {
-    'locale is taken and changed on the editor': result.value === 'two',
-    'locale is taken and changed on the diff editor': result.modified === 'b',
-    'registerStrings takes an object or JSON text, disposes, and refuses what is not an object': result.refused === true,
+    'locale names the editor in its language': only(result.portuguese, 'Editor de código'),
+    'updateOptions changes the locale': only(result.swedish, 'Kodredigerare'),
+    'registerStrings renames an open editor, by a tag above its locale': only(result.registered, 'Min kodredigerare'),
+    'strings registered for the locale itself win over its parent tag\'s': only(result.closerTag, 'Närmare taggen'),
+    'disposing them gives the parent tag\'s back': only(result.closerDisposed, 'Min kodredigerare'),
+    'ariaLabel wins over registered strings': only(result.ariaLabel, 'Fråga'),
+    'a null locale is US English again': only(result.none, 'Code editor') && result.value === 'two',
+    'the diff editor takes the locale on both sides': only(result.diff, 'Editor de código') && only(result.diffBack, 'Code editor'),
+    'registerStrings refuses what is not a JSON object': result.refused === true,
   };
 }
 
