@@ -2222,6 +2222,10 @@ open class com.aardarch.aardink.ui/EditorStrings { // com.aardarch.aardink.ui/Ed
     final object Companion { // com.aardarch.aardink.ui/EditorStrings.Companion|null[0]
         final val Default // com.aardarch.aardink.ui/EditorStrings.Companion.Default|{}Default[0]
             final fun <get-Default>(): com.aardarch.aardink.ui/EditorStrings // com.aardarch.aardink.ui/EditorStrings.Companion.Default.<get-Default>|<get-Default>(){}[0]
+        final val availableLanguageTags // com.aardarch.aardink.ui/EditorStrings.Companion.availableLanguageTags|{}availableLanguageTags[0]
+            final fun <get-availableLanguageTags>(): kotlin.collections/List<kotlin/String> // com.aardarch.aardink.ui/EditorStrings.Companion.availableLanguageTags.<get-availableLanguageTags>|<get-availableLanguageTags>(){}[0]
+
+        final fun forLanguageTag(kotlin/String): com.aardarch.aardink.ui/EditorStrings // com.aardarch.aardink.ui/EditorStrings.Companion.forLanguageTag|forLanguageTag(kotlin.String){}[0]
     }
 }
 

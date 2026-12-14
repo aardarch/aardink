@@ -28,6 +28,7 @@ import com.aardarch.aardink.core.CodeEditorState
 import com.aardarch.aardink.core.DiagnosticSeverity
 import com.aardarch.aardink.core.SymbolKind
 import java.io.File
+import java.lang.reflect.Method
 import java.lang.reflect.Modifier
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -35,29 +36,77 @@ import kotlin.test.assertTrue
 import kotlin.test.fail
 
 class EditorStringsTest {
-    /** Every member of the table, called with sample arguments where it takes any, by its JVM name. */
+    /**
+     * Every member of the table, called with sample arguments where it takes any, by its JVM name. Each
+     * argument differs from the others (numbers from 7 up, text `arg1` and on), so [placeholdersAreAllUsed]
+     * can tell which ones a wording left out.
+     */
     private fun allStrings(strings: EditorStrings): Map<String, String> = EditorStrings::class.java.declaredMethods
         .filter { Modifier.isPublic(it.modifiers) && !Modifier.isStatic(it.modifiers) && it.returnType == String::class.java }
-        .associate { method ->
-            val args = method.parameterTypes.map<Class<*>, Any> { type ->
-                when (type) {
-                    Int::class.javaPrimitiveType -> 3
-                    String::class.java -> "x"
-                    SymbolKind::class.java -> SymbolKind.Class
-                    DiagnosticSeverity::class.java -> DiagnosticSeverity.Error
-                    else -> fail("No sample argument for ${method.name}'s ${type.simpleName}")
-                }
-            }
-            method.name to method.invoke(strings, *args.toTypedArray()) as String
+        .associate { method -> method.name to method.invoke(strings, *sampleArguments(method).toTypedArray()) as String }
+
+    private fun sampleArguments(method: Method): List<Any> = method.parameterTypes.mapIndexed { index, type ->
+        when (type) {
+            Int::class.javaPrimitiveType -> 7 + index
+            String::class.java -> "arg${index + 1}"
+            SymbolKind::class.java -> SymbolKind.Class
+            DiagnosticSeverity::class.java -> DiagnosticSeverity.Error
+            else -> fail("No sample argument for ${method.name}'s ${type.simpleName}")
         }
+    }
+
+    /** The editor's own languages, by a tag of each, US English first. */
+    private val languages: Map<String, EditorStrings> = EditorStrings.availableLanguageTags
+        .associateWith { EditorStrings.forLanguageTag(it) }
+        .entries.distinctBy { System.identityHashCode(it.value) }
+        .associate { it.key to it.value }
 
     @Test
     fun noStringIsBlank() {
-        val all = allStrings(EditorStrings.Default)
-        assertTrue(all.size > 50, "the table was read: ${all.size} members")
-        val blank = all.filterValues { it.isBlank() }.keys
-        assertTrue(blank.isEmpty(), "blank strings: $blank")
-        for (kind in SymbolKind.entries) assertTrue(EditorStrings.Default.symbolKindLabel(kind).isNotBlank(), "$kind has no label")
+        assertTrue(languages.size > 1, "the languages were found: ${languages.keys}")
+        for ((tag, strings) in languages) {
+            val all = allStrings(strings)
+            assertTrue(all.size > 50, "$tag: the table was read: ${all.size} members")
+            val blank = all.filterValues { it.isBlank() }.keys
+            assertTrue(blank.isEmpty(), "$tag: blank strings: $blank")
+            for (kind in SymbolKind.entries) assertTrue(strings.symbolKindLabel(kind).isNotBlank(), "$tag: $kind has no label")
+            for (severity in DiagnosticSeverity.entries) {
+                assertTrue(
+                    strings.severityName(severity).isNotBlank(),
+                    "$tag: $severity has no name",
+                )
+            }
+        }
+    }
+
+    /**
+     * Each function's wording says every number and every text it is given, in every language: a
+     * translation that drops `$count` or the name being renamed is caught here. The kinds (a symbol's,
+     * a problem's) are words chosen by the function, not text in it, and a completion's detail is optional.
+     */
+    @Test
+    fun placeholdersAreAllUsed() {
+        val functions = EditorStrings::class.java.declaredMethods.filter {
+            Modifier.isPublic(it.modifiers) && !Modifier.isStatic(it.modifiers) && it.returnType == String::class.java &&
+                it.parameterCount > 0
+        }
+        for ((tag, strings) in languages) {
+            for (method in functions) {
+                val args = sampleArguments(method)
+                val text = method.invoke(strings, *args.toTypedArray()) as String
+                for (arg in args) {
+                    if (arg is SymbolKind || arg is DiagnosticSeverity) continue
+                    assertTrue(arg.toString() in text, "$tag: ${method.name} leaves out $arg: \"$text\"")
+                }
+            }
+        }
+    }
+
+    @Test
+    fun britishEnglishChangesOnlyTheColours() {
+        val base = allStrings(EditorStrings.Default)
+        val changed = allStrings(EditorStrings.forLanguageTag("en-GB")).filter { (name, value) -> base[name] != value }
+        assertEquals(setOf("getColor", "getPickColor", "getColorPickerName"), changed.keys)
     }
 
     @Test
@@ -99,7 +148,7 @@ class EditorStringsTest {
         )
         // A template's expressions are code, not text: "${line + 1}" is a number.
         val template = Regex("""\$\{[^}]*}|\$[A-Za-z_][A-Za-z0-9_]*""")
-        val found = ui.walkTopDown().filter { it.extension == "kt" && it.name != "EditorStrings.kt" }.flatMap { file ->
+        val found = ui.walkTopDown().filter { it.extension == "kt" && !it.name.startsWith("EditorStrings") }.flatMap { file ->
             file.readLines().withIndex().flatMap { (index, line) ->
                 if (line.trimStart().startsWith("*") || line.trimStart().startsWith("//")) return@flatMap emptyList()
                 handedTo.findAll(line).map { it.groupValues[1] }

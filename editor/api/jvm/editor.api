@@ -2351,6 +2351,8 @@ public class com/aardarch/aardink/ui/EditorStrings {
 }
 
 public final class com/aardarch/aardink/ui/EditorStrings$Companion {
+	public final fun forLanguageTag (Ljava/lang/String;)Lcom/aardarch/aardink/ui/EditorStrings;
+	public final fun getAvailableLanguageTags ()Ljava/util/List;
 	public final fun getDefault ()Lcom/aardarch/aardink/ui/EditorStrings;
 }
 

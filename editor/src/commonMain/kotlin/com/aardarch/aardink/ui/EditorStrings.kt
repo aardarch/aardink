@@ -39,7 +39,8 @@ import com.aardarch.aardink.core.SymbolKind
  *     CodeEditorLayout(state)
  * }
  * ```
- * The editor never chooses a language by itself: without a provider it is [Default].
+ * The editor has a few languages of its own, found by [forLanguageTag], and each of them is such a
+ * subclass of the US English base. It never chooses one by itself: without a provider it is [Default].
  */
 open class EditorStrings {
     // ── Clipboard and selection, in the touch toolbar and the context menu ──────────────────────
@@ -267,6 +268,25 @@ open class EditorStrings {
     companion object {
         /** US English: what [LocalEditorStrings] gives when nothing provides another. */
         val Default: EditorStrings = EditorStrings()
+
+        /**
+         * The editor's own table for a BCP 47 language [tag], such as `en-GB` or `pt-BR`: the tag
+         * itself if the editor has it, else the tag without its last subtag, and so on (`pt-BR-x-y`,
+         * `pt-BR`, `pt`), else [Default]. Case does not matter and `_` is read as `-`, so a
+         * platform's `en_GB` works as it is. Never null: a language the editor does not have is US
+         * English.
+         *
+         * The editor does not call this itself. A host that wants the user's language asks for it:
+         * ```kotlin
+         * CompositionLocalProvider(LocalEditorStrings provides EditorStrings.forLanguageTag(tag)) {
+         *     CodeEditorLayout(state)
+         * }
+         * ```
+         */
+        fun forLanguageTag(tag: String): EditorStrings = editorLanguageFor(tag) ?: Default
+
+        /** The tags [forLanguageTag] knows by name, US English's among them. Any tag below one of them is found too. */
+        val availableLanguageTags: List<String> get() = editorLanguages.keys.toList()
     }
 }
 
