@@ -724,7 +724,12 @@ class EditorSceneScreenshotTest {
                 }
             }
         }
-        composeTestRule.mainClock.advanceTimeBy(1_000)
+        // The block is coloured by a tokenizer on a background thread, which waitForIdle does not wait for.
+        composeTestRule.waitUntil(timeoutMillis = 5_000) {
+            composeTestRule.onAllNodes(hasText("package demo", substring = true)).fetchSemanticsNodes().any { node ->
+                node.config.getOrElse(SemanticsProperties.Text) { emptyList() }.any { it.spanStyles.isNotEmpty() }
+            }
+        }
         composeTestRule.waitForIdle()
         composeTestRule.onRoot().captureRoboImage("../screenshots/scene-codeblock.png", roborazziOptions = options)
     }
