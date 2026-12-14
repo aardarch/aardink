@@ -2352,6 +2352,8 @@ public class com/aardarch/aardink/ui/EditorStrings {
 
 public final class com/aardarch/aardink/ui/EditorStrings$Companion {
 	public final fun forLanguageTag (Ljava/lang/String;)Lcom/aardarch/aardink/ui/EditorStrings;
+	public final fun fromJson (Ljava/lang/String;Ljava/lang/String;Lcom/aardarch/aardink/ui/EditorStrings;)Lcom/aardarch/aardink/ui/JsonEditorStrings;
+	public static synthetic fun fromJson$default (Lcom/aardarch/aardink/ui/EditorStrings$Companion;Ljava/lang/String;Ljava/lang/String;Lcom/aardarch/aardink/ui/EditorStrings;ILjava/lang/Object;)Lcom/aardarch/aardink/ui/JsonEditorStrings;
 	public final fun getAvailableLanguageTags ()Ljava/util/List;
 	public final fun getDefault ()Lcom/aardarch/aardink/ui/EditorStrings;
 }
@@ -2426,6 +2428,95 @@ public final class com/aardarch/aardink/ui/GutterAnnotationKind : java/lang/Enum
 
 public final class com/aardarch/aardink/ui/HoverDocPopupKt {
 	public static final fun HoverDocPopup (Lcom/aardarch/aardink/core/HoverDoc;Lkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;II)V
+}
+
+public final class com/aardarch/aardink/ui/JsonEditorStrings : com/aardarch/aardink/ui/EditorStrings {
+	public static final field $stable I
+	public fun completionItem (Ljava/lang/String;Ljava/lang/String;II)Ljava/lang/String;
+	public fun diagnosticCounter (Ljava/lang/String;II)Ljava/lang/String;
+	public fun diffMoreDeletedLines (I)Ljava/lang/String;
+	public fun diffUnchangedLines (I)Ljava/lang/String;
+	public fun diffViewerChange (II)Ljava/lang/String;
+	public fun diffViewerLine (Ljava/lang/String;ILjava/lang/String;)Ljava/lang/String;
+	public fun foldedLines (I)Ljava/lang/String;
+	public fun getApply ()Ljava/lang/String;
+	public fun getBlankLine ()Ljava/lang/String;
+	public fun getCancel ()Ljava/lang/String;
+	public fun getColor ()Ljava/lang/String;
+	public fun getColorPickerName ()Ljava/lang/String;
+	public fun getCopy ()Ljava/lang/String;
+	public fun getCut ()Ljava/lang/String;
+	public fun getDiffAcceptChange ()Ljava/lang/String;
+	public fun getDiffLineAdded ()Ljava/lang/String;
+	public fun getDiffLineRemoved ()Ljava/lang/String;
+	public fun getDiffLineUnchanged ()Ljava/lang/String;
+	public fun getDiffNextChange ()Ljava/lang/String;
+	public fun getDiffPreviousChange ()Ljava/lang/String;
+	public fun getDiffRevertChange ()Ljava/lang/String;
+	public fun getDiffViewerClose ()Ljava/lang/String;
+	public fun getDiffViewerName ()Ljava/lang/String;
+	public fun getDismissDiagnostic ()Ljava/lang/String;
+	public fun getEditorName ()Ljava/lang/String;
+	public fun getFindCloseDescription ()Ljava/lang/String;
+	public fun getFindHideReplaceDescription ()Ljava/lang/String;
+	public fun getFindInSelection ()Ljava/lang/String;
+	public fun getFindMatchCaseDescription ()Ljava/lang/String;
+	public fun getFindNextMatchDescription ()Ljava/lang/String;
+	public fun getFindPlaceholder ()Ljava/lang/String;
+	public fun getFindPreserveCase ()Ljava/lang/String;
+	public fun getFindPreviousMatchDescription ()Ljava/lang/String;
+	public fun getFindReferences ()Ljava/lang/String;
+	public fun getFindRegexDescription ()Ljava/lang/String;
+	public fun getFindSearchAllFiles ()Ljava/lang/String;
+	public fun getFindShowReplaceDescription ()Ljava/lang/String;
+	public fun getFindWholeWordDescription ()Ljava/lang/String;
+	public fun getFormat ()Ljava/lang/String;
+	public fun getFormatDocument ()Ljava/lang/String;
+	public fun getFormatSelection ()Ljava/lang/String;
+	public fun getGoToDefinition ()Ljava/lang/String;
+	public fun getGoToLineConfirm ()Ljava/lang/String;
+	public fun getGoToLineLabel ()Ljava/lang/String;
+	public fun getGoToLineTitle ()Ljava/lang/String;
+	public fun getGoToSymbolPlaceholder ()Ljava/lang/String;
+	public fun getHoverName ()Ljava/lang/String;
+	public fun getInfo ()Ljava/lang/String;
+	public fun getNoMatchingSymbols ()Ljava/lang/String;
+	public fun getNoSymbols ()Ljava/lang/String;
+	public fun getParameterHintsName ()Ljava/lang/String;
+	public fun getPaste ()Ljava/lang/String;
+	public fun getPickColor ()Ljava/lang/String;
+	public final fun getPluralRulesKnown ()Z
+	public fun getProblemName ()Ljava/lang/String;
+	public fun getQuickFix ()Ljava/lang/String;
+	public fun getQuickFixMenu ()Ljava/lang/String;
+	public fun getQuickFixesAndActions ()Ljava/lang/String;
+	public fun getRenameConfirm ()Ljava/lang/String;
+	public fun getRenameNewNameLabel ()Ljava/lang/String;
+	public fun getRenameSymbol ()Ljava/lang/String;
+	public fun getRenameTitle ()Ljava/lang/String;
+	public fun getReplaceAllButton ()Ljava/lang/String;
+	public fun getReplaceButton ()Ljava/lang/String;
+	public fun getReplacePlaceholder ()Ljava/lang/String;
+	public fun getSelectAll ()Ljava/lang/String;
+	public fun getSuggestionsName ()Ljava/lang/String;
+	public fun getTabFocusModeOff ()Ljava/lang/String;
+	public fun getTabFocusModeOn ()Ljava/lang/String;
+	public fun getToolbarMoveLeft ()Ljava/lang/String;
+	public fun getToolbarMoveRight ()Ljava/lang/String;
+	public fun getToolbarRedo ()Ljava/lang/String;
+	public fun getToolbarUndo ()Ljava/lang/String;
+	public final fun getUnusedKeys ()Ljava/util/List;
+	public fun goToLineRange (I)Ljava/lang/String;
+	public fun lineAnnouncement (ILjava/lang/String;)Ljava/lang/String;
+	public fun lineOfLines (II)Ljava/lang/String;
+	public fun linePosition (II)Ljava/lang/String;
+	public fun problemCount (II)Ljava/lang/String;
+	public fun problemOnLine (Lcom/aardarch/aardink/core/DiagnosticSeverity;Ljava/lang/String;)Ljava/lang/String;
+	public fun referencesCount (I)Ljava/lang/String;
+	public fun renamePrompt (Ljava/lang/String;)Ljava/lang/String;
+	public fun severityName (Lcom/aardarch/aardink/core/DiagnosticSeverity;)Ljava/lang/String;
+	public fun symbolKindLabel (Lcom/aardarch/aardink/core/SymbolKind;)Ljava/lang/String;
+	public fun toolbarInsertChar (Ljava/lang/String;)Ljava/lang/String;
 }
 
 public final class com/aardarch/aardink/ui/KeyChord {
