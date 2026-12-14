@@ -42,7 +42,7 @@ import kotlin.test.assertTrue
 /** [EditorView]'s geometry with a real text measurer: hit-testing, carets, movement, scrolling. */
 class EditorViewTest {
 
-    private val measurer = TextMeasurer(createFontFamilyResolver(), LocaleList.current, Density(1f), LayoutDirection.Ltr, cacheSize = 0)
+    private val measurer = TextMeasurer(createFontFamilyResolver(), LocaleList("en-US"), Density(1f), LayoutDirection.Ltr, cacheSize = 0)
 
     private val textStyle = TextStyle(
         fontFamily = FontFamily.Monospace,
@@ -96,7 +96,7 @@ class EditorViewTest {
         val before = view.layoutFor(0)
         assertTrue(before === view.layoutFor(0), "cached")
         // Browser zoom or a move to another screen: a new Density (with its measurer) is a new style.
-        val zoomed = TextMeasurer(createFontFamilyResolver(), LocaleList.current, Density(2f, fontScale = 1.5f), LayoutDirection.Ltr, cacheSize = 0)
+        val zoomed = TextMeasurer(createFontFamilyResolver(), LocaleList("en-US"), Density(2f, fontScale = 1.5f), LayoutDirection.Ltr, cacheSize = 0)
         view.style = view.style!!.copy(measurer = zoomed)
         val after = view.layoutFor(0)
         assertTrue(after !== before)

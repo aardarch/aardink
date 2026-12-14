@@ -65,7 +65,7 @@ internal object InlineFixture {
         registerSkikoComposeImplementation()
     }
 
-    val measurer = TextMeasurer(createFontFamilyResolver(), LocaleList.current, Density(1f), LayoutDirection.Ltr, cacheSize = 0)
+    val measurer = TextMeasurer(createFontFamilyResolver(), LocaleList("en-US"), Density(1f), LayoutDirection.Ltr, cacheSize = 0)
 
     val textStyle = TextStyle(
         fontFamily = FontFamily.Monospace,

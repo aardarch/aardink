@@ -39,7 +39,7 @@ import kotlin.test.assertEquals
 /** Column (box) selections: the rows and columns they take, and the mouse and keys that make them. */
 class ColumnSelectionTest {
 
-    private val measurer = TextMeasurer(createFontFamilyResolver(), LocaleList.current, Density(1f), LayoutDirection.Ltr, cacheSize = 0)
+    private val measurer = TextMeasurer(createFontFamilyResolver(), LocaleList("en-US"), Density(1f), LayoutDirection.Ltr, cacheSize = 0)
 
     private val textStyle = TextStyle(
         fontFamily = FontFamily.Monospace,

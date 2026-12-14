@@ -39,7 +39,7 @@ import kotlin.test.assertEquals
 /** Sticky scroll: which lines stay pinned at the top, where, and what a click on one does. */
 class StickyScrollTest {
 
-    private val measurer = TextMeasurer(createFontFamilyResolver(), LocaleList.current, Density(1f), LayoutDirection.Ltr, cacheSize = 0)
+    private val measurer = TextMeasurer(createFontFamilyResolver(), LocaleList("en-US"), Density(1f), LayoutDirection.Ltr, cacheSize = 0)
 
     private val textStyle = TextStyle(
         fontFamily = FontFamily.Monospace,
