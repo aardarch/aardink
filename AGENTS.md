@@ -141,7 +141,7 @@ Before pushing, run the full local equivalent of CI:
 ./scripts/pre-push.ps1 -SkipWasm              # Skip the browser tests
 ```
 
-The script runs: secret scan, Apache 2.0 header check, Spotless, lint, the ABI check,
+The script runs, with warnings as errors: secret scan, Apache 2.0 header check, Spotless, lint, the ABI check, the API docs,
 JVM tests, wasmJs browser tests, the npm package + Vite smoke test and the bundle ceiling (needs
 pnpm; skipped with `-SkipWasm`), the sample build, the Roborazzi screenshot check, and the consumer smoke test.
 
@@ -168,6 +168,11 @@ pnpm; skipped with `-SkipWasm`), the sample build, the Roborazzi screenshot chec
 - Tests: `kotlin.test` (`@Test` from `kotlin.test`) in `commonTest`; `runTest` rather than
   `runBlocking`, which wasm does not have. No Mockk needed in the editor module.
 - **`expect`/`actual` declarations live only under `platform/`** — nowhere else.
+- **No warnings.** The build prints none of its own, and CI and `pre-push.ps1` keep it so with
+  `AARDINK_WERROR=true` (or `-Paardink.werror=true`): every Kotlin warning is an error and Dokka
+  fails on an unresolved KDoc link. A link to a symbol in another package is qualified; a name that
+  is no symbol in scope (a lambda's parameter, a JSON key, a JS name) is written as code. Release
+  and canary builds leave the switch off.
 - **Never reference `Dispatchers.Default` or `Dispatchers.IO` directly** in `:editor` or
   `:languages-lsp`. Use `EditorDispatchers`: `Dispatchers.IO` does not exist on wasmJs, and
   `Dispatchers.Default` there is the UI event loop, not a background pool.

@@ -27,7 +27,7 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.requestFocus
-import androidx.compose.ui.test.runComposeUiTest
+import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.unit.dp
 import com.aardarch.aardink.core.CodeEditorState
@@ -132,10 +132,10 @@ class EditorPerfTest {
     }
 
     private fun medianMs(runs: Int, block: () -> Any): Double {
-        block()
+        val _ = block()
         return List(runs) {
             val mark = TimeSource.Monotonic.markNow()
-            block()
+            val _ = block()
             mark.elapsedNow().inWholeMicroseconds / 1000.0
         }.sorted()[runs / 2]
     }

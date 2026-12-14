@@ -80,15 +80,15 @@ internal data class DiffViewerLine(val kind: DiffLineKind, val line: Int, val te
  */
 internal fun diffViewerLines(change: LineChange, original: CodeDocument, modified: CodeDocument): List<DiffViewerLine> = buildList {
     val before = change.modifiedLines.first - 1
-    if (before in 0 until modified.lineCount) add(DiffViewerLine(DiffLineKind.Unchanged, before, modified.lineText(before).toString()))
+    if (before in 0 until modified.lineCount) add(DiffViewerLine(DiffLineKind.Unchanged, before, modified.lineText(before)))
     for (line in change.originalLines) {
-        if (line in 0 until original.lineCount) add(DiffViewerLine(DiffLineKind.Removed, line, original.lineText(line).toString()))
+        if (line in 0 until original.lineCount) add(DiffViewerLine(DiffLineKind.Removed, line, original.lineText(line)))
     }
     for (line in change.modifiedLines) {
-        if (line in 0 until modified.lineCount) add(DiffViewerLine(DiffLineKind.Added, line, modified.lineText(line).toString()))
+        if (line in 0 until modified.lineCount) add(DiffViewerLine(DiffLineKind.Added, line, modified.lineText(line)))
     }
     val after = change.modifiedLines.last + 1
-    if (after in 0 until modified.lineCount) add(DiffViewerLine(DiffLineKind.Unchanged, after, modified.lineText(after).toString()))
+    if (after in 0 until modified.lineCount) add(DiffViewerLine(DiffLineKind.Unchanged, after, modified.lineText(after)))
 }
 
 /** How a reader hears [line]. */

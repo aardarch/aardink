@@ -138,7 +138,7 @@ internal class InlineContent(private val state: CodeEditorState, private val onC
         get() = lenses.all.isEmpty() && state.inlineCompletions.shown == null && state.diffRows.isEmpty() &&
             current().let { it.lines.isEmpty() && it.wide.isEmpty() }
 
-    /** What [line] shows besides its text: what [EditorView.injections] is set to, and always this one function. */
+    /** What `line` shows besides its text: what [EditorView.injections] is set to, and always this one function. */
     val lookup: (Int) -> LineInjections? = { line -> lineAnswer(line) }
 
     /**

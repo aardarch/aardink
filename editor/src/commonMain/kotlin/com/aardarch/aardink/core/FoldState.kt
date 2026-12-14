@@ -173,14 +173,20 @@ class FoldState {
     }
 
     /**
-     * Replaces the foldable-ranges list and prunes stale folded entries.
+     * Replaces the foldable-ranges list and prunes stale folded entries. A fold whose first line is
+     * still reported stays folded: as the same range if that is still reported, else as the first
+     * range now reported there, as [rangeAt] picks it, since its end may have moved.
      * Call this from a [LaunchedEffect] watching the document's textVersion.
      */
     fun updateFoldableRanges(newRanges: List<FoldRange>) {
         foldableRanges = newRanges
-        val validStartLines = newRanges.map { it.startLine }.toSet()
-        foldedMap.keys.toList().forEach { startLine ->
-            if (startLine !in validStartLines) foldedMap.remove(startLine)
+        val reported = newRanges.toHashSet()
+        val firstByStartLine = HashMap<Int, FoldRange>()
+        for (range in newRanges) if (range.startLine !in firstByStartLine) firstByStartLine[range.startLine] = range
+        foldedMap.entries.toList().forEach { (startLine, folded) ->
+            if (folded in reported) return@forEach
+            val range = firstByStartLine[startLine]
+            if (range == null) foldedMap.remove(startLine) else foldedMap[startLine] = range
         }
         if (waitingFolds.isNotEmpty()) {
             val waiting = waitingFolds

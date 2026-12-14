@@ -28,7 +28,7 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.text.TextRange
@@ -724,7 +724,12 @@ class EditorSceneScreenshotTest {
                 }
             }
         }
-        composeTestRule.mainClock.advanceTimeBy(1_000)
+        // The block is coloured by a tokenizer on a background thread, which waitForIdle does not wait for.
+        composeTestRule.waitUntil(timeoutMillis = 5_000) {
+            composeTestRule.onAllNodes(hasText("package demo", substring = true)).fetchSemanticsNodes().any { node ->
+                node.config.getOrElse(SemanticsProperties.Text) { emptyList() }.any { it.spanStyles.isNotEmpty() }
+            }
+        }
         composeTestRule.waitForIdle()
         composeTestRule.onRoot().captureRoboImage("../screenshots/scene-codeblock.png", roborazziOptions = options)
     }

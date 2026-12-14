@@ -24,6 +24,7 @@ import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.createFontFamilyResolver
+import androidx.compose.ui.text.intl.LocaleList
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.sp
@@ -40,7 +41,7 @@ import kotlin.time.measureTime
 /** The minimap's tiles: what a row looks like, and that a tile is drawn again only when one of its rows changes. */
 class MinimapTilesTest {
 
-    private val measurer = TextMeasurer(createFontFamilyResolver(), Density(1f), LayoutDirection.Ltr, cacheSize = 0)
+    private val measurer = TextMeasurer(createFontFamilyResolver(), LocaleList("en-US"), Density(1f), LayoutDirection.Ltr, cacheSize = 0)
 
     private fun viewOf(text: String, softWrap: Boolean = false): EditorView {
         val state = CodeEditorState(initialText = "", tokenizeDebounceMs = 0, scope = CoroutineScope(Dispatchers.Unconfined)).apply {

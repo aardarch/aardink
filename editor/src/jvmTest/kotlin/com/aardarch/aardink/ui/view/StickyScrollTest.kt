@@ -23,6 +23,7 @@ import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.createFontFamilyResolver
+import androidx.compose.ui.text.intl.LocaleList
 import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
@@ -38,7 +39,7 @@ import kotlin.test.assertEquals
 /** Sticky scroll: which lines stay pinned at the top, where, and what a click on one does. */
 class StickyScrollTest {
 
-    private val measurer = TextMeasurer(createFontFamilyResolver(), Density(1f), LayoutDirection.Ltr, cacheSize = 0)
+    private val measurer = TextMeasurer(createFontFamilyResolver(), LocaleList("en-US"), Density(1f), LayoutDirection.Ltr, cacheSize = 0)
 
     private val textStyle = TextStyle(
         fontFamily = FontFamily.Monospace,

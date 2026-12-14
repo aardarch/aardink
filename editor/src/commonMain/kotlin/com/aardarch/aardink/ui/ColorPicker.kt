@@ -200,6 +200,10 @@ internal fun ColorPickerCard(initial: Color, onPick: (Color) -> Unit, onDismiss:
                     drawThumb(hsva.alpha)
                 }
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    // Deprecated in favour of the TextFieldState overload, but every other field in the editor (find,
+                    // rename, go to line) uses this implementation: a second one costs the web bundle about 63 KB
+                    // gzipped. The fields move together (docs/AARDINK_ROADMAP.md §9.6).
+                    @Suppress("DEPRECATION")
                     BasicTextField(
                         value = hexText,
                         onValueChange = { text ->

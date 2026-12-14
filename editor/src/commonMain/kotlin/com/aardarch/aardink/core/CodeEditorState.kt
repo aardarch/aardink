@@ -951,14 +951,14 @@ class CodeEditorState(
             val version = document.version
             insertSnippet(ghost.start until ghost.end, ghost.template)
             if (document.version == version) return false
-            uiCommandHandler?.invoke(EditorCommand.Reveal(selectionSet.primary.end))
+            val _ = uiCommandHandler?.invoke(EditorCommand.Reveal(selectionSet.primary.end))
             if (snippet == null) inlineCompletions.askAgain(now = true)
             return true
         }
         val changes = pieces.map { TextChange(it.offset, it.offset, TypingRules.withLineEnding(it.text, lineEnding)) }
         val caret = changes.last().start + changes.sumOf { it.text.length }
         return applyChanges(changes, EditKind.Other) { SelectionSet.caret(caret) }.also {
-            uiCommandHandler?.invoke(EditorCommand.Reveal(caret))
+            val _ = uiCommandHandler?.invoke(EditorCommand.Reveal(caret))
             inlineCompletions.askAgain(now = true)
         }
     }
@@ -1053,7 +1053,7 @@ class CodeEditorState(
             TextChange(start, (edit.range.last + 1).coerceIn(start, document.length), edit.newText)
         }
         // Sorted by start, an edit overlaps another exactly when it overlaps the next one.
-        requested.sortedWith(compareBy({ it.start }, { it.end })).zipWithNext { a, b ->
+        requested.sortedWith(compareBy({ it.start }, { it.end })).zipWithNext().forEach { (a, b) ->
             require(b.start >= a.end) { "Overlapping edits: ${a.start}..${a.end} and ${b.start}..${b.end}" }
         }
         val changes = requested.flatMap { change ->

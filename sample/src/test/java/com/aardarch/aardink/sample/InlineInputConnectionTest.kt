@@ -34,7 +34,7 @@ import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.pressKey
@@ -121,7 +121,7 @@ class InlineInputConnectionTest {
                 if (realHint) {
                     state.publishInlayHints(listOf(InlayHint(column, hint)))
                 } else {
-                    made.injections = { line -> if (line == 0) injected else null }
+                    made.injections = { line -> injected.takeIf { line == 0 } }
                 }
                 made.attach()
                 made.prepare(600, 400)

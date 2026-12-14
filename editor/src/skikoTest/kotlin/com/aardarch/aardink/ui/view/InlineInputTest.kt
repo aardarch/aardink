@@ -76,7 +76,7 @@ class InlineInputTest {
         assertEquals("${before}ni$after", view.state.document.text)
         assertEquals(TextRange(caret, caret + 2), request.state.composition)
         assertEquals(TextRange(caret + 2), request.state.selection)
-        assertEquals("${before}ni$after", request.state.text.toString(), "the input method's buffer has no injected text")
+        assertEquals("${before}ni$after", request.state.text, "the input method's buffer has no injected text")
 
         request.editText { setComposingText("nih", 1) }
         view.prepare(600, 400)

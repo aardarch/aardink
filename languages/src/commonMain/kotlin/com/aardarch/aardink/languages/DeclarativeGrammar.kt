@@ -353,7 +353,10 @@ private class GrammarReader(private val json: JsonObject) {
         val names = LinkedHashMap<String, String>()
         for ((open, close, token) in triples) {
             val name = if (token.isEmpty()) "" else token + postfix
-            for (text in listOf(open, close)) names.getOrPut(if (ignoreCase) text.lowercase() else text) { name }
+            for (text in listOf(open, close)) {
+                val key = if (ignoreCase) text.lowercase() else text
+                if (key !in names) names[key] = name
+            }
         }
         return names
     }

@@ -121,7 +121,7 @@ internal class VisibleLine(
     val start: Int,
     /** Characters on the line, without its line break. */
     val length: Int,
-    /** Characters laid out: [length], cut at [MAX_RENDERED_LINE_CHARS]. */
+    /** Characters laid out: [length], cut at [EditorView.MAX_RENDERED_LINE_CHARS]. */
     val shownLength: Int,
     /** Content y of the line's first row. */
     val top: Float,

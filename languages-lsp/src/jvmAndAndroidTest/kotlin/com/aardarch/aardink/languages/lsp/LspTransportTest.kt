@@ -162,7 +162,7 @@ class LspTransportTest {
         val pipe = HungPipe()
         val transport = StreamLspTransport(pipe.input, pipe.output)
         backgroundScope.launch { transport.receivePayload() }
-        backgroundScope.launch { runCatching { transport.sendPayload("{}") } }
+        backgroundScope.launch { val _ = runCatching { transport.sendPayload("{}") } }
         pipe.awaitRead()
         pipe.awaitWrite()
         val rescue = Rescue(pipe::serverExits)

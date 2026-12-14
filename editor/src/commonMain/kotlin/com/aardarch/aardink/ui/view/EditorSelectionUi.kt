@@ -238,11 +238,11 @@ private fun TouchMenuContent(controller: EditorController, done: () -> Unit) {
             if (editable && controller.languageService() != null) {
                 TextButton(onClick = {
                     done()
-                    controller.actions.onFormat()
+                    val _ = controller.actions.onFormat()
                 }) { Text(strings.format) }
                 TextButton(onClick = {
                     done()
-                    controller.actions.onQuickFix()
+                    val _ = controller.actions.onQuickFix()
                 }) { Text(strings.quickFix) }
             }
             if (editable && state.canExecute(EditorCommand.ShowColorPicker)) {
@@ -302,13 +302,13 @@ private fun ContextMenuContent(controller: EditorController, close: () -> Unit) 
             HorizontalDivider()
             DropdownMenuItem(text = { Text(strings.goToDefinition) }, trailingIcon = { Shortcut("F12") }, onClick = {
                 close()
-                controller.actions.onGoToDefinition()
+                val _ = controller.actions.onGoToDefinition()
             })
             DropdownMenuItem(text = {
                 Text(strings.findReferences)
             }, trailingIcon = { Shortcut(if (mac) "⇧F12" else "Shift+F12") }, onClick = {
                 close()
-                controller.actions.onFindReferences()
+                val _ = controller.actions.onFindReferences()
             })
             val selection = controller.state.selection
             DropdownMenuItem(
@@ -317,20 +317,20 @@ private fun ContextMenuContent(controller: EditorController, close: () -> Unit) 
                 enabled = editable,
                 onClick = {
                     close()
-                    controller.actions.onFormat()
+                    val _ = controller.actions.onFormat()
                 },
             )
             if (controller.languageService()?.supportsRename == true) {
                 DropdownMenuItem(text = { Text(strings.renameSymbol) }, trailingIcon = { Shortcut("F2") }, enabled = editable, onClick = {
                     close()
-                    controller.actions.onRename()
+                    val _ = controller.actions.onRename()
                 })
             }
             DropdownMenuItem(text = {
                 Text(strings.quickFixMenu)
             }, trailingIcon = { Shortcut(if (mac) "⌘." else "Ctrl+.") }, enabled = editable, onClick = {
                 close()
-                controller.actions.onQuickFix()
+                val _ = controller.actions.onQuickFix()
             })
         }
         if (controller.contextMenuItems.isNotEmpty()) {

@@ -42,7 +42,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.test.performTouchInput
-import androidx.compose.ui.test.runComposeUiTest
+import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.height
@@ -211,7 +211,7 @@ class MarkdownDocUiTest {
     /** A service whose hover is [answer], and whose signature help is [signature] inside any call. */
     private class HoverService(private val signature: SignatureHelp? = null, private val answer: suspend () -> HoverDoc?) :
         LanguageService {
-        override suspend fun completions(document: CodeDocument, offset: Int): List<CompletionItem> = emptyList()
+        override suspend fun completions(document: CodeDocument, cursorOffset: Int): List<CompletionItem> = emptyList()
 
         override suspend fun diagnostics(document: CodeDocument): List<Diagnostic> = emptyList()
 
@@ -421,7 +421,8 @@ class MarkdownDocUiTest {
         showEditor(RecordingUriHandler()) {}
         restOnWord()
         crossTowardsCard()
-        mainClock.advanceTimeBy(400)
+        // Gone 300 ms after the move, and back 500 ms after it, where the mouse now rests: look between.
+        mainClock.advanceTimeBy(300)
         waitForIdle()
         onNodeWithText("Docs for a word").assertDoesNotExist()
         mainClock.autoAdvance = true
@@ -440,7 +441,8 @@ class MarkdownDocUiTest {
         mainClock.advanceTimeBy(100)
         waitForIdle()
         crossTowardsCard()
-        mainClock.advanceTimeBy(400)
+        // Gone 300 ms after the move, and back 500 ms after it, where the mouse now rests: look between.
+        mainClock.advanceTimeBy(300)
         waitForIdle()
         onNodeWithText("Docs for a word").assertDoesNotExist()
         restOnWord()

@@ -115,6 +115,10 @@ internal fun SymbolPickerCard(
             border = editorWidgetBorder(),
         ) {
             Column {
+                // Deprecated in favour of the TextFieldState overload, but every other field in the editor (find,
+                // rename, go to line) uses this implementation: a second one costs the web bundle about 63 KB
+                // gzipped. The fields move together (docs/AARDINK_ROADMAP.md §9.6).
+                @Suppress("DEPRECATION")
                 BasicTextField(
                     value = query,
                     onValueChange = {

@@ -37,6 +37,9 @@ import org.w3c.dom.Element
  * The canvas is in a shadow root, which a selector of [element] does not reach into. Asking a
  * canvas for the kind of context it already has returns that one.
  */
+// GL is Skiko's Emscripten object, an external interface not declared as JsAny: the cast is the
+// way to hand it to JS, and nothing checks it.
+@Suppress("UNCHECKED_CAST_TO_EXTERNAL_INTERFACE")
 internal fun releaseWebGlContexts(element: Element) {
     releaseWebGlContexts(element, GL as JsAny)
 }

@@ -122,7 +122,7 @@ internal class EditorInputNode(private var controller: EditorController) :
             controller.state.selection
             // The caret line's status reads the diagnostics and the folds: a change to either says it again.
             if (controller.screenReaderMode) {
-                controller.lineStatus(
+                val _ = controller.lineStatus(
                     controller.state.document.offsetToLineCol(controller.state.selection.end).first,
                 )
             }

@@ -16,7 +16,7 @@
 package com.aardarch.aardink.core
 
 /**
- * What the gutter's diff lane marks: the lines of [currentLines] that differ from [baseLines]. The
+ * What the gutter's diff lane marks: the lines of `currentLines` that differ from `baseLines`. The
  * editor calls it on its compute dispatcher, 300 ms after typing stops.
  */
 fun interface DiffProvider {

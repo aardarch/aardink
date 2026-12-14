@@ -31,6 +31,12 @@ plugins {
 kotlin {
     jvmToolchain(jvmVersionInt)
 
+    // The expect/actual classes under platform/ (EditorDispatchers, PlatformInfo, ...) are Beta
+    // (KT-61573); the compiler says so at every one unless told it is known.
+    compilerOptions {
+        freeCompilerArgs.add("-Xexpect-actual-classes")
+    }
+
     android {
         namespace = "com.aardarch.aardink"
         compileSdk {

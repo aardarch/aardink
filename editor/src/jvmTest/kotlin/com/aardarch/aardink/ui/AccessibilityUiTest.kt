@@ -20,6 +20,7 @@ package com.aardarch.aardink.ui
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -40,7 +41,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.requestFocus
-import androidx.compose.ui.test.runComposeUiTest
+import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.test.withKeyDown
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.unit.dp
@@ -75,8 +76,7 @@ class AccessibilityUiTest {
         setContent {
             Column {
                 CodeEditorLayout(state = state, options = options, modifier = Modifier.size(600.dp, 300.dp))
-                var text by remember { mutableStateOf("") }
-                BasicTextField(text, { text = it }, Modifier.testTag("after").size(200.dp, 40.dp))
+                BasicTextField(rememberTextFieldState(), Modifier.testTag("after").size(200.dp, 40.dp))
             }
         }
         waitForIdle()

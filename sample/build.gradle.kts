@@ -75,6 +75,15 @@ kotlin {
     jvmToolchain(jvmVersionInt)
 }
 
+// Four unit tests read :editor's internals with @Suppress("INVISIBLE_REFERENCE") (each says why:
+// :editor has no Android test target). The compiler warns at each such suppression; that warning,
+// and only it, is off for the unit test compilations.
+tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach {
+    if (name.contains("UnitTest")) {
+        compilerOptions.freeCompilerArgs.add("-Xwarning-level=ERROR_SUPPRESSION:disabled")
+    }
+}
+
 composeCompiler {
     reportsDestination = layout.buildDirectory.dir("compose_compiler")
 }

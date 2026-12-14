@@ -19,10 +19,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onRoot
 import com.aardarch.aardink.core.CodeEditorState
-import com.aardarch.aardink.core.EditorTheme
 import com.aardarch.aardink.languages.LanguageRegistry
 import com.aardarch.aardink.sample.ui.DiffSampleEditor
 import com.aardarch.aardink.ui.CodeEditorLayout
@@ -158,7 +157,7 @@ class DiffSceneScreenshotTest {
         }
         composeTestRule.setContent {
             MaterialTheme {
-                CompositionLocalProvider(LocalEditorTheme provides EditorThemes.VsCodeDark as EditorTheme) {
+                CompositionLocalProvider(LocalEditorTheme provides EditorThemes.VsCodeDark) {
                     CodeEditorLayout(
                         state = state,
                         savedText = saved,

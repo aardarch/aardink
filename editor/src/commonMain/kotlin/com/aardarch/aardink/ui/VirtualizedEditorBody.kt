@@ -225,7 +225,7 @@ internal fun VirtualizedEditorBody(
         controller.pointer.foldState = foldState
         controller.pointer.dragAndDrop = options.dragAndDrop && !options.readOnly
         controller.clipboard = clipboard
-        controller.requestFocus = { runCatching { focusRequester.requestFocus() } }
+        controller.requestFocus = { val _ = runCatching { focusRequester.requestFocus() } }
         controller.stylusHandwriting = stylusHandwriting
     }
 

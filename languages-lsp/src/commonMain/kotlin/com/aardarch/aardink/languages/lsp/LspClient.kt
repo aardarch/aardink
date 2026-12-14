@@ -47,7 +47,7 @@ import kotlinx.serialization.json.put
 import kotlin.concurrent.Volatile
 
 /**
- * Callback invoked with a server's diagnostics for [uri]: pushed as
+ * Callback invoked with a server's diagnostics for `uri`: pushed as
  * `textDocument/publishDiagnostics`, or the answer to the `textDocument/diagnostic` an
  * [LspLanguageService] pulled.
  *
@@ -55,7 +55,7 @@ import kotlin.concurrent.Volatile
  * no lock of its own. They do not all come from the receive loop, though: a pulled answer comes from
  * a coroutine of its own, on whichever thread of the client's scope that runs.
  *
- * [version] is the document version the diagnostics were computed against, or null when the server
+ * `version` is the document version the diagnostics were computed against, or null when the server
  * did not report one; listeners should drop a notification older than the last version they sent.
  */
 typealias DiagnosticsListener = (uri: String, version: Int?, diagnostics: List<LspDiagnostic>) -> Unit

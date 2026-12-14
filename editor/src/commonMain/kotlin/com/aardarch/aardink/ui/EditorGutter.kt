@@ -113,8 +113,9 @@ internal fun rememberGutterWidth(
 
 /**
  * Severity classification for gutter annotation dots. The editor draws a dot in its theme's
- * [EditorTheme.errorColor], [EditorTheme.warningColor] or [EditorTheme.infoColor], as it does the
- * squiggles; [color] is a fixed palette for hosts drawing their own.
+ * [com.aardarch.aardink.core.EditorTheme.errorColor], [com.aardarch.aardink.core.EditorTheme.warningColor]
+ * or [com.aardarch.aardink.core.EditorTheme.infoColor], as it does the squiggles; [color] is a fixed
+ * palette for hosts drawing their own.
  */
 enum class GutterAnnotationKind(val color: Color) {
     Error(Color(0xFFFF6B6B)),

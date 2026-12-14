@@ -27,6 +27,23 @@ tasks.register("dokkaAll") {
 // success, but it emits zero files (verified at Dokka 2.2.0). release.yml bundles the HTML
 // output instead. See buildSrc/src/main/kotlin/aardink.dokka.gradle.kts.
 
+// The build is free of warnings, and -Paardink.werror=true (or AARDINK_WERROR=true) keeps it so: CI and pre-push set it,
+// making every Kotlin warning an error and failing Dokka on an unresolved link. Release and canary
+// builds leave it off: a release must not fail on a warning, and a canary exists to meet new ones.
+val warningsAsErrors = providers.gradleProperty("aardink.werror").orElse(providers.environmentVariable("AARDINK_WERROR"))
+if (warningsAsErrors.orNull.toBoolean()) {
+    subprojects {
+        tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompilationTask<*>>().configureEach {
+            compilerOptions.allWarningsAsErrors.set(true)
+        }
+        plugins.withId("org.jetbrains.dokka") {
+            extensions.configure<org.jetbrains.dokka.gradle.DokkaExtension> {
+                dokkaPublications.configureEach { failOnWarning.set(true) }
+            }
+        }
+    }
+}
+
 tasks.register("checkAbiAll") {
     group = "verification"
     description = "Checks the public ABI of all published modules against the committed dumps."

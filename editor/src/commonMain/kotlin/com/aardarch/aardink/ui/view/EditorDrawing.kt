@@ -541,7 +541,7 @@ private fun DrawScope.drawGuides(frame: ViewFrame, decorations: EditorDecoration
 /** Viewport y of the first row of this line's text: below any rows injected above it. */
 private fun VisibleLine.textBandTop(frame: ViewFrame): Float = top - frame.scrollY + layout.textRow * frame.metrics.lineHeight
 
-/** The line of [frame] that holds [offset], or null when it is not on screen. */
+/** The line of `frame` that holds [offset], or null when it is not on screen. */
 internal fun ViewFrame.lineContaining(offset: Int): VisibleLine? {
     var lo = 0
     var hi = lines.size - 1
