@@ -61,6 +61,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.LineHeightStyle
+import androidx.compose.ui.text.style.TextDirection
 import com.aardarch.aardink.core.CodeEditorState
 import com.aardarch.aardink.core.ColorInfo
 import com.aardarch.aardink.core.Diagnostic
@@ -143,6 +144,8 @@ internal fun VirtualizedEditorBody(
             fontSize = typography.fontSize,
             lineHeight = typography.lineHeight,
             color = textColor,
+            // A line is code: left to right, even when its first letter is Hebrew or Arabic.
+            textDirection = TextDirection.Ltr,
             // Every line is its own paragraph: none may lose the leading a whole-document
             // paragraph trims only from its first and last line.
             lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Proportional, LineHeightStyle.Trim.None),
@@ -490,9 +493,11 @@ internal fun VirtualizedEditorBody(
                             .drawBehind { drawStickyLines(view, sticky(), theme.background, textColor.copy(alpha = 0.12f)) },
                     )
                     EditorSelectionHandles(controller, theme.cursorColor)
-                    EditorContextMenu(controller)
-                    EditorTouchMenu(controller)
-                    CompositionLocalProvider(LocalDocumentState provides state, content = popups)
+                    ChromeDirection {
+                        EditorContextMenu(controller)
+                        EditorTouchMenu(controller)
+                        CompositionLocalProvider(LocalDocumentState provides state, content = popups)
+                    }
                 },
             )
         },

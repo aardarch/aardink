@@ -334,25 +334,29 @@ fun CodeDiffEditorLayout(
         val covered = if (state.viewerChange != null) Modifier.clearAndSetSemantics { } else Modifier
         if (sideBySide) {
             val dividerWidth = if (options.enableSplitViewResizing) DIVIDER_WIDTH else 1.dp
-            Row(Modifier.fillMaxSize().then(covered)) {
-                OriginalEditor(Modifier.weight(ratio).fillMaxHeight())
-                val currentWidth = rememberUpdatedState(totalWidth)
-                androidx.compose.foundation.layout.Box(
-                    Modifier
-                        .width(dividerWidth)
-                        .fillMaxHeight()
-                        .background(dividerColor)
-                        .testTag(EditorTestTags.DIFF_DIVIDER)
-                        .pointerInput(options.enableSplitViewResizing) {
-                            if (!options.enableSplitViewResizing) return@pointerInput
-                            detectHorizontalDragGestures { _, amount ->
-                                if (currentWidth.value > 0f) {
-                                    ratio = (ratio + amount / currentWidth.value).coerceIn(MIN_SPLIT, 1f - MIN_SPLIT)
+            // The original on the left and the modified on the right in every locale, as the code
+            // reads; each side's chrome follows the host.
+            CodeDirection {
+                Row(Modifier.fillMaxSize().then(covered)) {
+                    ChromeDirection { OriginalEditor(Modifier.weight(ratio).fillMaxHeight()) }
+                    val currentWidth = rememberUpdatedState(totalWidth)
+                    androidx.compose.foundation.layout.Box(
+                        Modifier
+                            .width(dividerWidth)
+                            .fillMaxHeight()
+                            .background(dividerColor)
+                            .testTag(EditorTestTags.DIFF_DIVIDER)
+                            .pointerInput(options.enableSplitViewResizing) {
+                                if (!options.enableSplitViewResizing) return@pointerInput
+                                detectHorizontalDragGestures { _, amount ->
+                                    if (currentWidth.value > 0f) {
+                                        ratio = (ratio + amount / currentWidth.value).coerceIn(MIN_SPLIT, 1f - MIN_SPLIT)
+                                    }
                                 }
-                            }
-                        },
-                )
-                ModifiedEditor(Modifier.weight(1f - ratio).fillMaxHeight())
+                            },
+                    )
+                    ChromeDirection { ModifiedEditor(Modifier.weight(1f - ratio).fillMaxHeight()) }
+                }
             }
         } else {
             ModifiedEditor(Modifier.fillMaxSize().then(covered))
