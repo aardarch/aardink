@@ -32,6 +32,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -127,10 +130,10 @@ internal fun parseCssHex(text: String): Color? {
 internal fun ColorPickerCard(initial: Color, onPick: (Color) -> Unit, onDismiss: () -> Unit, modifier: Modifier = Modifier) {
     val strings = LocalEditorStrings.current
     var hsva by remember(initial) { mutableStateOf(Hsva.of(initial)) }
-    var hexText by remember(initial) { mutableStateOf(cssHex(initial)) }
+    val hexField = remember(initial) { TextFieldState(cssHex(initial)) }
     fun update(next: Hsva) {
         hsva = next
-        hexText = cssHex(next.toColor())
+        hexField.setTextAndPlaceCursorAtEnd(cssHex(next.toColor()))
     }
     val current = hsva.toColor()
     EditorChromeTheme {
@@ -201,12 +204,10 @@ internal fun ColorPickerCard(initial: Color, onPick: (Color) -> Unit, onDismiss:
                 }
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     BasicTextField(
-                        value = hexText,
-                        onValueChange = { text ->
-                            hexText = text
-                            parseCssHex(text)?.let { hsva = Hsva.of(it) }
-                        },
-                        singleLine = true,
+                        state = hexField,
+                        // Only what the reader types: update's own text is already hsva's.
+                        inputTransformation = { parseCssHex(asCharSequence().toString())?.let { hsva = Hsva.of(it) } },
+                        lineLimits = TextFieldLineLimits.SingleLine,
                         textStyle = MaterialTheme.typography.bodyMedium.copy(
                             color = MaterialTheme.colorScheme.onSurface,
                             fontFamily = LocalEditorTypography.current.fontFamily,
