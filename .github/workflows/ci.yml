@@ -13,6 +13,10 @@ jobs:
   check:
     name: Lint, format, test, API check
     runs-on: ubuntu-latest
+    # Every Kotlin warning is an error and Dokka fails on an unresolved link (build.gradle.kts).
+    # Job-wide, so every step compiles with the same arguments and none compiles again.
+    env:
+      AARDINK_WERROR: true
 
     steps:
       - name: Checkout
@@ -60,6 +64,10 @@ jobs:
       # */api/. On the 0.6 line every change must be in docs/AARDINK_0.6_PLAN.md section 5.
       - name: ABI check
         run: ./gradlew checkAbiAll
+
+      # The four libraries' API docs, failing on an unresolved KDoc link.
+      - name: API docs
+        run: ./gradlew dokkaAll
 
       - name: JVM unit tests
         run: ./gradlew :editor:jvmTest :languages:jvmTest :languages-lsp:jvmTest

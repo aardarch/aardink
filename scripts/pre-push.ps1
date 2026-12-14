@@ -47,6 +47,9 @@ if (-not (Test-Path $Gradlew)) {
 }
 
 Push-Location $ProjectRoot
+# As CI: every Kotlin warning is an error, and Dokka fails on an unresolved link (build.gradle.kts).
+$PreviousWerror = $env:AARDINK_WERROR
+$env:AARDINK_WERROR = 'true'
 try {
 
     # ── Colour helpers ──────────────────────────────────────────────────
@@ -176,6 +179,11 @@ try {
         if ($LASTEXITCODE -ne 0) { throw 'Public ABI differs from the committed dumps - run `gradlew updateAbiAll` and review the diff' }
     }
 
+    Invoke-Check 'API docs (Dokka)' {
+        & $Gradlew 'dokkaAll' --quiet 2>&1 | Out-Host
+        if ($LASTEXITCODE -ne 0) { throw 'Dokka failed - an unresolved KDoc link is an error' }
+    }
+
     # `jvmTest`, not `test`: a KMP module has no aggregate `test` task. The full aggregate is
     # `allTests`, but that also pulls in the browser run, which is gated separately below.
     if (-not $SkipTests) {
@@ -292,5 +300,6 @@ try {
 
 }
 finally {
+    $env:AARDINK_WERROR = $PreviousWerror
     Pop-Location
 }

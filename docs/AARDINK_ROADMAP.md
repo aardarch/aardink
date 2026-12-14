@@ -623,6 +623,10 @@ drafted in §20.
   `js-skiko-reexport-symbols.mjs`) are measured and not gated, and Compose 1.13 moved about 32 KB
   gzipped into them (§19, "The bundle before 0.14"). Gate them if they grow again with no Compose
   update behind it.
+- `:sample`'s baseline and startup profiles were recorded on 2026-11-15, before Compose 1.13: R8 now
+  says about 70 of their `androidx.compose.animation` classes and methods are not found. Harmless,
+  and the sample only, but the profile covers less than it did. Record them again on an emulator
+  with `:sample:generateBaselineProfile`.
 
 ## 10. Threads through every version
 
