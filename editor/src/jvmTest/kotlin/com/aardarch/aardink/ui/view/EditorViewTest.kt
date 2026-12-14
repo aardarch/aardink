@@ -96,7 +96,8 @@ class EditorViewTest {
         val before = view.layoutFor(0)
         assertTrue(before === view.layoutFor(0), "cached")
         // Browser zoom or a move to another screen: a new Density (with its measurer) is a new style.
-        val zoomed = TextMeasurer(createFontFamilyResolver(), LocaleList("en-US"), Density(2f, fontScale = 1.5f), LayoutDirection.Ltr, cacheSize = 0)
+        val zoomed =
+            TextMeasurer(createFontFamilyResolver(), LocaleList("en-US"), Density(2f, fontScale = 1.5f), LayoutDirection.Ltr, cacheSize = 0)
         view.style = view.style!!.copy(measurer = zoomed)
         val after = view.layoutFor(0)
         assertTrue(after !== before)
