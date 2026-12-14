@@ -23,7 +23,7 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.onAllNodesWithText
-import androidx.compose.ui.test.runComposeUiTest
+import androidx.compose.ui.test.v2.runComposeUiTest
 import com.aardarch.aardink.core.CodeEditorState
 import com.aardarch.aardink.core.DiagnosticSeverity
 import com.aardarch.aardink.core.SymbolKind
