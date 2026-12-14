@@ -585,7 +585,8 @@ drafted in §20.
   in `aardink-web.wasm`, measured when the second one lands.
 - Strings as data: a JSON form of the table with CLDR's plural categories (`zero`, `one`, `two`,
   `few`, `many`, `other`), not `one` and `other` alone, which is wrong for Russian, Polish and
-  Arabic. On the web, strings registered from JavaScript in that form.
+  Arabic. The JSON is loaded with the language tag whose plural rules it follows. On the web,
+  strings registered from JavaScript in that form.
 - More languages after those, each a set of overrides over the base, and a guide to adding one.
 - Right-to-left chrome, and a check of the layouts with longer text: the find panel's row and the
   touch chips are one line and do not wrap.
@@ -1694,10 +1695,10 @@ proposed, and each symbol is named as it would be, not as it is.
 | British English | For `en-GB` and `en-AU`, and so for `en-NZ`, `en-IE` and `en-ZA` by a list, not by fallback: `en` alone is US English. A handful of overrides ("Colour") | §9.4. BCP 47's fallback takes `en-AU` to `en`, not to `en-GB` |
 | Brazilian Portuguese | For `pt-BR` and `pt`: #57's text as overrides over the base, with the credit §19 set out. What 0.14 added after #57 was written is translated or left in English, and the changelog says which | §19, "Pull request #57" |
 | Where languages live | In `:editor` to begin with. Measured in `aardink-web.wasm` when Portuguese lands; if a language costs more than the bundle's allowance can carry release after release, they move to an artifact of their own before the release, and `forLanguageTag` with them | §9.4. The ceiling is 2 % a release (see "The bundle before 0.15") |
-| Strings as data | A JSON form of the table: a key for each member, named as the member is; `{name}` placeholders named as the parameters are; an object of CLDR's plural categories (`zero`, `one`, `two`, `few`, `many`, `other`) where a member counts. `EditorStrings.fromJson(json, base)` gives a table that is `base` for every key the JSON leaves out | §9.4: `one` and `other` alone are wrong for Russian, Polish and Arabic |
-| Which category a number takes | The plural rules of the languages that ship, and of those a guide names, written in Kotlin in `:editor`. No ICU and no dependency: common Kotlin has neither, and `Intl.PluralRules` is the web's alone | No new runtime dependency (AGENTS.md) |
+| Strings as data | A JSON form of the table: a key for each member, named as the member is; `{name}` placeholders named as the parameters are; an object of CLDR's plural categories (`zero`, `one`, `two`, `few`, `many`, `other`) where a member counts one number. `problemCount`, the one member that counts two, has a key for each part: `problemCount.none`, `problemCount.errors` and `problemCount.warnings` (each an object of categories, with `{errors}` or `{warnings}`) and `problemCount.separator`; a part whose number is 0 is left out, as now, and the Kotlin member stays one function. `EditorStrings.fromJson(json, languageTag, base)` gives a table that is `base` for every key the JSON leaves out. `languageTag` says whose plural rules choose among the JSON's categories, whatever `base` is: a Russian JSON over the US English base counts as Russian does | §9.4: `one` and `other` alone are wrong for Russian, Polish and Arabic. One object of categories cannot word two numbers, and the JSON's categories do not say whose rules they are: 21 is `one` in Russian and `other` in English |
+| Which category a number takes | The plural rules of the languages that ship, and of those a guide names, written in Kotlin in `:editor`. No ICU and no dependency: common Kotlin has neither, and `Intl.PluralRules` is the web's alone. `fromJson`'s `languageTag` picks the rules, by `forLanguageTag`'s fallback (`ru-RU`, then `ru`). A tag whose rules are not written takes `other` for every number, and that is reported with the keys not taken. A category the JSON leaves out is worded as `other` | No new runtime dependency (AGENTS.md). `other` is the one category every language has |
 | An unknown key or a bad placeholder in JSON | The key is ignored and reported in a list the caller can read; the rest loads | A table from a later version must load in an earlier one |
-| The web | A `locale` option (a BCP 47 tag, `null` by default for US English), on the editor and the diff editor, changed by `updateOptions`. Strings from JavaScript in the JSON form, registered for a tag; `ariaLabel` still wins for the editor's name. `navigator.language` is not read: the page passes it if it wants it | §9.4, and "Who chooses" |
+| The web | A `locale` option (a BCP 47 tag, `null` by default for US English), on the editor and the diff editor, changed by `updateOptions`. Strings from JavaScript in the JSON form, registered for a tag, which is also the `languageTag` their plurals are chosen by; `ariaLabel` still wins for the editor's name. `navigator.language` is not read: the page passes it if it wants it | §9.4, and "Who chooses" |
 | Right to left | The chrome follows the layout direction the host gives (`LocalLayoutDirection`): the find panel, the dialogs, the popups' rows, the toolbar. The text, the gutter and the minimap stay left to right in every locale | Code is left to right. Bidirectional text inside a line is not this item |
 | Longer text | The find panel's row and the touch chips checked with a table whose every string is half as long again, by a Roborazzi scene, and made to wrap or shorten where they clip | §9.4; §19 held translations back for this |
 | The guide | `docs/I18N.md`: how a host chooses a language, overrides a string, loads JSON, and how a language is added to the editor | §9.4 |
@@ -1716,7 +1717,7 @@ carry its text have a `Co-authored-by:` trailer for its author, and the changelo
 | `EditorStrings.forLanguageTag(tag: String): EditorStrings`, on the companion | §9.4 finding a language |
 | `EditorStrings.availableLanguageTags: List<String>`, on the companion | §9.4 finding a language |
 | The languages themselves, reached through `forLanguageTag` only: no public class for each | §9.4 British English, Portuguese |
-| `EditorStrings.fromJson(json: String, base: EditorStrings = Default)`, and what it reports of the keys it did not take | §9.4 strings as data |
+| `EditorStrings.fromJson(json: String, languageTag: String, base: EditorStrings = Default)`, and what it reports: the keys it did not take, and a tag whose plural rules are not written | §9.4 strings as data |
 | A member of `EditorStrings` for any string the build finds it needs | As §19.1's second row |
 
 ### `:languages` and `:languages-lsp`, new
@@ -1730,7 +1731,7 @@ carry its text have a `Co-authored-by:` trailer for its author, and the changelo
 | Symbol | Item |
 | --- | --- |
 | Option `locale` (`string \| null`) on the editor and the diff editor | §9.4 web |
-| `registerStrings(tag, strings)`, in the JSON form, returning a disposable | §9.4 strings as data |
+| `registerStrings(tag, strings)`, in the JSON form, returning a disposable; the tag chooses the plural rules too | §9.4 strings as data |
 | `WebEditorOptions.locale`, and what `AardinkWeb` needs behind the two lines above | §9.4 web |
 
 ### Breaking
@@ -1765,7 +1766,10 @@ longer text are the release.
   members the base has, and a function's placeholders are all used. A test over `forLanguageTag`
   for the fallback, tag by tag.
 - The JSON form has a test that writes the base as JSON, reads it back and compares every member, so
-  a member added later without a key fails.
+  a member added later without a key fails. `problemCount` is compared through its four keys, at
+  (0, 0), (1, 0), (0, 2) and (1, 2).
+- A test that the tag and not `base` picks the category: a Russian JSON over the default base words
+  21 as `one` and 22 as `few`.
 - `docs/MIGRATION_0.15.md` is written as built, as 0.14's was, and README's "Upgrading?" note gains it.
 - The ABI dumps change (`updateAbiAll`); `index.d.ts`, `ExportsTemplate.kt` and `:sample-web`'s
   `Exports.kt` stay in step.
