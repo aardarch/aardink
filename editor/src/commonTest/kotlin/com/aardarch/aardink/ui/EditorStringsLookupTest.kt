@@ -15,6 +15,7 @@
  */
 package com.aardarch.aardink.ui
 
+import com.aardarch.aardink.core.DiagnosticSeverity
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -61,6 +62,26 @@ class EditorStringsLookupTest {
         val tags = EditorStrings.availableLanguageTags
         assertTrue("en-US" in tags && "en-GB" in tags, "$tags")
         for (tag in tags) assertSame(editorLanguages.getValue(tag), EditorStrings.forLanguageTag(tag), tag)
+    }
+
+    @Test
+    fun brazilianPortugueseForPtAndItsRegions() {
+        for (tag in listOf("pt", "pt-BR", "pt_br", "PT-br-x-test", "pt-PT", "pt-AO")) {
+            assertSame(EditorStringsPtBr, EditorStrings.forLanguageTag(tag), tag)
+        }
+    }
+
+    @Test
+    fun brazilianPortugueseCountsZeroAndOneAsOne() {
+        val pt = EditorStrings.forLanguageTag("pt-BR")
+        assertEquals("1 referência", pt.referencesCount(1))
+        assertEquals("0 referência", pt.referencesCount(0))
+        assertEquals("2 referências", pt.referencesCount(2))
+        assertEquals("Nenhum problema", pt.problemCount(0, 0))
+        assertEquals("1 erro, 2 avisos", pt.problemCount(1, 2))
+        assertEquals("erro: x", pt.problemOnLine(DiagnosticSeverity.Error, "x"))
+        assertEquals("mais 1 linha excluída", pt.diffMoreDeletedLines(1))
+        assertEquals("Linha 4 de 10", pt.lineOfLines(4, 10))
     }
 
     @Test
