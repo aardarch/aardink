@@ -327,7 +327,9 @@ private val replaceRowPolicy = MeasurePolicy { measurables, constraints ->
     val (field, replace, all) = measurables
     val gap = 4.dp.roundToPx()
     val loose = constraints.copy(minWidth = 0, minHeight = 0)
-    val buttonConstraints = if (constraints.hasBoundedWidth) loose.copy(maxWidth = (constraints.maxWidth - gap) / 2) else loose
+    // A container that collapses can leave less than the gap.
+    val buttonMax = ((constraints.maxWidth - gap) / 2).coerceAtLeast(0)
+    val buttonConstraints = if (constraints.hasBoundedWidth) loose.copy(maxWidth = buttonMax) else loose
     val replaceButton = replace.measure(buttonConstraints)
     val allButton = all.measure(buttonConstraints)
     val buttonsWidth = replaceButton.width + gap + allButton.width

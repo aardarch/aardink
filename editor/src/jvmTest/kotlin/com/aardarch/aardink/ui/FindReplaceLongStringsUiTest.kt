@@ -25,6 +25,7 @@ import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.v2.runComposeUiTest
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.dp
 import com.aardarch.aardink.core.FindReplaceState
@@ -34,11 +35,11 @@ import kotlin.test.assertTrue
 /** The replace row with a language's longer words: the field keeps room to type in. */
 @OptIn(ExperimentalTestApi::class)
 class FindReplaceLongStringsUiTest {
-    private fun ComposeUiTest.show(strings: EditorStrings) {
+    private fun ComposeUiTest.show(strings: EditorStrings, width: Dp = 360.dp) {
         val state = FindReplaceState().apply { show(replace = true) }
         setContent {
             CompositionLocalProvider(LocalEditorStrings provides strings) {
-                Box(Modifier.width(360.dp)) {
+                Box(Modifier.width(width)) {
                     FindReplacePanel(state, onNext = {}, onPrev = {}, onReplace = {}, onReplaceAll = {}, onClose = {})
                 }
             }
@@ -73,5 +74,18 @@ class FindReplaceLongStringsUiTest {
         assertTrue(all.left >= replace.right, "the buttons in order: $replace $all")
         // A label cut short is still all there for a reader.
         onNodeWithTag(EditorTestTags.REPLACE_ALL_BUTTON, useUnmergedTree = false).assertTextEquals(long.replaceAllButton)
+    }
+
+    @Test
+    fun aCollapsedPanelStillLaysOut() = runComposeUiTest {
+        // A container that collapses, narrower than the gap between the buttons.
+        show(EditorStrings.Default, width = 0.dp)
+        onNodeWithTag(EditorTestTags.REPLACE_FIELD).assertExists()
+    }
+
+    @Test
+    fun aPanelNarrowerThanTheGapStillLaysOut() = runComposeUiTest {
+        show(EditorStrings.Default, width = 2.dp)
+        onNodeWithTag(EditorTestTags.REPLACE_FIELD).assertExists()
     }
 }
