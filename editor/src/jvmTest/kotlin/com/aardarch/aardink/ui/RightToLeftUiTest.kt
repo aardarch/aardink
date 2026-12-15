@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
@@ -30,6 +31,9 @@ import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performMouseInput
+import androidx.compose.ui.test.rightClick
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -37,6 +41,7 @@ import com.aardarch.aardink.core.CodeEditorState
 import com.aardarch.aardink.core.DiffEditorState
 import com.aardarch.aardink.core.FindReplaceState
 import com.aardarch.aardink.core.PlainTextTokenizer
+import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -125,6 +130,24 @@ class RightToLeftUiTest {
         val field = onNodeWithTag(EditorTestTags.FIND_FIELD).getBoundsInRoot()
         val close = onNodeWithContentDescription(EditorStrings.Default.findCloseDescription).getBoundsInRoot()
         assertTrue(close.left >= field.right, "close at the right end: close $close, field $field")
+    }
+
+    @Test
+    fun theContextMenuOpensAtTheClick() = runComposeUiTest {
+        setContent {
+            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                CodeEditorLayout(CodeEditorState(code), modifier = Modifier.size(600.dp, 400.dp))
+            }
+        }
+        waitForIdle()
+        val editor = onNodeWithTag(EditorTestTags.EDITOR)
+        val clickX = 400f
+        editor.performMouseInput { rightClick(Offset(clickX, 20f)) }
+        waitForIdle()
+        val at = editor.fetchSemanticsNode().boundsInWindow.left + clickX
+        val menu = onNodeWithText(EditorStrings.Default.selectAll).fetchSemanticsNode().boundsInWindow
+        // Right to left, the menu opens leftwards from the click: its right edge is there.
+        assertTrue(abs(menu.right - at) < 2f, "menu $menu, click at x = $at")
     }
 
     @Test
