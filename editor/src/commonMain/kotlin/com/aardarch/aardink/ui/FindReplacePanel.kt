@@ -53,6 +53,11 @@ import androidx.compose.ui.input.key.isShiftPressed
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.MeasurePolicy
+import androidx.compose.ui.layout.MeasureResult
+import androidx.compose.ui.layout.MeasureScope
+import androidx.compose.ui.layout.Placeable
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -281,33 +286,85 @@ internal fun FindReplacePanel(
 @Composable
 private fun ReplaceRow(state: FindReplaceState, onReplace: () -> Unit, onReplaceAll: () -> Unit, focus: FocusRequester) {
     val strings = LocalEditorStrings.current
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        OutlinedTextField(
-            value = state.replacement,
-            onValueChange = { state.replacement = it },
-            placeholder = { Text(strings.replacePlaceholder) },
-            singleLine = true,
-            textStyle = MaterialTheme.typography.bodyMedium.copy(
-                fontFamily = LocalEditorTypography.current.fontFamily,
-            ),
-            modifier = Modifier
-                .weight(1f)
-                .focusRequester(focus)
-                .testTag(EditorTestTags.REPLACE_FIELD)
-                .onEnterKey { onReplace() }
-                .onHistoryKeys(state.replaceHistory, { state.replacement }, { state.replacement = it }),
-        )
-        TextButton(
-            onClick = onReplace,
-            enabled = state.matches.isNotEmpty() && state.currentMatchIndex >= 0,
-        ) { Text(strings.replaceButton) }
-        TextButton(
-            onClick = onReplaceAll,
-            enabled = state.matches.isNotEmpty(),
-        ) { Text(strings.replaceAllButton) }
+    Layout(
+        content = {
+            OutlinedTextField(
+                value = state.replacement,
+                onValueChange = { state.replacement = it },
+                placeholder = { Text(strings.replacePlaceholder) },
+                singleLine = true,
+                textStyle = MaterialTheme.typography.bodyMedium.copy(
+                    fontFamily = LocalEditorTypography.current.fontFamily,
+                ),
+                modifier = Modifier
+                    .focusRequester(focus)
+                    .testTag(EditorTestTags.REPLACE_FIELD)
+                    .onEnterKey { onReplace() }
+                    .onHistoryKeys(state.replaceHistory, { state.replacement }, { state.replacement = it }),
+            )
+            TextButton(
+                onClick = onReplace,
+                enabled = state.matches.isNotEmpty() && state.currentMatchIndex >= 0,
+                modifier = Modifier.testTag(EditorTestTags.REPLACE_BUTTON),
+            ) { Text(strings.replaceButton, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis) }
+            TextButton(
+                onClick = onReplaceAll,
+                enabled = state.matches.isNotEmpty(),
+                modifier = Modifier.testTag(EditorTestTags.REPLACE_ALL_BUTTON),
+            ) { Text(strings.replaceAllButton, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis) }
+        },
+        measurePolicy = replaceRowPolicy,
+    )
+}
+
+/**
+ * The replace row: the field, then its two buttons, on one line while the buttons leave the field
+ * [REPLACE_FIELD_MIN_SHARE] of the row at least; otherwise the buttons go on a line of their own under
+ * the field, at its end. A language whose two words are long keeps a field that can be typed in. Each
+ * button is at most half the row, its label cut short past that (a reader still hears all of it).
+ */
+private val replaceRowPolicy = MeasurePolicy { measurables, constraints ->
+    val (field, replace, all) = measurables
+    val gap = 4.dp.roundToPx()
+    val loose = constraints.copy(minWidth = 0, minHeight = 0)
+    // A container that collapses can leave less than the gap.
+    val buttonMax = ((constraints.maxWidth - gap) / 2).coerceAtLeast(0)
+    val buttonConstraints = if (constraints.hasBoundedWidth) loose.copy(maxWidth = buttonMax) else loose
+    val replaceButton = replace.measure(buttonConstraints)
+    val allButton = all.measure(buttonConstraints)
+    val buttonsWidth = replaceButton.width + gap + allButton.width
+    if (!constraints.hasBoundedWidth) {
+        val fieldPlaced = field.measure(loose)
+        return@MeasurePolicy oneLine(fieldPlaced, replaceButton, allButton, gap)
+    }
+    val width = constraints.maxWidth
+    val fieldWidth = width - buttonsWidth - gap
+    if (fieldWidth >= width * REPLACE_FIELD_MIN_SHARE) {
+        oneLine(field.measure(loose.copy(minWidth = fieldWidth, maxWidth = fieldWidth)), replaceButton, allButton, gap)
+    } else {
+        val fieldPlaced = field.measure(loose.copy(minWidth = width, maxWidth = width))
+        val buttonsHeight = maxOf(replaceButton.height, allButton.height)
+        layout(width, fieldPlaced.height + buttonsHeight) {
+            fieldPlaced.placeRelative(0, 0)
+            val top = fieldPlaced.height
+            allButton.placeRelative(width - allButton.width, top + (buttonsHeight - allButton.height) / 2)
+            replaceButton.placeRelative(width - buttonsWidth, top + (buttonsHeight - replaceButton.height) / 2)
+        }
+    }
+}
+
+/** The smallest share of the replace row its field keeps beside the buttons. */
+private const val REPLACE_FIELD_MIN_SHARE = 0.4f
+
+/** The replace row's [field] and two buttons side by side, centred on one line. */
+private fun MeasureScope.oneLine(field: Placeable, replace: Placeable, all: Placeable, gap: Int): MeasureResult {
+    val height = maxOf(field.height, replace.height, all.height)
+    return layout(field.width + gap + replace.width + gap + all.width, height) {
+        var x = 0
+        for (placeable in listOf(field, replace, all)) {
+            placeable.placeRelative(x, (height - placeable.height) / 2)
+            x += placeable.width + gap
+        }
     }
 }
 

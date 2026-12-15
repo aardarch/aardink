@@ -27,6 +27,7 @@ import {
   registerInlineCompletionsProvider,
   registerEditorOpener,
   registerLanguage,
+  registerStrings,
   tokenize,
   version,
 } from '@aardarch/aardink-web';
@@ -44,6 +45,7 @@ window.__aardink = {
   registerFont,
   registerInlineCompletionsProvider,
   registerLanguage,
+  registerStrings,
 };
 
 function waitFor(condition, timeoutMs = 10000) {

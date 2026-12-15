@@ -31,6 +31,8 @@ internal object EditorTestTags {
     /** The find panel's replace field. */
     const val REPLACE_PREVIEW = "aardink_replace_preview"
     const val REPLACE_FIELD = "aardink.find.replacement"
+    const val REPLACE_BUTTON = "aardink.find.replace"
+    const val REPLACE_ALL_BUTTON = "aardink.find.replaceAll"
     const val GUTTER = "aardink.gutter"
 
     /** The text area of the editor's own renderer. */

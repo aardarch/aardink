@@ -82,6 +82,25 @@ class EditorPopupLayerTest {
     }
 
     @Test
+    fun `right to left, a pane goes to the left of the list, and to its right against the left edge`() {
+        val middle = IntRect(IntOffset(400, 274), IntSize(300, 240))
+        assertEquals(
+            IntOffset(400 - 4 - 200, 274),
+            placeBeside(middle, listAboveAnchor = false, window, pane, gap = 4, LayoutDirection.Rtl),
+        )
+        assertEquals(IntOffset(444, 274), placeBeside(list, listAboveAnchor = false, window, pane, gap = 4, LayoutDirection.Rtl))
+    }
+
+    @Test
+    fun `the provider puts a pane before the list in a right to left layout`() {
+        val listSize = IntSize(300, 240)
+        val middle = Rect(500f, 250f, 502f, 270f)
+        val provider = BesidePopupPositionProvider(middle, listSize, gap = 4)
+        val at = placePopup(host, middle, window, listSize, preferAbove = false, gap = 4)
+        assertEquals(IntOffset(at.x - 4 - 200, at.y), provider.calculatePosition(host, window, LayoutDirection.Rtl, pane))
+    }
+
+    @Test
     fun `beside a list that flipped above the caret, a pane lines up with its bottom`() {
         val flipped = IntRect(IntOffset(140, 300), IntSize(300, 240))
         assertEquals(IntOffset(444, 540 - 100), placeBeside(flipped, listAboveAnchor = true, window, pane, gap = 4))

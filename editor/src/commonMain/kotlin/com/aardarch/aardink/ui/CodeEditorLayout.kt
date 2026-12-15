@@ -1946,195 +1946,198 @@ private fun CodeEditorLayoutContent(
         }
 
         // ── Editor body: gutter + text area ──────────────────────────────────
-        VirtualizedEditorBody(
-            state = state,
-            controller = controller,
-            foldState = foldState,
-            diagnostics = shownDiagnostics,
-            findReplaceState = findReplaceState,
-            gutter = if (options.showGutter) {
-                GutterContent(
-                    annotations = if (options.showDiagnosticAnnotations) gutterAnnotations else emptyMap(),
-                    foldableLines = if (options.showFoldMarkers) foldableLines else emptySet(),
-                    reserveFoldLane = options.showFoldMarkers && foldState != null && foldingProvider !== NoOpFoldingProvider,
-                    diffAnnotations = if (options.showDiffMarkers) diffAnnotations else emptyMap(),
-                    deletedAbove = if (options.showDiffMarkers) shownDiffLane.deletedAbove else emptySet(),
-                    diffColors = diffSide?.colors ?: diffColors,
-                    reserveDiffLane = options.showDiffMarkers && (savedText.isNotEmpty() || diffSide != null),
-                    diffActionLines = if (options.showDiffMarkers) diffSide?.actionLines.orEmpty() else emptySet(),
-                    onDiffAction = diffSide?.onAction,
-                    reserveAnnotationLane = options.showDiagnosticAnnotations && (languageService != null || !collectDiagnostics),
-                    showLineNumbers = options.showLineNumbers,
-                    onToggleFold = { line -> foldState?.toggle(line) },
-                    lineNumbers = options.lineNumbers,
-                    caretLine = { state.document.offsetToLineCol(state.selection.end.coerceIn(0, state.document.length)).first },
-                    onLineNumberTap = { line ->
-                        val document = state.document
-                        val end = if (line + 1 < document.lineCount) document.lineStart(line + 1) else document.length
-                        state.withSelectionReason(SelectionChangeReason.Pointer) {
-                            state.selection =
-                                TextRange(document.lineStart(line), end)
-                        }
-                        controller.requestFocus()
-                    },
-                    decorationMarks = gutterDecorationMarks,
-                    onAnnotationTap = { lineIndex ->
-                        problemCounter = null
-                        tooltipDiagnostic = shownDiagnostics
-                            .filter { it.severity != DiagnosticSeverity.Hint && it.lineIn(state.document) == lineIndex }
-                            .minByOrNull { it.severity }
-                    },
-                )
-            } else {
-                null
-            },
-            options = options,
-            textColor = textColor,
-            stickyRanges = stickyRanges,
-            colorSwatches = { state.documentColors },
-            onZoom = zoom?.zoomBy,
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxWidth(),
-            // ── Popups at the caret (or the symbol, or the diagnostic) ───────
-            popups = {
-                AnnouncementRegion(announcer)
-                if (completionAtCaret && showCompletion && completionItems.isNotEmpty()) {
-                    CompletionPopup(
-                        anchor = view.caretRect(state.selection.end),
-                        items = completionItems,
-                        selected = completionSelected,
-                        onAccept = { item ->
-                            acceptCompletion(state, languageService, coroutineScope, item)
-                            showCompletion = false
-                            completionItems = emptyList()
-                        },
-                        onDismiss = { showCompletion = false },
-                        resolve = { item ->
-                            languageService?.let { service ->
-                                withContext(state.computeDispatcher) { resolvedCompletion(service, item) }
-                            } ?: item
-                        },
-                        onOpenLink = openCardLink?.let { open ->
-                            { target: String ->
-                                showCompletion = false
-                                open(target)
+        // The code is left to right in every locale; its popups and menus follow the host (§20).
+        CodeDirection {
+            VirtualizedEditorBody(
+                state = state,
+                controller = controller,
+                foldState = foldState,
+                diagnostics = shownDiagnostics,
+                findReplaceState = findReplaceState,
+                gutter = if (options.showGutter) {
+                    GutterContent(
+                        annotations = if (options.showDiagnosticAnnotations) gutterAnnotations else emptyMap(),
+                        foldableLines = if (options.showFoldMarkers) foldableLines else emptySet(),
+                        reserveFoldLane = options.showFoldMarkers && foldState != null && foldingProvider !== NoOpFoldingProvider,
+                        diffAnnotations = if (options.showDiffMarkers) diffAnnotations else emptyMap(),
+                        deletedAbove = if (options.showDiffMarkers) shownDiffLane.deletedAbove else emptySet(),
+                        diffColors = diffSide?.colors ?: diffColors,
+                        reserveDiffLane = options.showDiffMarkers && (savedText.isNotEmpty() || diffSide != null),
+                        diffActionLines = if (options.showDiffMarkers) diffSide?.actionLines.orEmpty() else emptySet(),
+                        onDiffAction = diffSide?.onAction,
+                        reserveAnnotationLane = options.showDiagnosticAnnotations && (languageService != null || !collectDiagnostics),
+                        showLineNumbers = options.showLineNumbers,
+                        onToggleFold = { line -> foldState?.toggle(line) },
+                        lineNumbers = options.lineNumbers,
+                        caretLine = { state.document.offsetToLineCol(state.selection.end.coerceIn(0, state.document.length)).first },
+                        onLineNumberTap = { line ->
+                            val document = state.document
+                            val end = if (line + 1 < document.lineCount) document.lineStart(line + 1) else document.length
+                            state.withSelectionReason(SelectionChangeReason.Pointer) {
+                                state.selection =
+                                    TextRange(document.lineStart(line), end)
                             }
+                            controller.requestFocus()
+                        },
+                        decorationMarks = gutterDecorationMarks,
+                        onAnnotationTap = { lineIndex ->
+                            problemCounter = null
+                            tooltipDiagnostic = shownDiagnostics
+                                .filter { it.severity != DiagnosticSeverity.Hint && it.lineIn(state.document) == lineIndex }
+                                .minByOrNull { it.severity }
                         },
                     )
-                }
-                val signatureHelp = currentSignatureHelp
-                if (showSignatureHelp && signatureHelp != null) {
-                    EditorAnchoredPopup(
-                        anchor = view.caretRect(state.selection.end),
-                        preferAbove = true,
-                        onDismiss = { showSignatureHelp = false },
-                    ) { SignatureHelpCard(signatureHelp, onOpenLink = openCardLink) }
-                }
-                hover?.let { shown ->
-                    val start = view.caretRect(shown.start)
-                    val end = view.caretRect(shown.end)
-                    EditorAnchoredPopup(
-                        anchor = Rect(start.left, start.top, maxOf(end.right, start.left + 1f), start.bottom),
-                        onDismiss = { hover = null },
-                    ) {
-                        val hoveredColor = if (options.readOnly) null else colorAt(shown.start)
-                        EditorHoverCard(
-                            modifier = Modifier.holdingHover(shown),
-                            onPickColor = hoveredColor?.let { color ->
-                                {
-                                    hover = null
-                                    pickingColor = color
-                                }
+                } else {
+                    null
+                },
+                options = options,
+                textColor = textColor,
+                stickyRanges = stickyRanges,
+                colorSwatches = { state.documentColors },
+                onZoom = zoom?.zoomBy,
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth(),
+                // ── Popups at the caret (or the symbol, or the diagnostic) ───────
+                popups = {
+                    AnnouncementRegion(announcer)
+                    if (completionAtCaret && showCompletion && completionItems.isNotEmpty()) {
+                        CompletionPopup(
+                            anchor = view.caretRect(state.selection.end),
+                            items = completionItems,
+                            selected = completionSelected,
+                            onAccept = { item ->
+                                acceptCompletion(state, languageService, coroutineScope, item)
+                                showCompletion = false
+                                completionItems = emptyList()
                             },
-                            messages = shown.messages,
-                            diagnostics = shown.diagnostics,
-                            doc = shown.doc,
+                            onDismiss = { showCompletion = false },
+                            resolve = { item ->
+                                languageService?.let { service ->
+                                    withContext(state.computeDispatcher) { resolvedCompletion(service, item) }
+                                } ?: item
+                            },
                             onOpenLink = openCardLink?.let { open ->
                                 { target: String ->
-                                    hover = null
+                                    showCompletion = false
                                     open(target)
                                 }
                             },
-                            onQuickFix = if (shown.actions.isNotEmpty()) {
-                                {
-                                    hover = null
-                                    menuActions = shown.actions
-                                    menuAnchor = shown.start
-                                    showCodeActionsMenu = true
-                                }
-                            } else {
-                                null
-                            },
                         )
                     }
-                }
-                pickingColor?.let { info ->
-                    EditorAnchoredPopup(
-                        anchor = view.caretRect(info.range.first),
-                        focusable = true,
-                        onDismiss = { pickingColor = null },
-                    ) {
-                        ColorPickerCard(
-                            initial = info.color,
-                            onPick = { color -> applyColor(info, color) },
-                            onDismiss = {
-                                pickingColor = null
-                                controller.requestFocus()
-                            },
-                        )
+                    val signatureHelp = currentSignatureHelp
+                    if (showSignatureHelp && signatureHelp != null) {
+                        EditorAnchoredPopup(
+                            anchor = view.caretRect(state.selection.end),
+                            preferAbove = true,
+                            onDismiss = { showSignatureHelp = false },
+                        ) { SignatureHelpCard(signatureHelp, onOpenLink = openCardLink) }
                     }
-                }
-                if (showSymbolPicker) {
-                    EditorAnchoredPopup(
-                        anchor = Rect(0f, 0f, 0f, 0f),
-                        focusable = true,
-                        onDismiss = {
-                            showSymbolPicker = false
-                            controller.requestFocus()
-                        },
-                    ) {
-                        SymbolPickerCard(
-                            symbols = state.symbols,
-                            onPick = goToSymbol,
+                    hover?.let { shown ->
+                        val start = view.caretRect(shown.start)
+                        val end = view.caretRect(shown.end)
+                        EditorAnchoredPopup(
+                            anchor = Rect(start.left, start.top, maxOf(end.right, start.left + 1f), start.bottom),
+                            onDismiss = { hover = null },
+                        ) {
+                            val hoveredColor = if (options.readOnly) null else colorAt(shown.start)
+                            EditorHoverCard(
+                                modifier = Modifier.holdingHover(shown),
+                                onPickColor = hoveredColor?.let { color ->
+                                    {
+                                        hover = null
+                                        pickingColor = color
+                                    }
+                                },
+                                messages = shown.messages,
+                                diagnostics = shown.diagnostics,
+                                doc = shown.doc,
+                                onOpenLink = openCardLink?.let { open ->
+                                    { target: String ->
+                                        hover = null
+                                        open(target)
+                                    }
+                                },
+                                onQuickFix = if (shown.actions.isNotEmpty()) {
+                                    {
+                                        hover = null
+                                        menuActions = shown.actions
+                                        menuAnchor = shown.start
+                                        showCodeActionsMenu = true
+                                    }
+                                } else {
+                                    null
+                                },
+                            )
+                        }
+                    }
+                    pickingColor?.let { info ->
+                        EditorAnchoredPopup(
+                            anchor = view.caretRect(info.range.first),
+                            focusable = true,
+                            onDismiss = { pickingColor = null },
+                        ) {
+                            ColorPickerCard(
+                                initial = info.color,
+                                onPick = { color -> applyColor(info, color) },
+                                onDismiss = {
+                                    pickingColor = null
+                                    controller.requestFocus()
+                                },
+                            )
+                        }
+                    }
+                    if (showSymbolPicker) {
+                        EditorAnchoredPopup(
+                            anchor = Rect(0f, 0f, 0f, 0f),
+                            focusable = true,
                             onDismiss = {
                                 showSymbolPicker = false
                                 controller.requestFocus()
                             },
-                        )
+                        ) {
+                            SymbolPickerCard(
+                                symbols = state.symbols,
+                                onPick = goToSymbol,
+                                onDismiss = {
+                                    showSymbolPicker = false
+                                    controller.requestFocus()
+                                },
+                            )
+                        }
                     }
-                }
-                references?.let { shown ->
-                    EditorAnchoredPopup(anchor = view.caretRect(shown.offset), onDismiss = { references = null }) {
-                        ReferencesPeekCard(
-                            items = shown.items,
-                            selected = referenceSelected,
-                            onOpen = { item ->
-                                references = null
-                                openLocation(item.location)
-                            },
-                        )
+                    references?.let { shown ->
+                        EditorAnchoredPopup(anchor = view.caretRect(shown.offset), onDismiss = { references = null }) {
+                            ReferencesPeekCard(
+                                items = shown.items,
+                                selected = referenceSelected,
+                                onOpen = { item ->
+                                    references = null
+                                    openLocation(item.location)
+                                },
+                            )
+                        }
                     }
-                }
-                if (showCodeActionsMenu && menuActions.isNotEmpty()) {
-                    EditorAnchoredPopup(
-                        anchor = view.caretRect(if (menuAnchor >= 0) menuAnchor else state.selection.end),
-                        focusable = true,
-                        onDismiss = { showCodeActionsMenu = false },
-                    ) {
-                        CodeActionCard(
-                            actions = menuActions,
-                            onSelectAction = { action ->
-                                state.applyTextEdits(action.edits)
-                                showCodeActionsMenu = false
-                                action.onApply?.let { rest -> coroutineScope.launch { applyRestOf(rest) } }
-                            },
+                    if (showCodeActionsMenu && menuActions.isNotEmpty()) {
+                        EditorAnchoredPopup(
+                            anchor = view.caretRect(if (menuAnchor >= 0) menuAnchor else state.selection.end),
+                            focusable = true,
                             onDismiss = { showCodeActionsMenu = false },
-                        )
+                        ) {
+                            CodeActionCard(
+                                actions = menuActions,
+                                onSelectAction = { action ->
+                                    state.applyTextEdits(action.edits)
+                                    showCodeActionsMenu = false
+                                    action.onApply?.let { rest -> coroutineScope.launch { applyRestOf(rest) } }
+                                },
+                                onDismiss = { showCodeActionsMenu = false },
+                            )
+                        }
                     }
-                }
-            },
-        )
+                },
+            )
+        }
 
         // ── Completion strip (touch devices) ─────────────────────────────────
         if (!completionAtCaret) {

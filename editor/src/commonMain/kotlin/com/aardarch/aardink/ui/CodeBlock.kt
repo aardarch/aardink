@@ -33,6 +33,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.dp
 import com.aardarch.aardink.core.IncrementalTokenizer
 import com.aardarch.aardink.core.Token
@@ -78,22 +79,23 @@ fun CodeBlock(text: String, tokenizer: IncrementalTokenizer, modifier: Modifier 
     val resolver = remember(theme) { TokenStyleResolver(theme) }
     val styled = remember(text, tokens, resolver) { highlighted(text, tokens.orEmpty(), resolver) }
     val foreground = theme.tokenColors[TokenType.Default] ?: EditorChromeColors(theme).foreground
-    Box(
-        modifier = modifier
-            .background(theme.background)
-            .horizontalScroll(rememberScrollState())
-            .padding(horizontal = 12.dp, vertical = 8.dp),
-    ) {
-        BasicText(
-            text = styled,
-            style = TextStyle(
-                fontFamily = typography.fontFamily,
-                fontSize = typography.fontSize,
-                lineHeight = typography.lineHeight,
-                color = foreground,
-            ),
-            softWrap = false,
-        )
+    // Where the block sits follows the host; the code in it, and its scrolling, are left to right.
+    Box(modifier.background(theme.background), propagateMinConstraints = true) {
+        CodeDirection {
+            Box(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 8.dp)) {
+                BasicText(
+                    text = styled,
+                    style = TextStyle(
+                        fontFamily = typography.fontFamily,
+                        fontSize = typography.fontSize,
+                        lineHeight = typography.lineHeight,
+                        color = foreground,
+                        textDirection = TextDirection.Ltr,
+                    ),
+                    softWrap = false,
+                )
+            }
+        }
     }
 }
 

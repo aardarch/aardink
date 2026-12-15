@@ -544,6 +544,8 @@ is one): they apply when every one is a live model, each as one undo step, or no
 | `languages.registerDocumentSymbolProvider`, `registerColorProvider` | `registerLanguage`'s `provideDocumentSymbols`, `provideDocumentColors` | Read the result with `getDocumentSymbols()` and `getSymbolPathAt(position)`, the caret-to-preview mapping. |
 | `KeyMod.chord(...)` | The same, or `'CtrlCmd+K CtrlCmd+S'` | In `addCommand` and `addAction`. |
 | `fontFamily` | The same | The first name in the list given to `registerFont`; see [Your own font](#your-own-font). |
+| `ariaLabel` | The same | What a screen reader calls the editor, over whatever `locale` gives. |
+| The locale Monaco loads its messages in | `locale`, `registerStrings` | Per editor, and changed by `updateOptions`; see [Languages](#languages). |
 | `automaticLayout` | None | The editor always follows its container's size. |
 
 ## A diff editor
@@ -574,6 +576,30 @@ Monaco's ids (`editor.action.accessibleDiffViewer.next` and the rest) move throu
 Each side is an ordinary `AardinkEditor`, but the diff editor owns what it shows: a side's host
 diagnostics, baseline, find state, `onOpenLink` and `onSearchWorkspace` are not shown, and disposing a
 side does nothing. `dispose()` the diff editor to end both.
+
+## Languages
+
+```ts
+import { createEditor, registerStrings } from '@aardarch/aardink-web';
+
+const editor = await createEditor(container, undefined, { value, locale: navigator.language });
+
+// A language the editor does not have, or changes to one it has, in the JSON form.
+const german = await registerStrings('de', { cut: 'Ausschneiden', copy: 'Kopieren' });
+editor.updateOptions({ locale: 'de-DE' });
+```
+
+`locale` is a BCP 47 tag for the editor's own menus, dialogs and announcements, on the editor and the
+diff editor; `null`, the default, is US English. The editor has British English (`en-GB`, `en-AU`,
+`en-IE`, `en-NZ`, `en-ZA`), Brazilian Portuguese (`pt`, `pt-BR`) and Swedish (`sv`), and a tag it does
+not have falls back by dropping its last subtag (`sv-FI` is Swedish), then to US English. The browser's
+language is not read unless the page passes `navigator.language`.
+
+`registerStrings(tag, strings)` adds a table for a tag, as an object or its JSON text, in the form of
+[`docs/i18n/en-US.json`](i18n/en-US.json): a key for each string, `{name}` placeholders, and objects of
+plural categories (`one`, `few`, `many`, `other`...) picked by the tag's plural rules. It serves the tag
+and the tags below it, over the editor's own language for the locale; open editors change at once, and
+`dispose()` takes it away. `ariaLabel` still names the editor. [I18N.md](I18N.md) has the whole form.
 
 ## Fonts
 

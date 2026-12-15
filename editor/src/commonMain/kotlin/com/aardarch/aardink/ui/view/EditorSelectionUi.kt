@@ -21,6 +21,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -268,7 +269,8 @@ internal fun BoxScope.EditorContextMenu(controller: EditorController) {
     fun close() {
         controller.contextMenuAt = null
     }
-    Box(modifier = Modifier.offset { IntOffset(at.x.roundToInt(), at.y.roundToInt()) }.size(0.dp)) {
+    // The pointer's position is physical: the anchor keeps it whatever direction the chrome takes.
+    Box(modifier = Modifier.absoluteOffset { IntOffset(at.x.roundToInt(), at.y.roundToInt()) }.size(0.dp)) {
         EditorChromeTheme { ContextMenuContent(controller, ::close) }
     }
 }

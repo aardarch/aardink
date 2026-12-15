@@ -47,6 +47,7 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.withLink
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
@@ -161,7 +162,13 @@ private fun MarkdownText(
     spans: MarkdownSpans,
     onOpenLink: ((String) -> Unit)?,
 ) {
-    Text(text = remember(inlines, spans, onOpenLink) { markdownAnnotated(inlines, spans, onOpenLink) }, style = style, color = color)
+    // A language service's text, in whatever language it is written: each paragraph takes the
+    // direction of its first letter, not the chrome's.
+    Text(
+        text = remember(inlines, spans, onOpenLink) { markdownAnnotated(inlines, spans, onOpenLink) },
+        style = style.copy(textDirection = TextDirection.Content),
+        color = color,
+    )
 }
 
 @Composable
@@ -219,6 +226,7 @@ internal fun DocCodePanel(code: String) {
             modifier = Modifier.padding(8.dp),
             style = MaterialTheme.typography.bodySmall.copy(
                 fontFamily = LocalEditorTypography.current.fontFamily,
+                textDirection = TextDirection.Ltr,
             ),
             color = MaterialTheme.colorScheme.onSurface,
         )

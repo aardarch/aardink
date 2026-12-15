@@ -39,7 +39,8 @@ import com.aardarch.aardink.core.SymbolKind
  *     CodeEditorLayout(state)
  * }
  * ```
- * The editor never chooses a language by itself: without a provider it is [Default].
+ * The editor has a few languages of its own, found by [forLanguageTag], and each of them is such a
+ * subclass of the US English base. It never chooses one by itself: without a provider it is [Default].
  */
 open class EditorStrings {
     // ── Clipboard and selection, in the touch toolbar and the context menu ──────────────────────
@@ -267,6 +268,49 @@ open class EditorStrings {
     companion object {
         /** US English: what [LocalEditorStrings] gives when nothing provides another. */
         val Default: EditorStrings = EditorStrings()
+
+        /**
+         * The editor's own table for a BCP 47 language [tag], such as `en-GB` or `pt-BR`: the tag
+         * itself if the editor has it, else the tag without its last subtag, and so on (`pt-BR-x-y`,
+         * `pt-BR`, `pt`), else [Default]. Case does not matter and `_` is read as `-`, so a
+         * platform's `en_GB` works as it is. Never null: a language the editor does not have is US
+         * English.
+         *
+         * The editor does not call this itself. A host that wants the user's language asks for it:
+         * ```kotlin
+         * CompositionLocalProvider(LocalEditorStrings provides EditorStrings.forLanguageTag(tag)) {
+         *     CodeEditorLayout(state)
+         * }
+         * ```
+         */
+        fun forLanguageTag(tag: String): EditorStrings = editorLanguageFor(tag) ?: Default
+
+        /**
+         * A table read from [json], in the JSON form: a key for each member, named as the member is,
+         * whose value is the string. Where a member takes arguments, its string names them in braces,
+         * as the parameters are named (`"lineOfLines": "Rad {line} av {lineCount}"`); where it counts,
+         * the value is an object of CLDR's plural categories (`zero`, `one`, `two`, `few`, `many`,
+         * `other`), each a string with `{count}`, and a category left out is worded as `other`. A kind
+         * has a key of its own: `severityName.error`, `symbolKindLabel.enumMember`. [problemCount]
+         * has four: `problemCount.none`, `problemCount.errors` (with `{errors}`),
+         * `problemCount.warnings` (with `{warnings}`) and `problemCount.separator`, which joins them.
+         * [completionItem] has two: `completionItem.withDetail` and `completionItem.withoutDetail`.
+         * A key with a dot in it may be written as an object instead: `"severityName": {"error": …}`.
+         * `docs/i18n/en-US.json` in the repository is [Default] in this form, to start from.
+         *
+         * Every member the JSON leaves out is [base]'s. [languageTag] says whose plural rules choose
+         * among the categories, whatever [base] is: a Russian JSON over US English counts as Russian
+         * does. What the table could not take (an unknown key, a placeholder its member does not
+         * have) and whether the tag's plural rules are known are on the table that comes back; the
+         * rest loads.
+         *
+         * @throws IllegalArgumentException when [json] is not a JSON object.
+         */
+        fun fromJson(json: String, languageTag: String, base: EditorStrings = Default): JsonEditorStrings =
+            editorStringsFromJson(json, languageTag, base)
+
+        /** The tags [forLanguageTag] knows by name, US English's among them. Any tag below one of them is found too. */
+        val availableLanguageTags: List<String> get() = editorLanguages.keys.toList()
     }
 }
 

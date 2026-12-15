@@ -571,7 +571,8 @@ Revised 2026-12-13, after 0.13. The ledger is §19. Released 2026-12-14.
 
 Revised 2026-12-13: the table itself moved to 0.14 (§9.3), in US English only. Every language
 other than that, and every way of choosing one, is here. After 0.14 (2026-12-14), the ledger is
-drafted in §20.
+drafted in §20. Built on `feat/0.15` on 2026-12-14, with Swedish as a third language; what differs
+from the ledger is §20.1. Not released.
 
 - Finding a language: `EditorStrings.forLanguageTag(tag)`, by BCP 47's fallback (the tag, then the
   tag without its last subtag, then US English), and a `locale` option on the web. The editor
@@ -1703,6 +1704,7 @@ proposed, and each symbol is named as it would be, not as it is.
 | Who chooses | The host, by asking: `LocalEditorStrings provides EditorStrings.forLanguageTag(tag)`. The editor still reads no locale by itself, and there is still no `EditorOptions.languageTag` | §19: an app only in English must not show another language after an update, and two ways in, of which one silently wins |
 | British English | For `en-GB` and `en-AU`, and so for `en-NZ`, `en-IE` and `en-ZA` by a list, not by fallback: `en` alone is US English. A handful of overrides ("Colour") | §9.4. BCP 47's fallback takes `en-AU` to `en`, not to `en-GB` |
 | Brazilian Portuguese | For `pt-BR` and `pt`: #57's text as overrides over the base, with the credit §19 set out. What 0.14 added after #57 was written is translated or left in English, and the changelog says which | §19, "Pull request #57" |
+| Swedish | For `sv`: a full translation written with 0.15, the third language. It tests the guide on text that did not come from #57 | The owner's choice, 2026-12-14 |
 | Where languages live | In `:editor` to begin with. Measured in `aardink-web.wasm` when Portuguese lands; if a language costs more than the bundle's allowance can carry release after release, they move to an artifact of their own before the release, and `forLanguageTag` with them | §9.4. The ceiling is 2 % a release (see "The bundle before 0.15") |
 | Strings as data | A JSON form of the table: a key for each member, named as the member is; `{name}` placeholders named as the parameters are; an object of CLDR's plural categories (`zero`, `one`, `two`, `few`, `many`, `other`) where a member counts one number. `problemCount`, the one member that counts two, has a key for each part: `problemCount.none`, `problemCount.errors` and `problemCount.warnings` (each an object of categories, with `{errors}` or `{warnings}`) and `problemCount.separator`; a part whose number is 0 is left out, as now, and the Kotlin member stays one function. `EditorStrings.fromJson(json, languageTag, base)` gives a table that is `base` for every key the JSON leaves out. `languageTag` says whose plural rules choose among the JSON's categories, whatever `base` is: a Russian JSON over the US English base counts as Russian does | §9.4: `one` and `other` alone are wrong for Russian, Polish and Arabic. One object of categories cannot word two numbers, and the JSON's categories do not say whose rules they are: 21 is `one` in Russian and `other` in English |
 | Which category a number takes | The plural rules of the languages that ship, and of those a guide names, written in Kotlin in `:editor`. No ICU and no dependency: common Kotlin has neither, and `Intl.PluralRules` is the web's alone. `fromJson`'s `languageTag` picks the rules, by `forLanguageTag`'s fallback (`ru-RU`, then `ru`). A tag whose rules are not written takes `other` for every number, and that is reported with the keys not taken. A category the JSON leaves out is worded as `other` | No new runtime dependency (AGENTS.md). `other` is the one category every language has |
@@ -1803,6 +1805,45 @@ As `v0.14.0`'s release commit recorded it (`tools/vite-smoke/bundle-size.json`),
   inside the allowance. 0.15 has 37,321 bytes gzipped before its gate fails: that is what the
   languages, the plural rules and the JSON parser share.
 - Compose did not move, so neither did Skiko's files.
+
+### 20.1 As built
+
+Built on 2026-12-14 on `feat/0.15`, before the ledger was approved. All of it was built, so the wave
+did not overrun. One unit moved: `fromJson` came before the web's `locale`, because the web lays
+`ariaLabel` over a language through it. This table lists what differs from the ledger, and what the
+ledger did not name.
+
+| Ledger | Built | Why |
+| --- | --- | --- |
+| Finding a language | As listed. `availableLanguageTags` is `en`, `en-US`, `en-GB`, `en-AU`, `en-IE`, `en-NZ`, `en-ZA`, `pt`, `pt-BR`, `sv`. The fallback is an internal `findByLanguageTag`, shared with the plural rules and the web's registered strings | |
+| British English | `color`, `pickColor`, and also `colorPickerName` ("Colour picker"), which 0.14 added. No other base string has an American spelling. A test holds it to those three members | |
+| Brazilian Portuguese | #57's text, mapped onto 0.14's keys: `quickFixEllipsis` is `quickFixMenu`, `selectAllMenu` is merged into `selectAll`, and the chip's emoji is dropped. Translated with 0.15: the announcements, the popups' names, the problem counter, the accessible diff viewer, `diffMoreDeletedLines` and the symbol kinds. `problemOnLine` is inherited and says Portuguese severity names. The commit has `Co-authored-by:` naitangs | The owner's choice: translate rather than leave in English, and ask a native speaker to review |
+| Swedish | A full translation. "Info", "Problem" and the go-to-line range are the same words as in English, and the test names them | New row in the choices |
+| The guard | `EditorStringsTest` checks every language for blank strings and for placeholders a wording drops, and checks that a full translation leaves nothing in English but the words it names. `EditorStringsLookupTest` checks the fallback tag by tag | Ledger |
+| Plural rules | Internal: `PluralCategory` and `pluralRuleFor(tag)`, CLDR's rules for whole numbers. They cover the shipped languages and the ones the guide names. Besides the ledger's, that is `many` for millions in `es`, `it`, `ca`, `pt-PT`, `pt` and `fr`, and `other` only for `id`, `th` and `vi`. A negative count is read as its absolute value | |
+| `fromJson`'s return type | A public `JsonEditorStrings : EditorStrings`, final, with an internal constructor. It carries `unusedKeys` and `pluralRulesKnown`, so `LocalEditorStrings provides EditorStrings.fromJson(...)` works as it is | The one shape the ledger left open |
+| The JSON form | As listed, and also: `completionItem` has two keys, `completionItem.withDetail` and `.withoutDetail`. A dotted key may be written as an object. A string where categories may stand is used for every count. Braces that are not a `{name}` are text. A `problemCount` part the JSON leaves out is the base's wording of that count alone, and the separator is `", "` by default. A category left out is `other`, and without `other` the member is the base's | `completionItem` words a detail that may be absent; the rest makes hand-written tables forgiving |
+| What a JSON table reports | `unusedKeys` in the JSON's order, with a bad category as `key.category`. `pluralRulesKnown` | Ledger |
+| The template | `docs/i18n/en-US.json`. A JVM test reads it over the base and over Portuguese and finds US English in every member, at counts 0, 1 and 7. A second test marks every string and finds every member changed, so a member added without a key fails | Ledger, "Notes for the build" |
+| The web | `locale` as listed. An editor's strings are found in this order: strings registered for the locale, by the fallback, over `forLanguageTag(locale)`; then `ariaLabel`, through `fromJson`. `registerStrings` returns a disposable, and the newest registration for a tag wins until it is disposed. It bumps the registrations counter, so open editors change. On the web it does not report unused keys | The exports cross only strings and numbers; a Kotlin test can read `unusedKeys` |
+| Right to left | As listed. An internal `CodeDirection` lays out `VirtualizedEditorBody`, a code block's contents and the diff's two sides left to right. `ChromeDirection` gives the host's direction back to the menus and the popups. The find panel, tooltip, dialogs, toolbar and breadcrumbs are outside the code and mirror as Compose mirrors them. `placeBeside` tries the left side first | The jvmTest the plan asked for first showed every line laid out as a right-to-left paragraph |
+| Not in the ledger: line direction | Every line of code is a left-to-right paragraph (`TextDirection.Ltr`) in any host, and a code block's lines too. Documentation paragraphs take their own direction (`TextDirection.Content`) | A line starting with Hebrew was a right-to-left paragraph even for a left-to-right host. Documentation is in the service's language |
+| Longer text | The replace row was the only part to change. Its buttons are one line with an ellipsis, each at most half the row, and go under the field when the field would get less than 40 % of it. The options row and the touch menu already scroll sideways, and the problem strip wraps. Five `scene-strings-*` scenes: long text in the find panel, the touch menu and the problem tooltip, and Portuguese and Swedish in the find panel | The chips did not need to wrap |
+| Tests of the web | `WebLocaleTest` (wasm) covers the locale, the fallback, registering, newest-wins, disposal and refusal. The smoke test reads the editor's accessible name in the shadow root Compose mirrors into, through `locale`, `updateOptions`, `registerStrings`, `ariaLabel` and the diff editor | |
+| The bundle | See below | |
+
+The bundle, measured with `bundle-size.mjs` against 0.14.0's sizes:
+
+- Until the web called `forLanguageTag` (the `locale` unit), dead code elimination left the languages
+  out of `aardink-web.wasm`. The measurements after British English and Portuguese were build noise of
+  a few hundred bytes, not the languages.
+- With `locale` and `registerStrings`, `aardink-web.wasm` is 1,882,939 bytes gzipped, +16,855
+  (+0.90 %), under the 1,903,405 ceiling. That covers the lookup, three languages, the plural rules,
+  `JsonEditorStrings` and the web's use of them.
+- Measured once with Portuguese and Swedish taken out of the map, it was 1,877,385. So the two full
+  translations are 5,517 bytes, about 2.8 KB a language. Three a release would take about a quarter of
+  the 2 % allowance, so the languages stay in `:editor`.
+- Skiko's files did not change.
 
 ## 13. Verification
 

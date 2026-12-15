@@ -93,6 +93,11 @@ import kotlinx.serialization.Serializable
  *   instead of indenting. `editor.action.toggleTabFocusMode` (Ctrl+M) switches it.
  * @property ariaLabel Monaco's `ariaLabel`: what a screen reader calls the editor, in place of
  *   "Code editor".
+ * @property locale The language of the editor's own strings, as a BCP 47 tag (`"pt-BR"`, `"sv"`):
+ *   strings registered for it by `registerStrings`, else the editor's own by
+ *   `EditorStrings.forLanguageTag`, by the tag, then the tag without its last subtag. `null`, the
+ *   default, is US English. The browser's language is not read: a page that wants it passes
+ *   `navigator.language`. [ariaLabel] still names the editor.
  */
 @Serializable
 data class WebEditorOptions(
@@ -140,6 +145,7 @@ data class WebEditorOptions(
     val accessibilitySupport: String = "auto",
     val tabFocusMode: Boolean = false,
     val ariaLabel: String? = null,
+    val locale: String? = null,
 )
 
 /**

@@ -36,6 +36,63 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `EditorStrings.forLanguageTag(tag)` and `EditorStrings.availableLanguageTags`. These give the
+  editor's own languages for a BCP 47 tag. An unknown tag falls back to the tag without its last
+  subtag, and so on, and then to US English. It never returns null; case and `_` for `-` do not
+  matter. The editor still never picks a language by itself: a host provides one through
+  `LocalEditorStrings`. Guide: `docs/I18N.md`.
+- British English, for `en-GB`, `en-AU`, `en-IE`, `en-NZ` and `en-ZA`: "Colour", "Pick colour…" and
+  "Colour picker".
+- Brazilian Portuguese, for `pt` and `pt-BR` (and so `pt-PT` until there is a table for it).
+  - The menus, dialogs, find and replace, the toolbar, the symbols and the diff editor's buttons are
+    the translation by naitangs (Naitan) in [#57](https://github.com/aardarch/aardink/pull/57).
+  - The strings 0.14 added after #57 were translated for this release, and we ask a native speaker
+    to review them. They are what a screen reader hears, the popups' names, the problem counter, the
+    accessible diff viewer and the symbol kinds' short names.
+- Swedish, for `sv`.
+- Counts are worded by CLDR's plural rules for each language: Portuguese words 0 as it words 1.
+  The rules are written in Kotlin for the shipped languages and those the guide names, with no new
+  dependency.
+- `EditorStrings.fromJson(json, languageTag, base)`, which returns a `JsonEditorStrings`.
+  - A key for each string, named as the member is. `{name}` placeholders are named as the
+    parameters are, and a counted string is an object of CLDR plural categories.
+  - `languageTag` picks the plural rules, whatever `base` is. Every key the JSON leaves out is
+    `base`'s.
+  - It reports `unusedKeys` (unknown keys, wrong types, bad placeholders, unknown categories) and
+    `pluralRulesKnown`.
+  - `docs/i18n/en-US.json` is US English in this form, to translate from.
+- On the web, the `locale` option (a BCP 47 tag, `null` for US English), on the editor and the
+  diff editor, changed by `updateOptions`; and `registerStrings(tag, strings)`, a table in the JSON
+  form for a tag and the tags below it, returning a disposable. `navigator.language` is not read
+  unless the page passes it. `ariaLabel` still names the editor, now over the chosen language.
+
+### Changed
+
+- **Breaking:** under a right-to-left `LocalLayoutDirection` the chrome mirrors and the code stays
+  left to right.
+  - What mirrors: the find panel, the dialogs, the problem tooltip, the keyboard toolbar, the
+    breadcrumbs, the menus and the popups' rows. A completion's documentation pane opens on the left
+    of the list.
+  - What stays left to right: the text, the gutter, the minimap, the ruler, sticky scroll, a diff's
+    two sides and code blocks. Before, each line was laid out as a right-to-left paragraph
+    (`fun main() {` drew as `} ()fun main`).
+- **Breaking:** every line of code is a left-to-right paragraph, in any host. A line that starts
+  with a Hebrew or Arabic letter was a right-to-left one.
+- **Breaking:** the replace row moves its buttons under the field when their labels would leave the
+  field less than 40 % of the row. Each label is one line, cut with an ellipsis, and a screen reader
+  still gets its full text. US English keeps one line at 360 dp; Portuguese stacks there.
+- **Breaking:** `WebEditorOptions` gains `locale`; recompile.
+- A language service's documentation takes each paragraph's direction from its first letter.
+
+### Bundle
+
+- `aardink-web.wasm` is 1,882,939 bytes gzipped, +0.90 % on 0.14.0's 1,866,084, under the gate's
+  1,903,405. That covers the three languages, the plural rules and the JSON form together. Portuguese
+  and Swedish are 5,517 bytes of it, about 2.8 KB a full language, so the languages stay in
+  `:editor`. Skiko's files did not change.
+
 ## [0.14.0] - 2026-12-14
 
 ### Added

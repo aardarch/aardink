@@ -70,18 +70,39 @@ internal fun placePopup(
 
 /**
  * Where a pane of [paneSize] goes beside [list], a popup already placed in the window of
- * [windowSize]: to its right, else to its left, level with it, and otherwise above or below it,
- * always inside the window. With [listAboveAnchor] the list has flipped above what it is anchored
- * to, so the pane grows upwards with it and stays off that line where it can.
+ * [windowSize]: after it as [layoutDirection] reads (to its right, or to its left right to left),
+ * else before it, level with it, and otherwise above or below it, always inside the window. With
+ * [listAboveAnchor] the list has flipped above what it is anchored to, so the pane grows upwards
+ * with it and stays off that line where it can.
  */
-internal fun placeBeside(list: IntRect, listAboveAnchor: Boolean, windowSize: IntSize, paneSize: IntSize, gap: Int): IntOffset {
+internal fun placeBeside(
+    list: IntRect,
+    listAboveAnchor: Boolean,
+    windowSize: IntSize,
+    paneSize: IntSize,
+    gap: Int,
+    layoutDirection: LayoutDirection = LayoutDirection.Ltr,
+): IntOffset {
     val maxX = max(0, windowSize.width - paneSize.width)
     val maxY = max(0, windowSize.height - paneSize.height)
     val levelY = (if (listAboveAnchor) list.bottom - paneSize.height else list.top).coerceIn(0, maxY)
     val right = list.right + gap
-    if (right + paneSize.width <= windowSize.width) return IntOffset(right, levelY)
     val left = list.left - gap - paneSize.width
-    if (left >= 0) return IntOffset(left, levelY)
+    val fitsRight = right + paneSize.width <= windowSize.width
+    val fitsLeft = left >= 0
+    when (layoutDirection) {
+        LayoutDirection.Ltr -> if (fitsRight) {
+            return IntOffset(right, levelY)
+        } else if (fitsLeft) {
+            return IntOffset(left, levelY)
+        }
+
+        LayoutDirection.Rtl -> if (fitsLeft) {
+            return IntOffset(left, levelY)
+        } else if (fitsRight) {
+            return IntOffset(right, levelY)
+        }
+    }
     val below = list.bottom + gap
     val above = list.top - gap - paneSize.height
     val fitsBelow = below + paneSize.height <= windowSize.height
@@ -118,7 +139,7 @@ internal class BesidePopupPositionProvider(private val anchor: Rect, private val
     ): IntOffset {
         val beside = IntRect(placePopup(anchorBounds, anchor, windowSize, besideSize, preferAbove = false, gap), besideSize)
         val flipped = beside.top < anchorBounds.top + anchor.top.roundToInt()
-        return placeBeside(beside, flipped, windowSize, popupContentSize, gap)
+        return placeBeside(beside, flipped, windowSize, popupContentSize, gap, layoutDirection)
     }
 }
 

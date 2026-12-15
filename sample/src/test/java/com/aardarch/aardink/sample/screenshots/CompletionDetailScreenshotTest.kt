@@ -26,13 +26,17 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.aardarch.aardink.core.CodeEditorState
 import com.aardarch.aardink.core.CompletionItem
 import com.aardarch.aardink.core.CompletionKind
+import com.aardarch.aardink.core.FindReplaceState
 import com.aardarch.aardink.languages.LanguageRegistry
 import com.aardarch.aardink.ui.CodeEditorLayout
 import com.aardarch.aardink.ui.CompletionPopup
@@ -56,7 +60,9 @@ private const val FENCE = """Greeter(listOf("Ada")).greetAll()"""
 
 /**
  * The completion list with the pane beside it, in a window the size of a small desktop one, under
- * `screenshots/scene-completion-detail.png`.
+ * `screenshots/scene-completion-detail.png`; and the same under a right-to-left layout direction,
+ * with the find panel open, under `screenshots/scene-rtl-completion-detail.png`: the code as it is,
+ * the panel and the list mirrored, and the pane on the list's left.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -106,9 +112,20 @@ class CompletionDetailScreenshotTest {
         CompletionItem("greetOne", CompletionKind.Method, "greetOne()", documentation = "Greets the first name only."),
     )
 
-    @OptIn(ExperimentalRoborazziApi::class)
     @Test
-    fun completionDetail() {
+    fun completionDetail() = scene("scene-completion-detail", LayoutDirection.Ltr, caretX = 168.dp, caretY = 170.dp, find = null)
+
+    @Test
+    fun completionDetailRightToLeft() = scene(
+        "scene-rtl-completion-detail",
+        LayoutDirection.Rtl,
+        caretX = 560.dp,
+        caretY = 250.dp,
+        find = FindReplaceState().apply { show(replace = true) },
+    )
+
+    @OptIn(ExperimentalRoborazziApi::class)
+    private fun scene(name: String, direction: LayoutDirection, caretX: Dp, caretY: Dp, find: FindReplaceState?) {
         val kotlin = registry.byId("kotlin")!!
         val state = CodeEditorState(initialText = code, tokenizer = kotlin.tokenizer, tokenizeDebounceMs = 0).apply {
             computeDispatcher = Dispatchers.Unconfined
@@ -116,16 +133,21 @@ class CompletionDetailScreenshotTest {
         composeTestRule.setContent {
             MaterialTheme {
                 CompositionLocalProvider(
+                    LocalLayoutDirection provides direction,
                     LocalEditorTheme provides EditorThemes.VsCodeDark,
                     LocalCodeFenceTokenizers provides { registry.byId(it)?.tokenizer },
                 ) {
                     Box(Modifier.fillMaxSize()) {
                         CodeEditorLayout(
                             state = state,
+                            findReplaceState = find,
                             keyboardToolbarPlacement = KeyboardToolbarPlacement.Hidden,
                             modifier = Modifier.fillMaxSize(),
                         )
-                        val caret = with(LocalDensity.current) { Rect(168.dp.toPx(), 170.dp.toPx(), 170.dp.toPx(), 190.dp.toPx()) }
+                        val caret =
+                            with(LocalDensity.current) {
+                                Rect(caretX.toPx(), caretY.toPx(), (caretX + 2.dp).toPx(), (caretY + 20.dp).toPx())
+                            }
                         CompletionPopup(
                             anchor = caret,
                             items = items,
@@ -148,6 +170,6 @@ class CompletionDetailScreenshotTest {
             }
         }
         composeTestRule.waitForIdle()
-        captureScreenRoboImage("../screenshots/scene-completion-detail.png", roborazziOptions = options)
+        captureScreenRoboImage("../screenshots/$name.png", roborazziOptions = options)
     }
 }
