@@ -15,6 +15,10 @@ on:
         required: false
         default: ''
 
+# Reads the repository and nothing else (see ci.yml).
+permissions:
+  contents: read
+
 env:
   CI: true
 

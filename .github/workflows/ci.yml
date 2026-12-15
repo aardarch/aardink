@@ -6,6 +6,11 @@ on:
   pull_request:
     branches: [ main ]
 
+# Every job reads the repository and nothing else. Artifact uploads and the Gradle cache use the
+# runner's own token, which this does not limit. A job that needs more asks for it itself.
+permissions:
+  contents: read
+
 env:
   CI: true
 
