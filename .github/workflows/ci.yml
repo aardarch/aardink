@@ -10,13 +10,77 @@ env:
   CI: true
 
 jobs:
+  # Sorts the changed files into the areas the jobs below cover, so a change runs only what
+  # reads it. A file belongs to the first of these that matches:
+  #   libs     the three libraries and what their tests read. Every module depends on them,
+  #            so this runs everything.
+  #   web      the web library, the npm package and its Vite harness.
+  #   android  the Android sample, its benchmarks and the screenshot baselines.
+  #   nothing  files no step reads: prose, editor and bot configuration, the local scripts,
+  #            the other workflows, and the two modules only local scripts build.
+  #   libs     anything else (Gradle files, this workflow, a folder not listed here), so a
+  #            new path is tested until it is sorted into an area.
+  # A new module needs a line in the `case` below.
+  changes:
+    name: Changed areas
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      libs: ${{ steps.areas.outputs.libs }}
+      web: ${{ steps.areas.outputs.web }}
+      android: ${{ steps.areas.outputs.android }}
+
+    steps:
+      # The whole pull request against its base, or what a push to main added. The compare API
+      # lists 300 files at most: at that many, or when the call fails, everything runs.
+      - name: Sort the changed files into areas
+        id: areas
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          libs=false; web=false; android=false
+          if json="$(gh api "repos/$GITHUB_REPOSITORY/compare/$BASE...$HEAD")" &&
+             [ "$(jq '.files | length' <<<"$json")" -lt 300 ]; then
+            # A renamed file counts under both its names.
+            while IFS= read -r path; do
+              case "$path" in
+                *.kt|editor/*|languages/*|languages-lsp/*|docs/i18n/*) libs=true ;;
+                editor-web/*|sample-web/*|tools/vite-smoke/*) web=true ;;
+                sample/*|sample-benchmark/*|screenshots/*|tools/android-perf/*) android=true ;;
+                .github/workflows/ci.yml) libs=true ;;
+                *.md|docs/*|.github/*|.vscode/*|scripts/*) ;;
+                renovate.json|.markdownlint*|.gitignore|.gitattributes|aardink_logo.svg) ;;
+                sample-desktop/src/*|tools/consumer-smoke/src/*) ;;
+                *) libs=true ;;
+              esac
+            done < <(jq -r '.files[] | .filename, (.previous_filename // empty)' <<<"$json")
+          else
+            echo "Could not list the changed files, or there are 300 or more: running everything."
+            libs=true
+          fi
+          {
+            echo "libs=$libs"
+            echo "web=$web"
+            echo "android=$android"
+          } | tee -a "$GITHUB_OUTPUT"
+
   check:
     name: Lint, format, test, API check
+    needs: changes
+    if: needs.changes.outputs.libs == 'true' || needs.changes.outputs.web == 'true' || needs.changes.outputs.android == 'true'
     runs-on: ubuntu-latest
-    # Every Kotlin warning is an error and Dokka fails on an unresolved link (build.gradle.kts).
-    # Job-wide, so every step compiles with the same arguments and none compiles again.
     env:
+      # Every Kotlin warning is an error and Dokka fails on an unresolved link (build.gradle.kts).
+      # Job-wide, so every step compiles with the same arguments and none compiles again.
       AARDINK_WERROR: true
+      # Which halves of this job the change reaches (see the `changes` job). A step with no
+      # condition runs for every change that gets here.
+      LIBS: ${{ needs.changes.outputs.libs == 'true' }}
+      WEB: ${{ needs.changes.outputs.libs == 'true' || needs.changes.outputs.web == 'true' }}
+      ANDROID: ${{ needs.changes.outputs.libs == 'true' || needs.changes.outputs.android == 'true' }}
 
     steps:
       - name: Checkout
@@ -31,6 +95,7 @@ jobs:
       # Karma launches headless Chrome for the wasmJs browser tests below and finds the
       # binary through CHROME_BIN.
       - name: Set up Chrome
+        if: env.WEB == 'true'
         id: setup-chrome
         uses: browser-actions/setup-chrome@v2
 
@@ -38,6 +103,7 @@ jobs:
       # aborts with "No usable sandbox!". Lifting the restriction keeps Chrome's sandbox on,
       # unlike launching it with --no-sandbox.
       - name: Allow the Chrome sandbox
+        if: env.WEB == 'true'
         run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
 
       - name: Set up Gradle
@@ -58,27 +124,33 @@ jobs:
       # `:editor:lint :languages:lint :languages-lsp:lint` line is why this workflow has been
       # failing since PR 3. Revisit if AGP adds lint support for KMP library modules.
       - name: Lint
+        if: env.ANDROID == 'true'
         run: ./gradlew :sample:lintDebug
 
       # Fails on any public ABI change not reflected in the committed dumps under
       # */api/. On the 0.6 line every change must be in docs/AARDINK_0.6_PLAN.md section 5.
       - name: ABI check
+        if: env.WEB == 'true'
         run: ./gradlew checkAbiAll
 
       # The four libraries' API docs, failing on an unresolved KDoc link.
       - name: API docs
+        if: env.WEB == 'true'
         run: ./gradlew dokkaAll
 
       - name: JVM unit tests
+        if: env.LIBS == 'true'
         run: ./gradlew :editor:jvmTest :languages:jvmTest :languages-lsp:jvmTest
 
       # The editor on the 5,000-line reference document on the desktop JVM, as the web gate
       # below measures it in Chrome (docs/AARDINK_ROADMAP.md section 8.4). On its own, after the
       # unit tests, so nothing else runs while it times. Writes editor/build/perf-jvm.json.
       - name: JVM performance
+        if: env.LIBS == 'true'
         run: ./gradlew :editor:jvmPerfTest
 
       - name: wasmJs browser tests
+        if: env.WEB == 'true'
         env:
           CHROME_BIN: ${{ steps.setup-chrome.outputs.chrome-path }}
         run: ./gradlew :editor:wasmJsBrowserTest :languages:wasmJsBrowserTest :languages-lsp:wasmJsBrowserTest :editor-web:wasmJsBrowserTest
@@ -87,19 +159,23 @@ jobs:
       # screenshots but compares them against nothing. verifyRoborazziDebug runs the same
       # tests in compare mode against the committed baselines under screenshots/.
       - name: Build sample app (debug + release) and verify screenshots
+        if: env.ANDROID == 'true'
         run: ./gradlew :sample:assembleDebug :sample:assembleRelease :sample:verifyRoborazziDebug
 
       # The browser harness, the @aardarch/aardink-web npm package, and the check that the
       # running Exports.kt still matches the template consumers copy.
       - name: Build web sample and npm package
+        if: env.WEB == 'true'
         run: ./gradlew :sample-web:wasmJsBrowserDistribution :sample-web:npmPackage :sample-web:verifyExportsMatchTemplate
 
       - name: Set up pnpm
+        if: env.WEB == 'true'
         uses: pnpm/action-setup@v6.1.1
         with:
           version: 12
 
       - name: Set up Node
+        if: env.WEB == 'true'
         uses: actions/setup-node@v7
         with:
           node-version: 26
@@ -107,6 +183,7 @@ jobs:
       # A real Vite app installs the npm package, builds, and runs it in headless Chrome: every
       # in-page check must pass and no request (a .wasm, the font) may fail.
       - name: Vite smoke test
+        if: env.WEB == 'true'
         env:
           CHROME_BIN: ${{ steps.setup-chrome.outputs.chrome-path }}
         working-directory: tools/vite-smoke
@@ -117,12 +194,14 @@ jobs:
       # aardink-web.wasm and skiko.wasm against the gzipped sizes recorded in bundle-size.json,
       # plus 2% (docs/AARDINK_ROADMAP.md section 16). Also reports the Brotli sizes.
       - name: Bundle size ceiling
+        if: env.WEB == 'true'
         working-directory: tools/vite-smoke
         run: node bundle-size.mjs
 
       # What npm and bundlers will see: the file list, package.json correctness (publint) and
       # that the types resolve for ESM consumers (arethetypeswrong). The release job runs the same.
       - name: Check the npm package
+        if: env.WEB == 'true'
         working-directory: sample-web/build/npm
         run: |
           npm pack --dry-run
@@ -132,6 +211,7 @@ jobs:
       # Latency on the 5,000-line reference document (docs/AARDINK_0.6_PLAN.md section 6). Fails
       # the build when a measurement misses its gate (looser than the target, for shared runners).
       - name: Web performance
+        if: env.WEB == 'true'
         env:
           CHROME_BIN: ${{ steps.setup-chrome.outputs.chrome-path }}
         working-directory: tools/vite-smoke
@@ -140,12 +220,14 @@ jobs:
       # The same document with inlay hints and code lenses from a registered language's providers,
       # and with a language server's semantic tokens (docs/AARDINK_ROADMAP.md section 8.4).
       - name: Web performance with hints and lenses
+        if: env.WEB == 'true'
         env:
           CHROME_BIN: ${{ steps.setup-chrome.outputs.chrome-path }}
         working-directory: tools/vite-smoke
         run: node perf.mjs --hints --gate --keys 20
 
       - name: Web performance with a language server's semantic tokens
+        if: env.WEB == 'true'
         env:
           CHROME_BIN: ${{ steps.setup-chrome.outputs.chrome-path }}
         working-directory: tools/vite-smoke
@@ -153,6 +235,7 @@ jobs:
 
       # The reference run with the screen-reader mode on, at the same limits (0.14).
       - name: Web performance in the screen-reader mode
+        if: env.WEB == 'true'
         env:
           CHROME_BIN: ${{ steps.setup-chrome.outputs.chrome-path }}
         working-directory: tools/vite-smoke
@@ -161,6 +244,7 @@ jobs:
       # The diff editor over the same document: typing in the modified side against 250 changes, and
       # the diff landing as one long task at most.
       - name: Web performance of the diff editor
+        if: env.WEB == 'true'
         env:
           CHROME_BIN: ${{ steps.setup-chrome.outputs.chrome-path }}
         working-directory: tools/vite-smoke
@@ -169,12 +253,14 @@ jobs:
       # Mounts and disposes 100 editors and fails when what they leave grows: JS heap, wasm memory
       # (Skia's) or canvases still reachable (W-1, docs/WEB_INTEGRATION.md).
       - name: Web editor disposal
+        if: env.WEB == 'true'
         env:
           CHROME_BIN: ${{ steps.setup-chrome.outputs.chrome-path }}
         working-directory: tools/vite-smoke
         run: node checklist.mjs --gate W-1
 
       - name: Upload web sample
+        if: env.WEB == 'true'
         uses: actions/upload-artifact@v7
         with:
           name: sample-web-dist
@@ -189,6 +275,7 @@ jobs:
           retention-days: 14
 
       - name: Upload sample APKs
+        if: env.ANDROID == 'true'
         uses: actions/upload-artifact@v7
         with:
           name: sample-apks
@@ -234,7 +321,8 @@ jobs:
   # only: on main itself there is nothing to compare with.
   android-perf:
     name: Android performance (emulator)
-    if: github.event_name == 'pull_request'
+    needs: changes
+    if: github.event_name == 'pull_request' && (needs.changes.outputs.libs == 'true' || needs.changes.outputs.android == 'true')
     runs-on: ubuntu-latest
     timeout-minutes: 120
 
