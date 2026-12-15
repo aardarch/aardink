@@ -151,6 +151,14 @@ pnpm; skipped with `-SkipWasm`), the sample build, the Roborazzi screenshot chec
 > ([KT-60466](https://youtrack.jetbrains.com/issue/KT-60466), open), reported by AGP's
 > resolution check. Nothing in this repo triggers it and AGP has no switch to silence it.
 
+### Code scanning
+
+CodeQL runs from [.github/workflows/codeql.yml](.github/workflows/codeql.yml), not from GitHub's
+default setup, which must stay disabled: its autobuild cannot build a Kotlin Multiplatform
+project. The workflow scans the GitHub Actions workflows and the JavaScript. Its `java-kotlin`
+entry is commented out until CodeQL supports the Kotlin version in `gradle/libs.versions.toml`;
+the comment there says when to turn it on.
+
 ## Code Conventions
 
 - **Modern Android** - No explicit support for ancient, legacy Android versions, full support for modern Android

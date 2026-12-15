@@ -1,0 +1,82 @@
+name: CodeQL
+
+# CodeQL's "advanced setup". Default setup must stay disabled in the repository settings:
+# GitHub rejects a workflow's results while it is on. Default setup cannot scan this
+# repository's Kotlin either, because its autobuild runs `gradle testClasses`, a task a Kotlin
+# Multiplatform build does not have, and it takes no build command.
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  # New queries find things in code that has not changed.
+  schedule:
+    - cron: '23 4 * * 1'
+
+permissions:
+  contents: read
+
+jobs:
+  analyze:
+    name: Analyze (${{ matrix.language }})
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+      security-events: write
+
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - language: actions
+            build-mode: none
+          - language: javascript-typescript
+            build-mode: none
+          # Off until CodeQL supports the Kotlin version in gradle/libs.versions.toml. Its
+          # extractor refuses a compiler newer than it knows (KotlinVersionTooRecentError), and
+          # Kotlin 2.5.0 is promised for CodeQL 2.27.8: https://github.com/github/codeql/issues/23167
+          # Uncomment the two lines below once that is released. The build steps are already
+          # in place and run only for this entry.
+          # - language: java-kotlin
+          #   build-mode: manual
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Initialize CodeQL
+        uses: github/codeql-action/init@v4
+        with:
+          languages: ${{ matrix.language }}
+          build-mode: ${{ matrix.build-mode }}
+
+      - name: Set up JDK 21
+        if: matrix.build-mode == 'manual'
+        uses: actions/setup-java@v6
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+
+      - name: Set up Gradle
+        if: matrix.build-mode == 'manual'
+        uses: gradle/actions/setup-gradle@v6.5.0
+        with:
+          cache-read-only: true
+          cache-provider: basic # MIT-licensed
+
+      # CodeQL's Kotlin extractor rides along with the JVM compiler, so it sees the JVM target
+      # of the three published libraries (commonMain included) and nothing compiled only for
+      # wasmJs. The build cache is off because a cache hit skips the compilation the extractor
+      # has to watch. If a run reports that it saw no Kotlin source, add --rerun-tasks.
+      - name: Build the Kotlin to analyze
+        if: matrix.build-mode == 'manual'
+        run: |
+          chmod +x ./gradlew
+          ./gradlew --no-daemon --no-build-cache --no-configuration-cache :editor:compileKotlinJvm :languages:compileKotlinJvm :languages-lsp:compileKotlinJvm
+
+      - name: Analyze
+        uses: github/codeql-action/analyze@v4
+        with:
+          category: /language:${{ matrix.language }}
