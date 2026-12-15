@@ -1,3 +1,12 @@
+// The floors in gradle/libs.versions.toml, for the plugins' own classpath (AGP's dependencies).
+buildscript {
+    dependencies {
+        constraints {
+            libs.bundles.floors.get().forEach { classpath(it) }
+        }
+    }
+}
+
 plugins {
     alias(libs.plugins.plugin.android.application) apply false
     alias(libs.plugins.plugin.android.test) apply false
@@ -11,6 +20,32 @@ plugins {
     alias(libs.plugins.plugin.spotless) apply false
     alias(libs.plugins.plugin.vanniktech.maven.publish) apply false
     alias(libs.plugins.plugin.roborazzi) apply false
+}
+
+// The same floors in every project, for AGP's lint tool, the Kotlin plugin's Bouncy Castle and
+// :sample-benchmark's classpaths. A resolution rule, not constraints: many of these
+// configurations take no declarations, and a rule changes only what a build resolves, never a
+// library's published metadata. It raises a request below its floor ("33.4.0-jre" to
+// "33.8.0-jre") and leaves a newer one as it is. Numbers are compared up to any suffix; a request
+// that is not plain numbers (a range, or no version) is left alone.
+val floors: Map<String, String> =
+    libs.bundles.floors.get().associate { it.module.toString() to it.versionConstraint.requiredVersion }
+allprojects {
+    configurations.configureEach {
+        resolutionStrategy.eachDependency {
+            val floor = floors[requested.module.toString()] ?: return@eachDependency
+            val asked = requested.version?.substringBefore('-')?.split('.')
+                ?.map { it.toIntOrNull() ?: return@eachDependency } ?: return@eachDependency
+            val least = floor.substringBefore('-').split('.').map { it.toInt() }
+            val difference = (0 until maxOf(asked.size, least.size))
+                .map { asked.getOrElse(it) { 0 } - least.getOrElse(it) { 0 } }
+                .firstOrNull { it != 0 }
+            if (difference != null && difference < 0) {
+                useVersion(floor)
+                because("the floor in gradle/libs.versions.toml")
+            }
+        }
+    }
 }
 
 /** The published Kotlin Multiplatform libraries. */
