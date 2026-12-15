@@ -48,7 +48,7 @@ floor-guava = "33.8.0-jre"
 floor-httpclient = "4.5.14"
 floor-jdom2 = "2.0.6.1"
 floor-jose4j = "0.9.7"
-floor-wire = "6.4.7" # androidx.benchmark is built against Wire 6: stay on 6.x
+floor-wire = "7.2.2" # androidx.benchmark is built against Wire 6: stay on 6.x
 
 ####################################################################################################
 # LIBRARIES
