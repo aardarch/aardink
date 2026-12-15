@@ -47,7 +47,7 @@ jobs:
             # A renamed file counts under both its names.
             while IFS= read -r path; do
               case "$path" in
-                editor/*|languages/*|languages-lsp/*|docs/i18n/*) libs=true ;;
+                *.kt|editor/*|languages/*|languages-lsp/*|docs/i18n/*) libs=true ;;
                 editor-web/*|sample-web/*|tools/vite-smoke/*) web=true ;;
                 sample/*|sample-benchmark/*|screenshots/*|tools/android-perf/*) android=true ;;
                 .github/workflows/ci.yml) libs=true ;;
