@@ -1,0 +1,82 @@
+name: Renovate lockfile
+
+# Renovate cannot update tools/vite-smoke/pnpm-lock.yaml itself: the harness depends on
+# file:../../sample-web/build/npm, which only exists after a Gradle build, and pnpm reads that
+# package's dependencies into the lockfile. Renovate's lockfile step fails without it and pushes
+# package.json alone, so CI's `pnpm install --frozen-lockfile` fails on the pull request.
+#
+# This workflow builds the npm package on Renovate's branch, regenerates the lockfile and commits
+# it back. The push uses RENOVATE_LOCKFILE_TOKEN (a fine-grained token with Contents: read and
+# write on this repository) because a push made with GITHUB_TOKEN starts no workflow, and CI must
+# run again on the fixed branch. The commit's author is listed in renovate.json's
+# gitIgnoredAuthors, so Renovate keeps rebasing the branch; a rebase drops the commit and this
+# workflow adds it again.
+on:
+  push:
+    branches: [ 'renovate/**' ]
+    paths: [ 'tools/vite-smoke/package.json' ]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: renovate-lockfile-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lockfile:
+    name: Update pnpm-lock.yaml
+    if: github.actor == 'renovate[bot]'
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          token: ${{ secrets.RENOVATE_LOCKFILE_TOKEN }}
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v6
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v6.5.0
+        with:
+          cache-encryption-key: ${{ secrets.GRADLE_ENCRYPTION_KEY }}
+          cache-provider: basic # MIT-licensed
+          cache-read-only: true
+
+      - name: Make gradlew executable
+        run: chmod +x gradlew
+
+      - name: Build the npm package
+        run: ./gradlew :sample-web:npmPackage
+
+      # The version comes from packageManager in tools/vite-smoke/package.json.
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v6.1.1
+        with:
+          package_json_file: tools/vite-smoke/package.json
+
+      - name: Set up Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 26
+
+      - name: Regenerate the lockfile
+        working-directory: tools/vite-smoke
+        run: pnpm install --lockfile-only
+
+      - name: Commit the lockfile
+        run: |
+          if git diff --quiet -- tools/vite-smoke/pnpm-lock.yaml; then
+            echo "The lockfile is already up to date."
+            exit 0
+          fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add tools/vite-smoke/pnpm-lock.yaml
+          git commit -m 'chore(deps): update tools/vite-smoke/pnpm-lock.yaml'
+          git push

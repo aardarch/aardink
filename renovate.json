@@ -5,6 +5,9 @@
     "group:allNonMajor",
     ":semanticCommits"
   ],
+  "gitIgnoredAuthors": [
+    "41898282+github-actions[bot]@users.noreply.github.com"
+  ],
   "major": {
     "dependencyDashboardApproval": true
   },
