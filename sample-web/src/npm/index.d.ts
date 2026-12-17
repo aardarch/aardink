@@ -1238,8 +1238,8 @@ export const version: string;
  * A diff editor's options: Monaco's `IDiffEditorOptions` names, with the editor options both sides
  * take. Every field is optional; `updateOptions` changes only the ones you pass.
  *
- * Monaco takes two models; the models arrive with `setModel` in 0.13, so here the two texts are
- * `original` and `modified`. Both sides share the editor options (`theme`, `fontSize`, `wordWrap`,
+ * Monaco takes two models; here the two texts are `original` and `modified`, and `setModel` takes
+ * two models in their place. Both sides share the editor options (`theme`, `fontSize`, `wordWrap`,
  * `readOnly`, which makes the modified side read-only, and the rest), taken from the diff editor's own
  * options. `language` is both sides' to begin with; `getOriginalEditor().updateOptions({ language })`
  * changes one side's.

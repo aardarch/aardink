@@ -2,9 +2,11 @@
 
 The [Aardink](https://github.com/aardarch/aardink) code editor for the browser: Compose
 Multiplatform compiled to WebAssembly, behind a small Monaco-shaped API. It highlights Kotlin,
-TypeScript, JSON, TOML, XML, HTML, CSS and Markdown, and any language you register as a Monarch
-grammar. It has folding, find and replace, diagnostics, undo and redo, multiple cursors and column
-selection, bracket-pair colours, a minimap and sticky scroll, and six themes. It draws only the
+TypeScript, JSON, TOML, XML, HTML, CSS, Markdown and a dozen more languages, and any language you
+register as a Monarch grammar. It has folding, find and replace, diagnostics, undo and redo, multiple cursors and column
+selection, bracket-pair colours, a minimap and sticky scroll, a diff editor (`createDiffEditor`), and eight themes.
+Its own words come in US and British English, Brazilian Portuguese and Swedish (`locale`), or from
+a table of yours (`registerStrings`). It draws only the
 lines on screen, so a keystroke costs the same in a 5,000-line file as in a 50-line one.
 
 ## Install
@@ -251,13 +253,8 @@ the measurements and the device checklist.
 
 - **Do not move a mounted editor's container** elsewhere in the page: an editor whose element
   leaves the document is torn down. Mount a new one there instead.
-- A theme rule's `background` is ignored; its `foreground` and `fontStyle` apply.
-- A language from `registerLanguage`, and the built-in language it `extends`, answer before a
-  language server: with `extends: 'json'`, JSON's formatter and outline come ahead of the server's.
 - A model shows in one editor at a time; two editors over one document are not possible yet.
 - The page has no save, so a language server never hears `willSave` or `didSave`.
-- Of the keys that type a character with Alt held, only Alt+] and Alt+[ reach the editor:
-  `addCommand('Alt+K', ...)` never runs. Use a key with Ctrl or Cmd.
 
 ## Licence
 
