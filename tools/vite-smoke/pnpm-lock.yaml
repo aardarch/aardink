@@ -193,8 +193,8 @@ importers:
         specifier: ^26.0.0
         version: 26.1.0
       vite:
-        specifier: 8.4.2
-        version: 8.4.2
+        specifier: 8.4.3
+        version: 8.4.3
       ws:
         specifier: 8.23.2
         version: 8.23.2
@@ -517,8 +517,8 @@ packages:
   typed-query-selector@2.12.4:
     resolution: {integrity: sha512-lF6/OY655DSWZeuNovde8TZhju6QyC0Xtav57b07oZQ1EQvfSowA3+WfLEhvFJOc9sVfAtW5hie1lGIppOqbpQ==}
 
-  vite@8.4.2:
-    resolution: {integrity: sha512-d4dCHvfwICKgIMhjM/z7jeDck0b8i/Wx+gXXKNPeJ/kWiwssd8b0euHVSV1AXPJfnT/WcTIaxsueWBemexUpzw==}
+  vite@8.4.3:
+    resolution: {integrity: sha512-mnTcDbQ162pSk9n/6RODI/jK0pz5CbqL23sIqwq6QUB3yseRLQZQX0lzrKP73vccwiE0aKCcI/WDQVX2dlp2Yg==}
     engines: {node: ^20.19.0 || >=22.12.0}
     hasBin: true
     peerDependencies:
@@ -824,7 +824,7 @@ snapshots:
 
   typed-query-selector@2.12.4: {}
 
-  vite@8.4.2:
+  vite@8.4.3:
     dependencies:
       lightningcss: 1.33.0
       picomatch: 4.0.7
