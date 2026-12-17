@@ -16,10 +16,10 @@
 
 # Aardink roadmap
 
-Status: **in progress**, drafted 2026-10-22; the table below is current as of 2026-12-14. Continues
+Status: **in progress**, drafted 2026-10-22; the table below is current as of 2026-12-17. Continues
 [`AARDINK_0.6_PLAN.md`](AARDINK_0.6_PLAN.md), which stays as the record of 0.6. In §1 to §8, facts
-about the code are as of `v0.6.2` (commit `3fbaef6`); §9, from 0.12 on, is as of `v0.11.0`. There
-is no 1.0: each release raises the minor (§9).
+about the code are as of `v0.6.2` (commit `3fbaef6`); §9.1 to §9.4 are as of `v0.11.0`; §9.5 and
+§9.7 onward, and §21, are as of `v0.15.0`. There is no 1.0: each release raises the minor (§9).
 
 ## Progress
 
@@ -34,8 +34,13 @@ is no 1.0: each release raises the minor (§9).
 | 0.12 | Released 2026-11-23 (0.12.1 on 2026-12-03); spike 2026-11-22 (`docs/spikes/0.12-diff-rows.md`), ledger approved as a whole 2026-11-22 (§17; as built in §17.1) | §9.1: the diff editor, side by side and inline, with the web's `createDiffEditor`; `semanticTokens/range` and the HTML body rescan carried in. |
 | 0.13 | Built on branch `feat/0.13`; ledger approved as a whole 2026-12-13 (§18), with a model refused in a second editor and a server opening every model of its language; as built in §18.1, migration in `docs/MIGRATION_0.13.md`. Released 2026-12-13 | §9.2: models and view state. |
 | 0.14 | Released 2026-12-14. Built on branch `feat/0.14` 2026-12-13, merged in #71. Ledger approved as a whole 2026-12-13 (§19), with the differences in §19.1, migration in `docs/MIGRATION_0.14.md`. The web spike is half done (`docs/spikes/0.14-web-accessibility.md`): what a headless browser shows is recorded, what a reader says is not. The checks by hand (`docs/ACCESSIBILITY.md`) have not been run | §9.3: accessibility, and the string table 0.15 was to bring, so that what a screen reader says is never a literal. The table only, in US English: no other language ships in 0.14. |
-| 0.15 | Planned. Ledger drafted 2026-12-14 (§20), not approved | §9.4: i18n on 0.14's string table: British English (`en-GB`, `en-AU`) first, then Brazilian Portuguese and others, the web's `locale`, strings as data. |
-| 0.16 | Planned | §9.5: the API stability policy. |
+| 0.15 | Released 2026-12-15. Built on branch `feat/0.15` 2026-12-14, merged in #75. Ledger approved as a whole 2026-12-17 (§20), after the build and the release, with the differences in §20.1; migration in `docs/MIGRATION_0.15.md` | §9.4: i18n on 0.14's string table: `forLanguageTag`, British English, Brazilian Portuguese (#57's text) and Swedish, CLDR plural rules, the JSON form, the web's `locale` and `registerStrings`, right-to-left chrome. |
+| 0.16 | Planned, next. Ledger drafted and approved 2026-12-17 (§21); not built | §9.5: the API stability policy: three tiers (stable, `@ExperimentalAardinkApi`, `@InternalAardinkApi`), a deprecation rule, explicit API mode, the dumps checked against the last release, the key table and `index.d.ts` declared stable. No feature. |
+| 0.17 | Planned. Feature set accepted 2026-12-17; no ledger yet | §9.8: host surfaces: view zones, content and overlay widgets, gutter glyphs and clicks, pointer and key events with a place, a command palette, one document in two layouts. A spike first. |
+| 0.18 | Planned. Feature set accepted 2026-12-17; no ledger yet | §9.9: Monaco's shape on the web: namespaces, `Range` and the other helpers, `registerXxxProvider`, the model's and the editor's missing methods, a base URL for assets. Added beside what is there. |
+| 0.19 | Planned. Feature set accepted 2026-12-17; no ledger yet | §9.10: languages: eighteen more grammars, JavaScript and JSX, JSON with comments, a JSON Schema service, words and snippets as completions, the tokenizer fixes of §9.6. |
+| 0.20 | Planned. Feature set accepted 2026-12-17; no ledger yet | §9.11: navigation and the rest of LSP: type definition, implementation and declaration, peek definition, workspace symbols, call and type hierarchy, lazy resolves, workspace configuration and folders. |
+| 0.21 | Planned. Feature set accepted 2026-12-17; no ledger yet | §9.12: editing and view options: diffs by word and moved code, `detectIndentation`, more commands, Unicode highlighting, minimap and sticky scroll options, rich-text copy. |
 
 ## 1. Where 0.6.2 stands
 
@@ -128,7 +133,9 @@ Carried over from 0.6:
 Order: 0.6.3 (bugs a web host hits today), then 0.7 (host integration and the schema service),
 0.8 (symbols, decorations and colours), 0.9 (LSP, ghost text, embedded grammars), 0.10 (languages,
 web parity, performance), then from 0.12 one feature set per minor (§9): the diff editor, models
-and view state, accessibility, i18n and the API stability policy.
+and view state, accessibility, i18n and the API stability policy (0.16), then host surfaces,
+Monaco's shape on the web, languages, navigation and the rest of LSP, and editing and view options
+(0.17 to 0.21, §9.7 onward).
 
 ## 4. 0.6.3: internal fixes, no API change
 
@@ -453,7 +460,8 @@ About fifteen PRs.
 
 There is no 1.0 (decided 2026-11-22). Each release raises the minor, and each minor carries one
 feature set, as 0.7 to 0.10 did. What was planned for 1.0 is spread over 0.12 to 0.16 below, the
-diff editor first. A minor's ledger is drafted from its section here when its wave starts and is
+diff editor first. 0.17 to 0.21 were planned on 2026-12-17, after 0.15, from a new reading of the
+code against Monaco (§9.7); they are in §9.8 to §9.12, after the backlog, which keeps its number. A minor's ledger is drafted from its section here when its wave starts and is
 approved before any code, as §11, §14, §15 and §16 were.
 
 ### 9.1 0.12: diff editor (`:editor`, `:editor-web`; about fifteen PRs)
@@ -572,7 +580,7 @@ Revised 2026-12-13, after 0.13. The ledger is §19. Released 2026-12-14.
 Revised 2026-12-13: the table itself moved to 0.14 (§9.3), in US English only. Every language
 other than that, and every way of choosing one, is here. After 0.14 (2026-12-14), the ledger is
 drafted in §20. Built on `feat/0.15` on 2026-12-14, with Swedish as a third language; what differs
-from the ledger is §20.1. Not released.
+from the ledger is §20.1. Released 2026-12-15; the ledger was approved as a whole on 2026-12-17.
 
 - Finding a language: `EditorStrings.forLanguageTag(tag)`, by BCP 47's fallback (the tag, then the
   tag without its last subtag, then US English), and a `locale` option on the web. The editor
@@ -594,32 +602,58 @@ from the ledger is §20.1. Not released.
 
 ### 9.5 0.16: API stability policy (all modules)
 
-- Every public symbol reviewed against the ledgers; what is not ready is marked
-  `@ExperimentalAardinkApi`.
-- A deprecation policy: one minor of `@Deprecated` before a removal, still within 0.x.
-- `EditorKeyBindings` and the npm `index.d.ts` declared stable, and the ABI dumps the contract.
+Revised 2026-12-17, after 0.15. The ledger is in §21, approved 2026-12-17. What the code has today
+is in §21, "What §9.5 found in the code"; in short, nothing in it says which symbols a host can
+lean on: no annotation, no explicit visibility, one `@Deprecated` left from 0.7, and a README that
+promised a major version for a break that every minor makes.
+
+- **The policy, written down** (`docs/API_STABILITY.md`): what "stable" promises while versions
+  stay 0.x, what a minor may still do to a stable symbol, and what a patch may not.
+- **Three tiers.** Stable, which is everything not marked; `@ExperimentalAardinkApi`, an opt-in
+  for what is not ready; `@InternalAardinkApi`, an opt-in for what is public only because another
+  module needs it. Every public symbol is reviewed against the ledgers (§11 to §20) and put in one.
+- **A deprecation rule:** one minor of `@Deprecated` before a stable symbol is removed or changes
+  its meaning, still within 0.x. The 0.7 `Diagnostic` constructor is the first removal under it.
+- **Explicit API mode** in the four libraries, so nothing becomes public by leaving a word out,
+  and KDoc on every public symbol.
+- **The ABI dumps as the contract:** a check against the last release's dumps that fails on a
+  stable symbol that is gone without its minor of deprecation.
+- **`EditorKeyBindings.Default` declared stable**, with a test that pins the whole table, so a
+  changed default key is a listed break and not an accident.
+- **The npm `index.d.ts` declared stable**, with the checks it has never had: that it compiles,
+  that it names what `index.js` exports and nothing else, and that every `aardink*` call in
+  `index.js` has an export behind it.
+- Housekeeping with no API in it, carried from §9.6: the editor's text fields move to
+  `TextFieldState` together, if the bundle holds.
 
 ### 9.6 Backlog, not in a version
+
+Kept under this number, which earlier sections cite. An item that a version below has taken says
+so; the rest are still in no version.
 
 - ~~Compose Multiplatform 1.13, which fixes the W-1 leak, and a W-1 heap check that fails on a
   leak~~: done 2026-12-02 (§1.3).
 - On the web, a document of 60,000 lines with code lenses takes about 400 ms to settle after a key
   (§16.1).
 - TypeScript colours a template literal as one string, `${}` and all; CSS reads the `.png` in
-  `url(x.png)` as a class (§16.1).
-- An inlay hint's label parts: their tooltips, commands and locations (§16.1).
-- `signatureHelpTriggerCharacters` is accepted on the web and not used (§16.1).
+  `url(x.png)` as a class (§16.1). Taken by 0.19 (§9.10).
+- An inlay hint's label parts: their tooltips, commands and locations (§16.1). Taken by 0.20
+  (§9.11).
+- `signatureHelpTriggerCharacters` is accepted on the web and not used (§16.1). Taken by 0.18
+  (§9.9).
 - A regex tokenizer's partial pass can miss a string or comment opener that matched nothing until an
   edit more than 256 characters after it closed it; in JSON, TypeScript, CSS and HTML bodies (§17.1).
+  Taken by 0.19 (§9.10).
 - A diff's character changes are by character, so two different lines can share scattered letters
   (`pr`, `intln(`) and a run across lines takes the next line's indentation; Monaco extends them
-  to word boundaries (§17.1).
+  to word boundaries (§17.1). Taken by 0.21 (§9.12).
 - A full highlighting pass's first slices can run one task of 65 to 100 ms on the web after
   `setValue` or a new diff original: a regex rule's first search can run far through the text before
   the pacer, which checks the clock every 256 tokens, can yield. Bound each rule's first search, or
-  search in windows with the pacer between them (§17.1, `perf.mjs --diff --profile`).
+  search in windows with the pacer between them (§17.1, `perf.mjs --diff --profile`). Taken by 0.19
+  (§9.10).
 - One model in two editors at once, for split views over one document: refused in 0.13 (§18), as a
-  state has one viewport, one focus flag and one pending navigation.
+  state has one viewport, one focus flag and one pending navigation. Taken by 0.17 (§9.8).
 - The loaders beside the wasm files (`skiko.mjs`, `aardink-web.import-object.mjs`,
   `js-skiko-reexport-symbols.mjs`) are measured and not gated, and Compose 1.13 moved about 32 KB
   gzipped into them (§19, "The bundle before 0.14"). Gate them if they grow again with no Compose
@@ -628,11 +662,207 @@ from the ledger is §20.1. Not released.
   `BasicTextField`/`OutlinedTextField` over a `String` or `TextFieldValue`, which Compose deprecates
   for the `TextFieldState` overloads. Move them all at once: moving only the two pickers put both
   implementations in the web bundle, 63 KB gzipped (3.4%) over its ceiling. The pickers'
-  `@Suppress("DEPRECATION")` goes with them.
+  `@Suppress("DEPRECATION")` goes with them. Taken by 0.16 (§9.5), if the bundle holds.
 - `:sample`'s baseline and startup profiles were recorded on 2026-11-15, before Compose 1.13: R8 now
   says about 70 of their `androidx.compose.animation` classes and methods are not found. Harmless,
   and the sample only, but the profile covers less than it did. Record them again on an emulator
   with `:sample:generateBaselineProfile`.
+- `docs/WEB_INTEGRATION.md`'s size table is 0.10's and its notes on growth are 0.9's; the record in
+  `tools/vite-smoke/bundle-size.json` is the current one. Write the table again from the record, or
+  point at it.
+- A language server on the web does not reconnect, and the page hears of its end only on the
+  console; `showMessage`, `logMessage` and `$/progress` from a server go nowhere there
+  (`docs/WEB_INTEGRATION.md`, "Known limitations"). Taken by 0.20 (§9.11).
+
+### 9.7 Where 0.15 stands
+
+Read from the code at `v0.15.0` on 2026-12-17, as §1.2 was from `v0.6.2`. §1.2's rows are closed
+but for what is below; what is new here is what a host meets once those are behind it. Each row
+names the version that takes it.
+
+| Area | Monaco / VS Code | Aardink 0.15 | Taken by |
+| --- | --- | --- | --- |
+| Stability | An API that says what is stable | No opt-in annotation, no explicit API mode, no check of `index.d.ts`; `languages.internal.*` has 20 public types | 0.16 |
+| The host draws in the editor | View zones, content widgets, overlay widgets, a glyph margin with clicks | Decorations only: colours, gutter marks, `before` and `after` text. `CodeEditorLayout` has no slot for a host's composable, and injected rows are internal | 0.17 |
+| The host hears the editor | `onKeyDown`, `onMouseDown` and `onMouseMove` with a target, `onContextMenu`, `onDidPaste` | Content, selection and focus listeners; `keyBindings`; menu items. No key, pointer or paste event with a place in the text, and a tap on a line number only selects the line | 0.17 |
+| Commands | A command palette (F1); every action has a label | No palette. `EditorCommand` has no label; the web keeps one for each Monaco id. Moving, copying and deleting lines, deleting words, adding a cursor above or below, and indenting are keys only, not `EditorCommand`s | 0.17 |
+| Split views | One model in several editors | Refused: a state has one viewport, one focus flag, one command handler, and makes its own document | 0.17 |
+| An empty or read-only editor | `placeholder`, a "cannot edit" message | Neither | 0.17 |
+| The web's shape | `monaco.editor` and `monaco.languages`: `Range`, `Position`, `Selection`, `KeyCode`, `KeyMod`, `MarkerSeverity`; `registerXxxProvider(languageId, provider)` with `(model, position, context, token)` | Twenty flat exports. No helper classes or enums (the numbers are taken); one Monaco-named provider function (`registerInlineCompletionsProvider`), the rest through `registerLanguage`'s bundle with `(text, line, column)`; no cancellation token. Listeners return a function in some places and a disposable in others | 0.18 |
+| The web's model | `applyEdits`, `pushEditOperations`, `findMatches`, `getValueInRange`, `getOffsetAt`, `getPositionAt`, `getWordAtPosition`, `getEOL`, `setEOL`, `updateOptions` | Thirteen members: the text, the language, lines, versions, two events. A model is edited only through an editor that shows it, or by `setValue`, which clears its undo | 0.18 |
+| The web's editor | `getOption`, `getLayoutInfo`, `getContentHeight`, `getTopForLineNumber`, `getScrolledVisiblePosition`, the `reveal*` family, `setScrollLeft`, `getModelMarkers`, `onDidChangeMarkers`, `setTheme`, `colorize` | 55 methods; options are write-only, two `reveal*` variants in full, no marker read-back, a theme per editor | 0.18 |
+| The web's packaging | A base URL for assets, a CSP note | ESM with a bundler's `new URL`; no base URL option for the wasm files, nothing on `wasm-unsafe-eval`, nothing on importing under server-side rendering | 0.18 |
+| Languages | About 80 | 21: eight with tokenizers written by hand, twelve as grammars, and plain text. None of C, C++, C#, Go, Rust, PHP, Ruby, Swift, Dart, Lua, PowerShell, GraphQL, Protobuf, HCL, Makefile, Batch, R, Scala. JavaScript and JSX are TypeScript's id and tokens; `.jsonc` is JSON with no comment rule | 0.19 |
+| Language services | TypeScript, JSON with JSON Schema, CSS and HTML workers | Kotlin, JSON, TOML, XML and HTML have services, and XML a schema service. TypeScript, Java, Python and the other grammar languages have typing rules only. No JSON Schema | 0.19 (JSON Schema) |
+| Completions with no service | Words from the document; snippets registered for a language; `tabCompletion` | None of the three. Snippet transforms (`${1/regex/format/}`) are inserted as written | 0.19 |
+| Navigation | Peek definition, go to type definition, implementation and declaration, workspace symbols, call and type hierarchy | The references peek. `LspLanguageService` has `typeDefinition`, `implementation` and `declaration`, which no command reaches. `definition` gives one place | 0.20 |
+| LSP | Lazy resolves, workspace folders and configuration, `showDocument`, watched files | `codeAction/resolve`, `inlayHint/resolve` and `documentLink/resolve` are not sent (an unresolved link is dropped, a lazy action does nothing); `workspace/configuration` answers null; no workspace folders, `showDocument`, `workspace/symbol` or watched files | 0.20 |
+| JS providers | Every `registerXxxProvider` | Missing: declaration, type definition, implementation, document highlights, links, selection ranges, linked editing, range semantic tokens, colour presentations, inlay hint resolve | 0.20 |
+| Diff | Changes by word, moved code, `diffAlgorithm`, `revealFirstDiff`, `splitViewDefaultRatio` | By character; none of the rest | 0.21 |
+| What typing does | `detectIndentation`, `autoIndent` modes, `trimAutoWhitespace`, format on paste, `insertFinalNewline` | `tabSize` and `insertSpaces` as given; `smartIndent`; format on type | 0.21 |
+| What the text shows | Unicode highlighting, control characters, `stopRenderingLineAfter` | Whitespace only | 0.21 |
+| View options | A minimap's side, size and characters; sticky scroll's line limit; scrollbar sizes; `multiCursorModifier`; `padding`, `letterSpacing`, `wordSeparators` | A minimap of blocks, 90 columns wide, on or off; sticky scroll on or off; Alt adds a caret on every platform | 0.21 |
+| Clipboard | Copy with syntax highlighting, `emptySelectionClipboard` as an option | Plain text; an empty selection always copies the line | 0.21 |
+| Touch | (None: Monaco is not a phone editor) | Handles, a magnifier, the keyboard toolbar, pinch to zoom, stylus. No haptics, no column selection by touch, and Android draws no scrollbar | 0.21 |
+
+Not taken by any version, and said so that nobody plans around them: loading a document in pieces
+or from a stream (the document is one gap buffer in memory, and above 2 MiB the web turns
+highlighting off); an undo history that outlives the state; a three-way merge editor; notebook
+documents; web workers (wasm here has one thread, and the cooperative slices are the answer to
+that); bidirectional text inside a line of code, which the platform's layout does as it does.
+
+### 9.8 0.17: host surfaces (`:editor`, `:editor-web`)
+
+Theme: the host draws in the editor and hears from it. This is what a debugger, a review tool or
+an assistant's panel needs, and each is built by a host today with decorations and guesswork. It
+is the roadmap's second change to line layout after 0.9's, so a spike comes first.
+
+- **A spike before the ledger**, as 0.9's, 0.12's and 0.14's: a host's composable in a row between
+  lines, and one anchored at a place in the text, on the rows 0.12's diff already injects
+  (`Injection.rowAbove`). The questions are the row's height (a composable is measured, a text row
+  is not), what it costs at each scroll, and whether a host's focusable content inside the text
+  breaks the one-input-node rule.
+- **View zones:** a host's composable in rows above or below a line, kept on its line through
+  edits. A zone's height is the host's or measured.
+- **Content widgets:** a composable anchored at an offset, placed above or below it as the popups
+  are, and scrolled with the text. **Overlay widgets** in a corner of the editor.
+- **The gutter:** a lane for the host's glyphs (a breakpoint, a bookmark, a test's result) and a
+  click on it, on a line number and on a fold marker, with the line. Today's `gutterColor` is a
+  colour with no click.
+- **Pointer and key events with a place:** what was hit (text at an offset, the gutter at a line, a
+  decoration, a widget, nothing), for press, move and context menu; a key event the host sees
+  before the bindings and can take; a paste event with the text and the range it landed in.
+- **A command palette** (F1 and Ctrl+Shift+P): every command that can run, with its label from
+  `EditorStrings` and its key, filtered as the symbol picker filters. For it, `EditorCommand` gains
+  the commands that are keys only today (move, copy and delete lines, delete word, add a cursor
+  above and below, indent and outdent, select all), and each command a label.
+- **One document in two layouts**, for a split view: a view of a state with its own viewport,
+  focus, selections and pending navigation over the same document, undo history, decorations and
+  diagnostics. On the web, `setModel` stops refusing a model another editor shows.
+- **An empty and a read-only editor:** `placeholder`, and a message at the caret when a key is
+  refused.
+- **Web:** `changeViewZones`, `addContentWidget`, `addOverlayWidget` and `addGlyphMarginWidget`
+  with DOM nodes, which sit over the canvas at the places the editor reports;
+  `onMouseDown`, `onMouseMove`, `onMouseLeave`, `onContextMenu`, `onKeyDown`, `onKeyUp` and
+  `onDidPaste`; `getTargetAtClientPoint`; `editor.action.quickCommand`.
+- **Tests:** Roborazzi scenes for a zone, a widget and the palette; `perf.mjs --zones`, gated as the
+  plain run is, since a zone is a row in every scroll.
+
+### 9.9 0.18: Monaco's shape on the web (`:editor-web`, the npm package)
+
+Theme: code written for Monaco runs with its imports changed. 0.6 gave the package Monaco's names
+for a small set of calls; ten minors later it is twenty functions that take Monaco's data and none
+of Monaco's objects. This minor adds the objects and the names beside what exists, and removes
+nothing: under 0.16's policy the flat functions stay, and where a Monaco name does the same thing
+both are kept.
+
+- **Namespaces:** `editor` and `languages` exports shaped as `monaco.editor` and
+  `monaco.languages`, over the functions there are.
+- **Helpers:** `Range`, `Position`, `Selection` and `Uri` as classes with Monaco's methods;
+  `KeyCode`, `KeyMod`, `MarkerSeverity`, `MarkerTag`, `languages.CompletionItemKind` and the other
+  enums whose numbers the package already reads.
+- **Providers by Monaco's names:** `registerCompletionItemProvider(languageId, provider)` and the
+  rest, each called with `(model, position, context, token)`, beside `registerLanguage`'s bundle.
+  A `CancellationToken` that is cancelled when the editor stops waiting. `provideHover` answering
+  Monaco's `{ contents: IMarkdownString[] }` as well as today's shape.
+  `signatureHelpTriggerCharacters` read (§9.6).
+- **The model:** `applyEdits`, `pushEditOperations`, `pushStackElement`, `getValueInRange`,
+  `getOffsetAt`, `getPositionAt`, `getLineMaxColumn`, `getWordAtPosition`,
+  `getWordUntilPosition`, `getFullModelRange`, `validatePosition`, `validateRange`, `findMatches`,
+  `getEOL` and `setEOL`, `getOptions` and `updateOptions` (a model's own `tabSize`), `undo` and
+  `redo`, `onDidChangeLanguage`. An edit to a model no editor shows keeps its undo history.
+- **The editor:** `getOption` and `getRawOptions`, `getLayoutInfo`, `getContentHeight` and
+  `getContentWidth`, `getTopForLineNumber`, `getScrolledVisiblePosition`, the rest of the `reveal*`
+  family (ranges by their whole extent, `NearTop`, `IfOutsideViewport`), `setScrollLeft` and
+  `setScrollPosition`, `getSelection` and `setSelection`, `hasTextFocus`,
+  `onDidChangeConfiguration`, `onDidChangeModelLanguage`, `onDidLayoutChange`, `onDidDispose`,
+  `getLineDecorations` and `getDecorationsInRange`, `getSupportedActions`.
+- **Statics:** `getModelMarkers`, `removeAllMarkers`, `onDidChangeMarkers`, `setTheme` (every
+  editor that names no theme of its own), `getEditors` and `onDidCreateEditor`, `colorize` and
+  `colorizeElement` on `CodeBlock`'s tokenizer path, `registerCommand`, `addKeybindingRules`,
+  `registerLinkOpener`, `languages.getLanguages` and `onLanguage`.
+- **One kind of handle:** every listener returns a function that also has `dispose`, so both of
+  today's forms keep working and neither breaks.
+- **Packaging:** a base URL for the wasm files and the font, for a CDN or an asset host;
+  `docs/WEB_INTEGRATION.md` on the Content Security Policy the module needs and on importing under
+  server-side rendering, each with a smoke test behind the sentence.
+- **A migration guide from Monaco** (`docs/FROM_MONACO.md`), written from the table in
+  `WEB_INTEGRATION.md`, with what is still not there.
+- **Tests:** the smoke test runs a file written against Monaco's typings with the import changed;
+  0.16's checks of `index.d.ts` hold the new surface.
+
+Depends on 0.17 for the events and widgets, which arrive there with their Kotlin sides.
+
+### 9.10 0.19: languages (`:languages`, `:editor`, `:editor-web`)
+
+Theme: the languages hosts ask for first, and help in a file that has no service.
+
+- **Grammars as data**, each with a language configuration, folding and token tests, as 0.10's
+  twelve: C, C++, C#, Go, Rust, PHP, Ruby, Swift, Dart, Lua, PowerShell, GraphQL, Protobuf, HCL,
+  Makefile, Batch, R and Scala. Each is read at its first use, so a page that opens none pays for
+  the strings and no more; the bundle is measured after the first six, as 0.15 measured after its
+  second language.
+- **JavaScript as a language of its own** over TypeScript's tokenizer, and JSX and TSX tags
+  coloured as tags. **JSON with comments** as `jsonc`, with a comment rule and diagnostics that
+  allow them.
+- **A JSON Schema service** (`JsonSchemaLanguageService(schema, base = JsonLanguageService)`), as
+  0.7's `XmlSchemaLanguageService` is for XML: completions for properties and enum values, hover
+  from `description`, diagnostics for a wrong type, a missing required property and an unknown one
+  where the schema closes the object. The subset of JSON Schema is named in the ledger; `$ref`
+  inside one document is in it, fetching a schema is not. On the web,
+  `registerLanguage({ extends: 'json', jsonSchema })`.
+- **Words from the document** as completions where no service answers, found cooperatively under
+  a cap as occurrence highlights are; an option, off by default.
+- **Snippets as data:** VS Code's snippet JSON registered for a language, offered as completions,
+  with `tabCompletion`; snippet transforms.
+- **What the tokenizers get wrong** (§9.6): a template literal's `${}` in TypeScript, `url(x.png)`
+  in CSS, the opener a partial pass misses more than 256 characters back, and the first search of
+  a rule that runs far through the text before the pacer can yield.
+
+### 9.11 0.20: navigation and the rest of LSP (`:editor`, `:languages-lsp`, `:editor-web`)
+
+Theme: everywhere a symbol leads, and the answers a server gives lazily.
+
+- **Go to type definition, implementation and declaration** as `LanguageService` members and
+  commands, which `LspLanguageService` already answers and nothing asks.
+- **Several places for one definition**, and **peek definition** (Alt+F12) in the references
+  peek's panel.
+- **Workspace symbols** (Ctrl+T): `workspace/symbol` in a picker, opened through the host as other
+  files are.
+- **Call hierarchy and type hierarchy**, as a tree in the peek's panel.
+- **Lazy answers:** `codeAction/resolve`, `inlayHint/resolve` and `documentLink/resolve`, so an
+  action that carries only `data` does something and a link without a target is kept.
+- **An inlay hint's label parts** (§9.6): each part's tooltip, command and location.
+- **What a server asks of its workspace:** `workspace/configuration` answered by the host through
+  `LspClientHost`, `workspaceFolders` at `initialize` and when they change,
+  `workspace/didChangeConfiguration`, `window/showDocument`, `workspace/didChangeWatchedFiles`
+  for a host that watches.
+- **Web:** the JS providers still missing (§9.7), in 0.18's form; a language server that
+  reconnects, and whose end, messages and progress the page hears (§9.6).
+
+### 9.12 0.21: editing and view options (`:editor`, `:editor-web`)
+
+Theme: the options and commands a user of VS Code misses, each small, none needing a spike.
+
+- **Diff:** changes extended to word boundaries (§9.6), moved code, `revealFirstDiff`, the split's
+  starting ratio.
+- **Typing:** `detectIndentation` from the text when it is loaded, `autoIndent` modes,
+  `trimAutoWhitespace`, format on paste, `insertFinalNewline` and trimming on a host's save call.
+- **Commands:** transpose, duplicate selection, delete to line end, reverse lines, delete duplicate
+  lines, title, snake and kebab case, select to bracket, remove brackets, movement by word part;
+  a default key for showing the hover (Ctrl+K Ctrl+I).
+- **What the text shows:** invisible and ambiguous Unicode characters outlined, control characters
+  drawn, a limit past which a very long line stops being laid out.
+- **View options:** the minimap's side and width and a slider that shows on hover; sticky scroll's
+  line limit; `multiCursorModifier`; `padding`, `letterSpacing` and `wordSeparators`; a scrollbar on
+  Android.
+- **Clipboard:** copy with the theme's colours as rich text, and `emptySelectionClipboard` as an
+  option.
+- **Touch:** haptics on a long press and a handle's snap, where the platform has them; column
+  selection from the touch menu.
+
+After 0.21 the table in §9.7 is closed, and the next plan starts from a new reading of the code,
+as this one did.
 
 ## 10. Threads through every version
 
@@ -640,7 +870,8 @@ from the ledger is §20.1. Not released.
   and the Android gate (CI's `android-perf`, a change against `main` on one emulator) arrived in
   0.10, and the bundle size is recorded per release in `tools/vite-smoke/bundle-size.json` with a
   ceiling of 2% over it. 0.12.1 and 0.13 were released without a new record; 0.13's was made on
-  2026-12-13 (§19, "The bundle before 0.14"), and `create-release.ps1` records it from now on.
+  2026-12-13 (§19, "The bundle before 0.14"), and `create-release.ps1` records it from now on, as it
+  did for 0.14.0 and 0.15.0 (§21, "The bundle before 0.16").
 - Coverage gaps from the audit: golden tokens for TypeScript, CSS, HTML and Markdown; screenshot
   scenes for the popups and the find panel; tests for `RenameDialog`, `GoToLineDialog` and
   `KeyboardToolbarRow`; an LSP server through the web path. All done: the LSP server in 0.9
@@ -1677,8 +1908,9 @@ in it was built too. The wave did not overrun. What differs from the ledger, and
 
 ## 20. API ledger for 0.15
 
-Drafted on 2026-12-14 from §9.4, against `main` at `v0.14.0`. **Not approved.** Every choice below is
-proposed, and each symbol is named as it would be, not as it is.
+Drafted on 2026-12-14 from §9.4, against `main` at `v0.14.0`. **Approved as a whole on 2026-12-17**,
+after the build and the release (2026-12-15), with the differences in §20.1. The choices below read
+as they were proposed; §20.1 has each symbol as it is.
 
 ### What §9.4 found in the code
 
@@ -1756,7 +1988,7 @@ carry its text have a `Co-authored-by:` trailer for its author, and the changelo
 
 ### Not in 0.15
 
-- The API stability policy, `@ExperimentalAardinkApi` and the deprecation rule: 0.16 (§9.5).
+- The API stability policy, `@ExperimentalAardinkApi` and the deprecation rule: 0.16 (§9.5, §21).
 - Following the system's or the browser's locale without the host asking: in no version.
 - `EditorOptions.languageTag`: the CompositionLocal stays the one way in Kotlin (§19).
 - Translating what a language service or a server says, and the built-in languages' own names.
@@ -1808,7 +2040,8 @@ As `v0.14.0`'s release commit recorded it (`tools/vite-smoke/bundle-size.json`),
 
 ### 20.1 As built
 
-Built on 2026-12-14 on `feat/0.15`, before the ledger was approved. All of it was built, so the wave
+Built on 2026-12-14 on `feat/0.15`, before the ledger was approved (as a whole, on 2026-12-17, with
+the differences below). All of it was built, so the wave
 did not overrun. One unit moved: `fromJson` came before the web's `locale`, because the web lays
 `ariaLabel` over a language through it. This table lists what differs from the ledger, and what the
 ledger did not name.
@@ -1844,6 +2077,147 @@ The bundle, measured with `bundle-size.mjs` against 0.14.0's sizes:
   translations are 5,517 bytes, about 2.8 KB a language. Three a release would take about a quarter of
   the 2 % allowance, so the languages stay in `:editor`.
 - Skiko's files did not change.
+
+## 21. API ledger for 0.16
+
+Drafted on 2026-12-17 from §9.5, against `main` at `v0.15.0`. **Approved as a whole on 2026-12-17**,
+before any of it is built, with the choices below as written. Each symbol is named as it will be,
+not as it is; what the build changes goes into §21.1. Unlike the ledgers before it, this
+one adds almost no feature: its lines are the rules the later ledgers are held to.
+
+### What §9.5 found in the code
+
+| §9.5 item | As of `v0.15.0` |
+| --- | --- |
+| The public surface | From the committed JVM dumps: `:editor` 93 types (199 with nested ones, 59 of them `EditorCommand`'s) and 20 files of top-level functions; `:languages` 31 types; `:languages-lsp` 48; `:editor-web` 13 (klib only). 116 data classes in all. The npm `index.d.ts` is 1,357 lines: 17 functions, 3 values, 46 interfaces, 2 type aliases |
+| Tiers | None. No `@RequiresOptIn` annotation is defined anywhere; `@ExperimentalAardinkApi` exists only in this document. Everything public is equally public |
+| Visibility | No module uses explicit API mode, and no declaration says `public`: a symbol is public by leaving `internal` out. `com.aardarch.aardink.languages.internal.*` has 20 public types that way (the tokenizers, the services, the folding providers, and the abstract `RegexTokenizer`, `BaseLanguageService` and `TagValidator`), and `:editor-web`'s own tests import one of them |
+| Deprecations | One: `Diagnostic`'s 0.6 constructor, deprecated in 0.7 at the default level and still there eight minors on. No `@deprecated` tag in `index.d.ts`. No rule says how long a deprecated symbol stays |
+| What is written about stability | `AGENTS.md`: versions stay 0.x and a minor may break the API. The README said a break needs a major version, which no release has followed; corrected on 2026-12-17 with this draft |
+| The ABI dumps | `checkAbiAll` compares the build with the committed dumps (CI, the release, pre-push). `abiValidation { }` is empty in all four modules: no filter. A dump shows what changed in a change; nothing compares it with the last release's, so a removal passes once its dump is committed. The klib dumps also list Compose's `$stableprop` entries for internal classes |
+| What breaks most often | A constructor that gains a parameter: `EditorOptions` (47 parameters), `WebEditorOptions` (45), `ChromeColors` (27), all data classes, each in most migration guides as "recompile". Then a sealed class or an enum that gains a member (`EditorCommand` in 0.10, 0.12 and 0.14; `LineDiffKind` in 0.12; `DiagnosticSeverity` in 0.7), which breaks a host's exhaustive `when` |
+| Interfaces a host implements | `LanguageService` has 35 members, 29 with a default; `IncrementalTokenizer` 6 and 3; `FoldingProvider`, `InlineCompletionProvider` and `DiffProvider` are `fun interface`s; `LspTransport` has 3 and no default; `LspClientHost` 5, all with defaults |
+| `EditorKeyBindings` | `KeyChord`, `EditorKeyBinding` and `EditorKeyBindings.Default` are public. Tests hold that no two defaults share their keys and pin a handful of them; none pins the table, so a default key can change with no test failing |
+| `index.d.ts` | Written by hand beside `index.js`. Nothing compiles it, nothing compares its exports with `index.js`'s (they match today, by reading), and nothing checks that an `aardink*` call in `index.js` has an export. CI runs `publint` and `arethetypeswrong`, which check the package, not the types' content. Two options `index.js` reads are not in it (`highlightCurrentLine`, `overviewRuler`) |
+| The export template | `verifyExportsMatchTemplate` holds `Exports.kt` and `ExportsTemplate.kt` to the same 92 functions by name and parameter text |
+| KDoc | Of `:editor`'s top-level symbols two have none (`CodeActionKind`, `LineDiffKind`); in `:languages-lsp`, the 27 message classes in `LspMessage.kt` |
+| A consumer's view | `tools/consumer-smoke` compiles five symbols against the version being built. Nothing compiles last release's consumer against this one |
+
+### Choices behind the ledger
+
+| Choice | Proposed | Why |
+| --- | --- | --- |
+| How 0.16 lands | One `feat/0.16` branch, one PR, as 0.8 to 0.15. The policy document and the two annotations are its first unit of work; the review of the symbols is its second, and its result is added to this ledger before approval | The review decides most of the lines below, and it cannot be done before the tiers exist |
+| What stable promises | A stable symbol keeps compiling from one minor to the next, with the same meaning, unless the minor before deprecated it. Source compatibility, not binary: a host compiles against the version it ships, as every migration guide's "recompile" has assumed. A patch changes no public symbol at all | Binary compatibility across minors would forbid a new defaulted parameter, which is how the editor has grown. No host has asked for it |
+| What a minor may still do to a stable symbol | Add a parameter with a default at the end of a constructor or a function; add a member with a default body to an interface; add a member to an enum or a sealed class named as open in its KDoc; add a field to a data class. Each is listed in the migration guide where a host could notice | These are the editor's ordinary growth. Calling them breaks would make every minor's promise empty |
+| Data classes | Stable for construction with named arguments, for `copy` with named arguments, and for reading properties. Positional construction past the first parameter, and destructuring (`componentN`), are not covered, and the KDoc of each says so. No options class becomes a builder | 116 data classes; turning `EditorOptions` into something else would break every host to spare them a recompile they already do |
+| Enums and sealed classes | Each is either closed (no member is added without a deprecation cycle: `LineEnding`, `AccessibilitySupport`, `CursorStyle` and the like) or open (`EditorCommand`, `CompletionKind`, `SymbolKind`, `DiagnosticSeverity`, `LineDiffKind`, `KeyboardToolbarItem`), and an open one's KDoc tells a host to write an `else`. Which is which is a line of the review | The two kinds exist already; only the label is missing |
+| `@ExperimentalAardinkApi` | `@RequiresOptIn` at the error level, in `:editor` (`com.aardarch.aardink`), used by all four modules. An experimental symbol may change or go in any minor, with a line in the migration guide and no deprecation. It is not for a symbol that is merely new: a symbol is experimental when a planned version is known to reshape it, or when it has no second user to have tested its shape | Error, as Compose's own: a warning is not read. The rule keeps the annotation from being put on everything |
+| `@InternalAardinkApi` | `@RequiresOptIn` at the error level, for what is public only so another Aardink module or the export template can reach it. No promise at all | `:editor-web` and the template sit in other modules, and Kotlin has no visibility for that |
+| What is experimental at first | Proposed, for the review to confirm or strike: the diff editor's API (`DiffEditorState`, `CodeDiffEditorLayout`, `DiffEditorOptions`, `TextDiff` and its results), which §9.12 changes; `EditorViewState`, which §9.8's split view changes; `InlineCompletionProvider` and `InlineCompletion`, which §9.9 gives a context and cancellation; `JsonEditorStrings` and `EditorStrings.fromJson`, one release old. Everything else in the ledgers §11 to §20 is stable | Each has a version in §9 that is known to touch it, or one release of use |
+| `languages.internal.*` | The three abstract bases (`RegexTokenizer`, `BaseLanguageService`, `TagValidator`) become `@InternalAardinkApi`. The tokenizers, services and folding providers a host can name today stay public and stable, and move out of `internal` to `com.aardarch.aardink.languages.builtin`, with a deprecated `typealias` at each old name for one minor | A host passes `XmlLanguageService` as `XmlSchemaLanguageService`'s base and names `KotlinTokenizer` in a `CodeBlock`; those are uses the editor documents. Nobody should extend the bases, whose hooks change with each tokenizer fix |
+| Explicit API mode | `explicitApi()` in the four libraries. Every public declaration gains `public` and a return type; nothing changes for a host | So that a symbol is public because someone wrote that it is |
+| KDoc | Every public symbol has it; Dokka already fails on an unresolved link, and the 29 without are written | The review reads each symbol anyway |
+| The deprecation rule | A stable symbol is deprecated for one whole minor before it is removed or changes meaning: `@Deprecated` with a `ReplaceWith` where there is one, at the warning level, named in that minor's changelog under "Deprecated"; removed in a later minor, named under "Removed". The npm package tags `@deprecated` and warns once on the console | §9.5 |
+| The first removal | `Diagnostic`'s 0.6 constructor, deprecated since 0.7 | Eight minors is more than one |
+| The dumps as the contract | The dumps keep every public symbol, experimental and internal included, so a review still sees them. A new check, `checkAbiAgainstRelease`, compares each JVM and klib dump with the same file at the last release's tag: a line gone or changed must belong to a symbol that was deprecated, experimental or internal at that tag, or the check fails. In CI and pre-push | The existing check cannot see a removal once the dump is committed. Reading the annotations out of the last tag's sources keeps it one script with no list to maintain |
+| `EditorKeyBindings.Default` | Stable, on both key sets (macOS and the others). A test pins the whole table as text; changing a default key is a change to that file, and a line in the migration guide | A user's fingers are a consumer too |
+| `index.d.ts` | The npm package's contract, under the same three tiers, with `@experimental` and `@deprecated` tags. Three checks, in the smoke test's job: `tsc --noEmit` over the file and over a consumer file that uses every export; the export names of `index.d.ts` and `index.js` compared; every `aardink*` name `index.js` calls found among the template's exports | None exists (above) |
+| `:editor-web`'s Kotlin API | `AardinkWeb` and the classes beside it are `@InternalAardinkApi` but for what a host that builds its own bundle from the template calls, which the template itself defines: the 92 exports stay as `verifyExportsMatchTemplate` holds them | The npm package is the web's API. The Kotlin side has grown a symbol for every npm line, for the template alone |
+| `:languages-lsp`'s message classes | Stable as data classes are (above), and they follow the LSP specification: a field the specification adds is added with a default | They are the specification's shapes, not the editor's |
+| The text fields | The five fields move to `TextFieldState` in one change, and stay moved only if `aardink-web.wasm` ends no larger than before it. No API | §9.6: moving two of five put both implementations in the bundle |
+
+### `:editor`, new
+
+| Symbol | Item |
+| --- | --- |
+| `annotation class ExperimentalAardinkApi` and `annotation class InternalAardinkApi`, in `com.aardarch.aardink`, each a `@RequiresOptIn` at the error level | §9.5 tiers |
+| No other new symbol. The annotations land on existing ones as the review decides, each a line added here before approval | §9.5 review |
+
+### `:languages`, new
+
+| Symbol | Item |
+| --- | --- |
+| Package `com.aardarch.aardink.languages.builtin`, with the tokenizers, services and folding providers that were under `languages.internal` | §9.5 review |
+
+### `:languages-lsp`, new
+
+| Symbol | Item |
+| --- | --- |
+| No new symbol | |
+
+### `:editor-web` and the npm package, new
+
+| Symbol | Item |
+| --- | --- |
+| `index.d.ts`: `@experimental` and `@deprecated` tags; the options `highlightCurrentLine` and `overviewRuler`, which `index.js` reads already, declared or their reading removed, as the review finds | §9.5 `index.d.ts` |
+| No new function | |
+
+### Breaking
+
+| Symbol | Change | Item |
+| --- | --- | --- |
+| `Diagnostic(range, lineNumber, message, severity, source)` | Removed, after its deprecation in 0.7. `Diagnostic(range, message, severity, source)`, and `lineIn(document)` for the line | §9.5 deprecation rule |
+| What is marked `@ExperimentalAardinkApi` | A host that uses it adds `@OptIn(ExperimentalAardinkApi::class)`, or the compiler argument, once. Nothing else about the symbol changes in 0.16 | §9.5 tiers |
+| `RegexTokenizer`, `BaseLanguageService`, `TagValidator` | `@InternalAardinkApi`: a host that extends one opts in, and is told there is no promise | §9.5 review |
+| `com.aardarch.aardink.languages.internal.*` | The public types move to `languages.builtin`; the old names stay for 0.16 as deprecated aliases and go in 0.17 | §9.5 review |
+| `AardinkWeb` and its classes | `@InternalAardinkApi`. A copy of the export template gains the opt-in line the template has | §9.5 `:editor-web` |
+| Nothing else is meant to break | A host that uses no experimental symbol and names nothing under `languages.internal` compiles as it did | |
+
+### Not in 0.16
+
+- Binary compatibility between minors, and a test that runs last release's compiled consumer against
+  this one.
+- Builders or DSLs in place of the options data classes.
+- A 1.0, or any promise that outlives a deprecation cycle: versions stay 0.x (§9).
+- Monaco's names and objects on the web, and a single kind of listener handle: 0.18 (§9.9), which
+  adds beside what is there, as the policy will then require.
+- Any feature. The table in §9.7 starts with 0.17.
+
+### If the wave overruns
+
+In this order, each to the next minor: the text fields' move, the check that `index.js`'s calls have
+exports, the move of `languages.internal` (the bases are marked either way), explicit API mode. The
+policy document, the two annotations, the review, the removal of the 0.7 constructor, the pinned key
+table, `checkAbiAgainstRelease` and the compile check of `index.d.ts` are the release.
+
+### Notes for the build
+
+- The review is a table, one row for each public type and top-level function in the four dumps, with
+  its tier, whether it is open or closed where that applies, and the ledger that added it. It is
+  written into this document as §21.1's first part, before approval and not after.
+- `docs/API_STABILITY.md` is the policy for a host to read; `AGENTS.md`'s "Versioning" and "Public
+  API discipline" point at it, and the pull request template's ABI line gains the tier.
+- `checkAbiAgainstRelease` is tested on the 0.15 dumps first: against `v0.14.0` it must report the
+  recompiles `MIGRATION_0.15.md` lists and nothing else.
+- Explicit API mode is one mechanical commit a module, each with no change to its dump; a dump that
+  moves means a symbol was public by accident, and that is a line for the review.
+- The Compose `$stableprop` lines in the klib dumps are left: they are the compiler's, and a filter
+  that hid them could hide a real symbol.
+- `docs/MIGRATION_0.16.md` is written as built, and README's "Upgrading?" note gains it.
+- The ABI dumps change (`updateAbiAll`); `index.d.ts`, `ExportsTemplate.kt` and `:sample-web`'s
+  `Exports.kt` stay in step.
+
+### The bundle before 0.16
+
+As `v0.15.0`'s release commit recorded it (`tools/vite-smoke/bundle-size.json`), against 0.14.0's:
+
+| File | Gzipped, 0.14.0 | Gzipped, 0.15.0 | Change | Gated |
+| --- | --- | --- | --- | --- |
+| `aardink-web.wasm` | 1,866,084 | 1,885,079 | +1.02 % | Yes; new ceiling 1,922,780 |
+| `skiko.wasm` | 3,063,455 | 3,063,455 | | Yes; ceiling 3,124,724 |
+| `skiko.mjs` | 82,030 | 82,030 | | No |
+| `aardink-web.import-object.mjs` | 10,890 | 10,890 | | No |
+| `js-skiko-reexport-symbols.mjs` | 9,248 | 9,248 | | No |
+| `aardink-web.mjs` | 1,088 | 1,096 | +0.7 % | No |
+| `aardink-web.js-builtins.mjs` | 607 | 607 | | No |
+| All | 5,033,402 | 5,052,405 | +0.38 % | |
+
+- `aardink-web.wasm` grew 1.02 % with the languages, the plural rules, the JSON form and the web's
+  `locale`: 18,995 bytes, a little over the 16,855 §20.1 measured on the branch. 0.16 has 37,701
+  bytes gzipped before its gate fails, and should need almost none: two annotations and explicit
+  visibility compile to nothing. The text fields' move is the one item that can spend it.
+- Compose did not move, so neither did Skiko's files.
 
 ## 13. Verification
 

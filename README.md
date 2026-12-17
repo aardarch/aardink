@@ -68,7 +68,7 @@ draws only the lines on screen, so a keystroke costs the same in a 5,000-line fi
 | Keyboard toolbar above the soft keyboard: the language's characters, caret arrows, undo, redo, and your own buttons | ✓ | | on touch devices |
 | Touch menu and right-click menu, with your own items | ✓ | ✓ | ✓ |
 | Language servers (`aardink-languages-lsp`): every feature above that a server declares, kept in step edit by edit | streams | streams | WebSocket, `connectLanguageServer` |
-| Themes: `EditorTheme` data classes, six built in, VS Code theme JSON, or Monaco's `defineTheme` data | ✓ | ✓ | ✓ |
+| Themes: `EditorTheme` data classes, eight built in, VS Code theme JSON, or Monaco's `defineTheme` data | ✓ | ✓ | ✓ |
 | The editor's own words in British English, Brazilian Portuguese or Swedish, or your own table (`EditorStrings`, or JSON with CLDR plurals); chrome that mirrors right to left over left-to-right code ([`docs/I18N.md`](docs/I18N.md)) | ✓ | ✓ | `locale`, `registerStrings` |
 
 Code lens rows and multi-line ghost text add rows inside a line's layout. On Android that is tested
@@ -300,9 +300,11 @@ Contributions are welcome. Please read:
 
 ## Versioning
 
-Aardink follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
-Breaking public-API changes require a major version bump. Release notes live
-in [CHANGELOG.md](CHANGELOG.md).
+Aardink follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html), and its versions stay
+0.x: each release raises the minor and may break the public API, with every break in that
+version's migration guide; a patch never breaks it. Release notes live in
+[CHANGELOG.md](CHANGELOG.md), and what comes next in
+[docs/AARDINK_ROADMAP.md](docs/AARDINK_ROADMAP.md).
 
 ## License
 

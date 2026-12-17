@@ -99,7 +99,11 @@ There are two ways in:
 `showGutter`, `showLineNumbers`, `showFoldMarkers`, `minimap`, `stickyScroll`,
 `bracketPairColorization`, `highlightCurrentLine`, `tabSize`, `insertSpaces`, `renderWhitespace`,
 `quickSuggestions`, `overviewRuler`, `occurrencesHighlight`, `linkedEditing`, `colorDecorators`,
-`breadcrumbs`, `fontLigatures`, `semanticHighlighting`, `inlayHints`, `codeLens`. An unknown `language` falls back to plain
+`breadcrumbs`, `fontLigatures`, `semanticHighlighting`, `inlayHints`, `codeLens`, `formatOnType`,
+`lineNumbers`, `rulers`, `indentGuides`, `bracketPairGuides`, `cursorStyle`, `cursorBlinking`,
+`smoothScrolling`, `scrollBeyondLastLine`, `wrappingIndent`, `wordWrapColumn`,
+`cursorSurroundingLines`, `dragAndDrop`, `fontFamily`, `hoverDelay`, `hoverHidingDelay`,
+`accessibilitySupport`, `tabFocusMode`, `ariaLabel`, `locale`. An unknown `language` falls back to plain
 text and an unknown `theme` to `vscode-dark`. Built-in theme keys are in
 `AardinkWeb.builtInThemes`. Changing `language` keeps the text, the selection and the undo history.
 
@@ -370,7 +374,7 @@ depending on the keyboard. An open completion list at the caret hides ghost text
 takes Tab; when the list goes, ghost text that is still good comes back. The strip above a phone's
 keyboard does not hide it. Undo drops what shows, and does not ask.
 
-Left out of Monaco's shape: `snippet` in `insertText` (the item is skipped), `additionalTextEdits`,
+Left out of Monaco's shape: `additionalTextEdits`,
 `command`, `handleItemDidShow` and the other callbacks, and `context`.
 
 ### Language servers
@@ -406,10 +410,9 @@ What the server knows joins what the language has:
 
 Connecting a second server to a language adds to the first, which answers first.
 
-Because a registered language's own answers come first, so do those of the language it extends. A
-language registered with `extends: 'json'` therefore keeps JSON's formatter and outline ahead of a
-real JSON server's, which answers only where JSON has nothing. See
-[Known limitations](#known-limitations).
+A registered language's own providers answer first, then the server, and the language it extends
+last: a language registered with `extends: 'json'` takes a real JSON server's formatter and outline
+ahead of the built-in JSON's.
 
 Diagnostics a server pushes show after the same pause in typing as any others. A push never cuts
 that pause short, so `provideDiagnostics` runs no more often for having a server connected.
@@ -511,7 +514,7 @@ is one): they apply when every one is a live model, each as one undo step, or no
 | `model.pushEditOperations` over `getFullModelRange()`, to replace the text undoably | `replaceValue(text)` | One call; only what differs changes. `setValue` stays for opening a file. |
 | `getAction('editor.action.formatDocument').run()` | `format()` | Resolves with whether anything changed. |
 | `monaco.editor.tokenize` | `tokenize` | Same arguments and shape: a grammar's own names, and Monaco's names for the built-in languages' tokens (`keyword.flow`, `comment.doc`, `string.escape`, ...). |
-| `monaco.editor.setModelMarkers` | `setDiagnostics` | Monaco's `IMarkerData` as it is: `startLineNumber` to `endLineNumber`, `MarkerSeverity` numbers, `code` (or `{ value, target }`), `tags`, `relatedInformation`. `null` shows the language's own again. One owner. |
+| `monaco.editor.setModelMarkers` | `setDiagnostics` | Monaco's `IMarkerData` as it is: `startLineNumber` to `endLineNumber`, `MarkerSeverity` numbers, `code` (or `{ value, target }`), `tags`, `relatedInformation`. `null` shows the language's own again. |
 | `monaco.languages.register` + `setMonarchTokensProvider` | `registerLanguage` | One call: `{ id, grammar, extends?, comments? }`, plus providers. |
 | `monaco.editor.defineTheme` | `defineTheme` / `registerTheme` | Monaco's `{ base, inherit, rules, colors }`, or VS Code theme JSON. A rule's `foreground`, `fontStyle` and `background` apply. `colors` takes the chrome's keys too: minimap, scrollbar slider, indent guides, ruler, widget background, foreground and border, inlay hints, code lenses, ghost text. |
 | `monaco.editor.onDidChangeMarkers` | `onDidChangeDiagnostics` | The language's own diagnostics, as marker objects. |
@@ -524,7 +527,7 @@ is one): they apply when every one is a live model, each as one undo step, or no
 | `overviewRulerLanes` | `overviewRulerLanes` | Above 0 shows the ruler; off by default. |
 | `occurrencesHighlight`, `linkedEditing`, `colorDecorators` | The same | Off by default. |
 | `fontLigatures` | The same | On by default. |
-| `'semanticHighlighting.enabled'` | `semanticHighlighting` | A boolean under this plain key, off by default. Monaco's dotted `'semanticHighlighting.enabled'` key is not read, so rename it when moving options over. Colours from a language server over the syntax's; there is no JS provider for them. Token types come named as a theme colours them (`type.class`, `variable.parameter`, `function.method`), so a theme rule named `class` does not match. |
+| `'semanticHighlighting.enabled'` | `semanticHighlighting` | A boolean under this plain key, off by default. Monaco's dotted `'semanticHighlighting.enabled'` key is not read, so rename it when moving options over. Colours from a language server, or from `registerLanguage`'s `provideDocumentSemanticTokens`, over the syntax's. Token types come named as a theme colours them (`type.class`, `variable.parameter`, `function.method`), so a theme rule named `class` does not match. |
 | `inlayHints: { enabled }` | The same, or a boolean | Off by default, where Monaco's is on. `'on'` and `'off'` as Monaco's; no key is watched, so `'onUnlessPressed'` and `'offUnlessPressed'` mean those. |
 | `codeLens` | The same | Off by default, where Monaco's is on. |
 | `languages.registerCodeLensProvider` | `registerLanguage`'s `provideCodeLenses(text)`, `resolveCodeLens(text, lens)` and `runCodeLensCommand(id, args)` | Answers `[{ range, command: { id, title, arguments? } }]`, with no `{ lenses }` around them. A lens without a `command` goes to `resolveCodeLens` as the answer comes, at most 100 of them, and is left out if it still has none. There is no command registry: a click or a tap calls `runCodeLensCommand` with the command's `id` and `arguments`, as JSON has them, and the caret stays. A lens sits in a row above the line its `range` starts on, starting where the line's text does; several on a line share the row, split by ` \| ` as Monaco's are. Asked after a pause in typing, about the whole text. With `extends` or a language server, every source's lenses are shown, less a later source's with the same position and title; a server that has not answered within a second does not hold yours back. A server's lens is resolved when it comes near the view, holding its row until then, and a resolve that is slow or never answered holds back neither the rows nor any other lens's title. Its click goes to the server as `workspace/executeCommand`, if it listed that command. |
@@ -533,11 +536,11 @@ is one): they apply when every one is a live model, each as one undo step, or no
 | `languages.registerInlayHintsProvider` | `registerLanguage`'s `provideInlayHints(text, range)` | Answers `[{ position, label }]`, with no `{ hints }` around them; `label` is a string, on one row. `range` is whole lines around the view, asked after a pause in typing, in scrolling past what it last asked about, or after a fold opens or closes; a long closed fold on screen makes that a few calls at once, one for the lines on either side of it. With `extends` or a language server, every source's hints are shown, the first's where two are at one position; a server that has not answered within a second does not hold yours back. |
 | `getVisibleRanges`, `getScrollTop`, `setScrollTop`, `getScrollHeight`, `onDidScrollChange`, `layout` | The same | CSS pixels. `layout()` measures the container again; the editor follows its size anyway. |
 | `monaco.editor.setModelMarkers(model, owner, markers)` | `setModelMarkers(owner, markers)`, or `setDiagnostics(markers, owner)` | Each owner's markers are shown with every other owner's and the language's own. |
-| `registerDefinitionProvider`, `registerReferenceProvider` | `registerLanguage`'s `provideDefinition(text, line, column)`, `provideReferences(text, line, column)` | Monaco's `Location` (or `LocationLink`), one or an array. A location without `uri` is in this text; one with a `uri` is another file's, which the editor does not open yet. |
+| `registerDefinitionProvider`, `registerReferenceProvider` | `registerLanguage`'s `provideDefinition(text, line, column)`, `provideReferences(text, line, column)` | Monaco's `Location` (or `LocationLink`), one or an array. A location without `uri` is in this text; one with a `uri` is another file's, which goes to the openers of `registerEditorOpener`. |
 | `registerDocumentFormattingEditProvider`, `registerDocumentRangeFormattingEditProvider` | `provideDocumentFormattingEdits(text, options)`, `provideDocumentRangeFormattingEdits(text, range, options)` | Monaco's `TextEdit`s; `options` is `{ tabSize, insertSpaces }`. With `extends`, the base language formats when yours changes nothing. |
 | `registerSignatureHelpProvider` | `provideSignatureHelp(text, line, column)` | Monaco's `SignatureHelpResult` or the `SignatureHelp` in it. Asked whenever the caret is in a call's arguments, so `signatureHelpTriggerCharacters` is accepted and not needed. |
-| `registerCodeActionProvider` | `provideCodeActions(text, range, { markers })` | `{ actions }` or the array; `markers` are those of your `provideDiagnostics`' last answer that touch the range. An action with an edit to another file (a `resource`) is left out. Its `command` goes to `runCodeLensCommand`, after its edits: there is one command runner for lenses and actions. |
-| `registerRenameProvider` | `provideRenameEdits(text, line, column, newName)`, `resolveRenameLocation(text, line, column)` | A `WorkspaceEdit` for this text; one reaching another file, or `{ rejectReason }`, renames nothing. F2 is offered only with `provideRenameEdits`. |
+| `registerCodeActionProvider` | `provideCodeActions(text, range, { markers })` | `{ actions }` or the array; `markers` are those of your `provideDiagnostics`' last answer that touch the range. An action with an edit to another file (a `resource`) is offered when every such file is a live model, and left out otherwise. Its `command` goes to `runCodeLensCommand`, after its edits: there is one command runner for lenses and actions. |
+| `registerRenameProvider` | `provideRenameEdits(text, line, column, newName)`, `resolveRenameLocation(text, line, column)` | A `WorkspaceEdit` for this text and for other live models; one reaching a file that is no live model, or `{ rejectReason }`, renames nothing. F2 is offered only with `provideRenameEdits`. |
 | `registerFoldingRangeProvider` | `provideFoldingRanges(text)` | `[{ start, end, kind? }]`, 1-based lines. They replace the language's own folds. |
 | `registerDocumentSemanticTokensProvider` | `provideDocumentSemanticTokens(text)` with `getLegend()` (or `legend`) | `{ data }`, a `Uint32Array` or an array, coloured over the syntax with `semanticHighlighting`. Types are named as a theme colours a language server's: `class` as `type.class`, `parameter` as `variable.parameter`. |
 | `CompletionItemProvider.resolveCompletionItem` | `resolveCompletionItem(item)` | Called with the item as you gave it when it is selected in the list; its `documentation` and `detail` replace the item's. |
@@ -732,7 +735,7 @@ covers W-1, part of W-2, W-3, W-7, W-8 and W-10 (`node checklist.mjs W-2 W-10` r
 | --- | --- | --- |
 | W-1 | Mount + dispose 100×, memory | **Released entirely.** After garbage collection settles, 100 editors mounted and disposed leave the JS heap at 10.7 → 10.8 MB, the wasm memory (Skia's) at 16.4 MB, and no canvas reachable; `checklist.mjs --gate W-1` fails CI otherwise. Compose Multiplatform 1.12 kept ~320 KB per editor, and 1.13.0 as released ~350 KB, although it disposes a viewport whose element leaves the DOM ([compose-multiplatform-core#3242](https://github.com/JetBrains/compose-multiplatform-core/pull/3242)): Skiko never deletes a WebGL context from Emscripten's `GL.contexts`, which holds the canvas and the whole Compose window, and each Compose window makes a typeface of its own from a font's bytes, in wasm memory, and never frees it (about one font file per editor). `dispose()` deletes the context's registration, and one typeface per font serves every editor. |
 | W-2 | IME composition: CJK, macOS dead keys, Android Chrome Gboard | **Automated part passes:** `checklist.mjs W-2` drives composition through the DevTools protocol (`Input.imeSetComposition` / `Input.insertText`), the path Chrome's own IME bridge uses: kana → kanji, a second composition, a simulated dead key and Pinyin-style letters all commit exactly (4/4). **Real IMEs still manual:** Windows/macOS CJK, macOS dead keys and press-and-hold, Android Chrome with Gboard. |
-| W-3 | Paste: 100 KB latency, CRLF, Firefox permission prompt | A 101 KB paste reports its change after ~21 ms. **CRLF used to be kept verbatim**; typed and pasted text is now normalised to LF. The editor takes pasted text from the browser's `paste` event, which needs no permission; Firefox and Safari: **manual**. |
+| W-3 | Paste: 100 KB latency, CRLF, Firefox permission prompt | A 101 KB paste reports its change after ~21 ms. Typed and pasted text gets the document's line endings (CR LF in a CR LF file, LF otherwise). The editor takes pasted text from the browser's `paste` event, which needs no permission; Firefox and Safari: **manual**. |
 | W-4 | Selection: mouse drag, Shift+arrows, double-click, touch handles | **Manual.** |
 | W-5 | Mobile soft keyboard: viewport resize, toolbar placement | **Manual** (needs a phone). |
 | W-6 | Focus: click-to-focus; Tab stays in the field; Ctrl+F/Ctrl+S are not the browser's | Click-to-focus works (the checklist types after a click). Tab and browser shortcuts: **manual**. |
@@ -750,7 +753,7 @@ covers W-1, part of W-2, W-3, W-7, W-8 and W-10 (`node checklist.mjs W-2 W-10` r
   and Compose Multiplatform's resources library (1.12.1, unchanged in 1.13.0-alpha01) reads it to
   copy a fetched file into WebAssembly memory. It is harmless and goes away with a Compose
   Multiplatform release that uses `kotlin.wasm.unsafe` instead.
-- A theme rule's `background` is not drawn. Bold and italic come from the bundled font's own
+- Bold and italic come from the bundled font's own
   faces where it has them; otherwise the text renderer slants or thickens the regular face.
 - A language server connection does not reconnect, and the host hears of its end only on the
   console; `showMessage`, `logMessage` and `$/progress` from a server go nowhere.
