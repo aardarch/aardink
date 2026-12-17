@@ -75,6 +75,15 @@ const mode = args.includes('--hints')
 const profile = args.includes('--profile');
 if (args.filter((a) => ['--hints', '--semantic', '--diff', '--a11y'].includes(a)).length > 1) throw new Error('--hints, --semantic, --diff and --a11y are separate runs');
 
+// Mounts measured where mountToIdleMs is gated; the median of them is the value gated.
+const MOUNT_SAMPLES = 3;
+
+function median(values) {
+  const sorted = [...values].sort((a, b) => a - b);
+  const middle = Math.floor(sorted.length / 2);
+  return sorted.length % 2 ? sorted[middle] : (sorted[middle - 1] + sorted[middle]) / 2;
+}
+
 // Target: what 0.6.0 aims for, recorded in WEB_INTEGRATION.md. Gate: what CI enforces with
 // --gate, looser to absorb shared-runner noise. null = informational only.
 const BASE_LIMITS = {
@@ -349,8 +358,12 @@ try {
 
   // ── Mount → idle ────────────────────────────────────────────────────────────
   // --diff: the original is the document with every 20th line edited; keys go to the modified side.
+  // Where the mount is gated, it is mounted MOUNT_SAMPLES times and gated on the median: one cold
+  // mount on a shared runner has gone from 140 ms to over 500 ms with nothing changed. Each mount
+  // but the last is disposed; the last one is the editor the rest of the run types in. Where the
+  // mount is only reported (--diff, --semantic), it is mounted once, as before.
   const original = mode === 'diff' ? editedLines(text, 20, 0) : null;
-  results.mountToIdleMs = await page.evaluate(async (text, mount, language, modeOptions, original) => {
+  const mountOnce = (keep) => page.evaluate(async (text, mount, language, modeOptions, original, keep) => {
     const onChange = () => {
       const pending = window.__perf.keys.find((k) => k.change === null && !k.dropped);
       if (pending) pending.change = performance.now() - pending.ts;
@@ -371,8 +384,23 @@ try {
         window.__perfDiffUpdates.firstMs ??= performance.now() - start;
       });
     }
-    return window.__perf.settled(start);
-  }, text, MOUNT, language, modeOptions, original);
+    const ms = await window.__perf.settled(start);
+    if (!keep) {
+      window.__perfEditor.dispose();
+      window.__perfEditor = undefined;
+      document.getElementById('check').remove();
+    }
+    return ms;
+  }, text, MOUNT, language, modeOptions, original, keep);
+  const mountSamples = LIMITS.mountToIdleMs.gate === null ? 1 : MOUNT_SAMPLES;
+  const mounts = [];
+  for (let i = 0; i < mountSamples; i++) {
+    const keep = i === mountSamples - 1;
+    mounts.push(await mountOnce(keep));
+    if (!keep && mode === 'hints') await page.evaluate(() => Object.keys(window.__perfHints).forEach((k) => { window.__perfHints[k] = 0; }));
+  }
+  results.mountToIdleMs = median(mounts);
+  results.mountToIdleSamplesMs = mounts;
 
   // Let the initial tokenization finish (it runs in chunks above 64 KB) before typing.
   await new Promise((r) => setTimeout(r, 3000));
@@ -638,6 +666,9 @@ for (const [name, limit] of Object.entries(LIMITS)) {
   const verdict = value <= limit.target ? 'meets target' : limit.gate !== null && value > limit.gate ? 'OVER GATE' : 'over target';
   if (limit.gate !== null && value > limit.gate) failures.push(name);
   console.log(`  ${name.padEnd(22)} ${value.toFixed(1).padStart(8)} ${unit.padEnd(4)}  target ${limit.target}${limit.gate !== null ? `, gate ${limit.gate}` : ''}   ${verdict}`);
+}
+if (results.mountToIdleSamplesMs.length > 1) {
+  console.log(`  ${'mountToIdleSamplesMs'.padEnd(22)} ${results.mountToIdleSamplesMs.map((ms) => ms.toFixed(1)).join(', ')}  (median gated)`);
 }
 console.log(`  ${'longestTaskMs'.padEnd(22)} ${results.longestTaskMs.toFixed(1).padStart(8)} ms`);
 if (mode) {
