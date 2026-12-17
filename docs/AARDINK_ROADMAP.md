@@ -2081,8 +2081,11 @@ The bundle, measured with `bundle-size.mjs` against 0.14.0's sizes:
 ## 21. API ledger for 0.16
 
 Drafted on 2026-12-17 from §9.5, against `main` at `v0.15.0`. **Approved as a whole on 2026-12-17**,
-before any of it is built, with the choices below as written. Each symbol is named as it will be,
-not as it is; what the build changes goes into §21.1. Unlike the ledgers before it, this
+before any of it is built, with the choices below as written. What is approved is the policy: the
+rules, the choices and the symbols named here. The tier of every other symbol is the review's to
+set ("Notes for the build"); its table is §21.1's first part, written in the build and approved on
+its own before an annotation lands. Each symbol is named as it will be, not as it is; what the
+build changes goes into §21.1 too. Unlike the ledgers before it, this
 one adds almost no feature: its lines are the rules the later ledgers are held to.
 
 ### What §9.5 found in the code
@@ -2107,14 +2110,14 @@ one adds almost no feature: its lines are the rules the later ledgers are held t
 
 | Choice | Proposed | Why |
 | --- | --- | --- |
-| How 0.16 lands | One `feat/0.16` branch, one PR, as 0.8 to 0.15. The policy document and the two annotations are its first unit of work; the review of the symbols is its second, and its result is added to this ledger before approval | The review decides most of the lines below, and it cannot be done before the tiers exist |
+| How 0.16 lands | One `feat/0.16` branch, one PR, as 0.8 to 0.15. The policy document and the two annotations are its first unit of work; the review of the symbols is its second, and its result is added to this ledger as §21.1 and approved there before the annotations land | The review decides most of the lines below, and it cannot be done before the tiers exist |
 | What stable promises | A stable symbol keeps compiling from one minor to the next, with the same meaning, unless the minor before deprecated it. Source compatibility, not binary: a host compiles against the version it ships, as every migration guide's "recompile" has assumed. A patch changes no public symbol at all | Binary compatibility across minors would forbid a new defaulted parameter, which is how the editor has grown. No host has asked for it |
 | What a minor may still do to a stable symbol | Add a parameter with a default at the end of a constructor or a function; add a member with a default body to an interface; add a member to an enum or a sealed class named as open in its KDoc; add a field to a data class. Each is listed in the migration guide where a host could notice | These are the editor's ordinary growth. Calling them breaks would make every minor's promise empty |
 | Data classes | Stable for construction with named arguments, for `copy` with named arguments, and for reading properties. Positional construction past the first parameter, and destructuring (`componentN`), are not covered, and the KDoc of each says so. No options class becomes a builder | 116 data classes; turning `EditorOptions` into something else would break every host to spare them a recompile they already do |
 | Enums and sealed classes | Each is either closed (no member is added without a deprecation cycle: `LineEnding`, `AccessibilitySupport`, `CursorStyle` and the like) or open (`EditorCommand`, `CompletionKind`, `SymbolKind`, `DiagnosticSeverity`, `LineDiffKind`, `KeyboardToolbarItem`), and an open one's KDoc tells a host to write an `else`. Which is which is a line of the review | The two kinds exist already; only the label is missing |
 | `@ExperimentalAardinkApi` | `@RequiresOptIn` at the error level, in `:editor` (`com.aardarch.aardink`), used by all four modules. An experimental symbol may change or go in any minor, with a line in the migration guide and no deprecation. It is not for a symbol that is merely new: a symbol is experimental when a planned version is known to reshape it, or when it has no second user to have tested its shape | Error, as Compose's own: a warning is not read. The rule keeps the annotation from being put on everything |
 | `@InternalAardinkApi` | `@RequiresOptIn` at the error level, for what is public only so another Aardink module or the export template can reach it. No promise at all | `:editor-web` and the template sit in other modules, and Kotlin has no visibility for that |
-| What is experimental at first | Proposed, for the review to confirm or strike: the diff editor's API (`DiffEditorState`, `CodeDiffEditorLayout`, `DiffEditorOptions`, `TextDiff` and its results), which §9.12 changes; `EditorViewState`, which §9.8's split view changes; `InlineCompletionProvider` and `InlineCompletion`, which §9.9 gives a context and cancellation; `JsonEditorStrings` and `EditorStrings.fromJson`, one release old. Everything else in the ledgers §11 to §20 is stable | Each has a version in §9 that is known to touch it, or one release of use |
+| What is experimental at first | Approved as the set the review starts from: the diff editor's API (`DiffEditorState`, `CodeDiffEditorLayout`, `DiffEditorOptions`, `TextDiff` and its results), which §9.12 changes; `EditorViewState`, which §9.8's split view changes; `InlineCompletionProvider` and `InlineCompletion`, which §9.9 gives a context and cancellation; `JsonEditorStrings` and `EditorStrings.fromJson`, one release old. Everything else in the ledgers §11 to §20 is stable. The review may find a reason to add a symbol or to take one out; that is a line of its table, approved with it | Each has a version in §9 that is known to touch it, or one release of use |
 | `languages.internal.*` | The three abstract bases (`RegexTokenizer`, `BaseLanguageService`, `TagValidator`) become `@InternalAardinkApi`. The tokenizers, services and folding providers a host can name today stay public and stable, and move out of `internal` to `com.aardarch.aardink.languages.builtin`, with a deprecated `typealias` at each old name for one minor | A host passes `XmlLanguageService` as `XmlSchemaLanguageService`'s base and names `KotlinTokenizer` in a `CodeBlock`; those are uses the editor documents. Nobody should extend the bases, whose hooks change with each tokenizer fix |
 | Explicit API mode | `explicitApi()` in the four libraries. Every public declaration gains `public` and a return type; nothing changes for a host | So that a symbol is public because someone wrote that it is |
 | KDoc | Every public symbol has it; Dokka already fails on an unresolved link, and the 29 without are written | The review reads each symbol anyway |
@@ -2132,7 +2135,7 @@ one adds almost no feature: its lines are the rules the later ledgers are held t
 | Symbol | Item |
 | --- | --- |
 | `annotation class ExperimentalAardinkApi` and `annotation class InternalAardinkApi`, in `com.aardarch.aardink`, each a `@RequiresOptIn` at the error level | §9.5 tiers |
-| No other new symbol. The annotations land on existing ones as the review decides, each a line added here before approval | §9.5 review |
+| No other new symbol. The annotations land on existing ones as the review decides, each a line of the review's table in §21.1, approved before it lands | §9.5 review |
 
 ### `:languages`, new
 
@@ -2185,7 +2188,8 @@ table, `checkAbiAgainstRelease` and the compile check of `index.d.ts` are the re
 
 - The review is a table, one row for each public type and top-level function in the four dumps, with
   its tier, whether it is open or closed where that applies, and the ledger that added it. It is
-  written into this document as §21.1's first part, before approval and not after.
+  written into this document as §21.1's first part and approved there before any annotation lands,
+  not after.
 - `docs/API_STABILITY.md` is the policy for a host to read; `AGENTS.md`'s "Versioning" and "Public
   API discipline" point at it, and the pull request template's ABI line gains the tier.
 - `checkAbiAgainstRelease` is tested on the 0.15 dumps first: against `v0.14.0` it must report the
