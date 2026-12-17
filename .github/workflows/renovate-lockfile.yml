@@ -11,10 +11,14 @@ name: Renovate lockfile
 # run again on the fixed branch. The commit's author is listed in renovate.json's
 # gitIgnoredAuthors, so Renovate keeps rebasing the branch; a rebase drops the commit and this
 # workflow adds it again.
+#
+# The paths filter includes the lockfile: after a rebase drops that commit, package.json can match
+# the previous branch tip while the lockfile reverts. The actor guard stops this workflow's own
+# commit from triggering another run.
 on:
   push:
     branches: [ 'renovate/**' ]
-    paths: [ 'tools/vite-smoke/package.json' ]
+    paths: [ 'tools/vite-smoke/package.json', 'tools/vite-smoke/pnpm-lock.yaml' ]
 
 permissions:
   contents: read
@@ -67,7 +71,7 @@ jobs:
 
       - name: Regenerate the lockfile
         working-directory: tools/vite-smoke
-        run: pnpm install --lockfile-only
+        run: pnpm install --lockfile-only --no-frozen-lockfile
 
       - name: Commit the lockfile
         run: |
