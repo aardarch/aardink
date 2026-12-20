@@ -77,7 +77,8 @@ public data class LinkedEditingRanges(val ranges: List<IntRange>)
  * Construct it, and call `copy`, with named arguments: their order is not covered (`docs/API_STABILITY.md`).
  *
  * @property range The link's text, first to last character (inclusive).
- * @property target What it opens: a URL, or whatever the host's `onOpenLink` understands.
+ * @property target What it opens: a URL, or whatever the host's `onOpenLink` understands. Not blank:
+ *   a blank target is kept for a link whose target is not known yet.
  */
 @Immutable
 public data class DocumentLink(val range: IntRange, val target: String)

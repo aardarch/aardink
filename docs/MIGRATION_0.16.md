@@ -28,10 +28,17 @@
 | The built-in tokenizers, services and folding providers move to `languages.builtin` | Code that names one, such as `KotlinTokenizer` | Change the import, by 0.17: [Built-in languages](#built-in-languages) |
 | `RegexTokenizer`, `BaseLanguageService`, `TagValidator` and `EditorDispatchers` are internal | Code that extends or uses one | Opt in, or stop using it: [Internal API](#internal-api) |
 | The Kotlin API of `aardink-editor-web` is internal | Modules with a copy of the export template | Add the opt-in line: [Web export template](#web-export-template) |
+| `LspLanguageService.typeDefinition`, `implementation` and `declaration` are experimental | Code that calls them | Opt in: [Experimental API](#experimental-api) |
+| What `CodeEditorLayout` and `CodeEditorState` use between them, `CodeDocument`'s `insert`, `delete` and `replaceAll`, and `LspMessage` and `LspError` are internal | Code that calls them | Use what is beside them: [Internal API](#internal-api) |
+| `HoverDocPopup`, `SignatureHelpPopup`, `CodeActionMenu` and `EditorAttributionBadge` are deprecated | Code that shows one | Copy it, by 0.17: [Deprecated composables](#deprecated-composables) |
 | `Diagnostic`'s constructor with a `lineNumber` is removed | Code that still passes the line, which has been a deprecation warning since 0.7 | Drop the argument: [Diagnostics](#diagnostics) |
 
 New, and breaking nothing: the npm typings declare `highlightCurrentLine` and `overviewRuler`, and tag
-what is experimental with `@experimental`. Pages need no change.
+what is experimental with `@experimental`. Pages need no change. Tagged beside the diff editor, inline
+completions, view states and `registerStrings` is every place where a URI is a string and Monaco's is
+a `Uri` (`model.uri`, `onDidChangeModel`'s event, an editor opener's `resource`), and the selection
+event's `reason`, a word where Monaco's is a number. Write `String(model.uri)` and the code holds
+whichever it becomes.
 
 ## Experimental API
 
@@ -41,7 +48,9 @@ These may change or go in any minor version, so the compiler now asks you to say
   `DiffEditorOptions`, `TextDiff`, `TextDiffOptions`, `TextDiffResult`, `LineChange` and `CharChange`;
 - inline completions: `InlineCompletion`, and the method of `InlineCompletionProvider`;
 - view states: `EditorViewState`, `saveViewState` and `restoreViewState`;
-- strings from JSON: `EditorStrings.fromJson` and `JsonEditorStrings`.
+- strings from JSON: `EditorStrings.fromJson` and `JsonEditorStrings`;
+- `LspLanguageService.typeDefinition`, `implementation` and `declaration`, which a later version makes
+  members of `LanguageService`.
 
 ```kotlin
 @OptIn(ExperimentalAardinkApi::class)
@@ -92,7 +101,25 @@ describe it with a `DeclarativeGrammar`.
 
 `EditorDispatchers` is for Aardink's own modules. Name the dispatcher you want instead.
 
+Also internal, each with a stable way to do the same:
+
+| Internal | Use |
+| --- | --- |
+| `CodeEditorState.pendingNavigation`, `clearNavigation`, `Navigation` | `navigateTo(offset, select)` |
+| `CodeEditorState.pendingRename`, `clearRename`, `Rename` | `requestRename(offset)` |
+| `CodeEditorState.externalEditVersion` | `addContentListener`, or `textVersion` in a composable |
+| `CodeEditorState.scheduleTokenization` | Nothing: the state schedules its own passes |
+| `CodeDocument.insert`, `delete`, `replaceAll` | `CodeEditorState.executeEdits`, `applyTextEdits`, `replaceText` or `loadText`. An edit made on the document was in no undo step and reached no listener |
+| `LspMessage`, `LspError` | `LspClient.sendRequest` and `sendNotification`; a failed request is an `LspRequestException`. A transport or a test server of your own writes its JSON-RPC envelope as a `JsonObject` |
+
 To keep using one, opt in with `@OptIn(InternalAardinkApi::class)`. Any version may then break it.
+
+## Deprecated composables
+
+`HoverDocPopup`, `SignatureHelpPopup` and `CodeActionMenu` are not what `CodeEditorLayout` shows: it
+has had popups of its own since 0.6, and these no longer match them. `EditorAttributionBadge` is from
+before the library was under the Apache License. All four are deprecated and are removed in 0.17. If
+you show one yourself, copy its source into your project.
 
 ## Web export template
 

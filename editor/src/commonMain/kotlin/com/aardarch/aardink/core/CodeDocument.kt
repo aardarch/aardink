@@ -15,6 +15,7 @@
  */
 package com.aardarch.aardink.core
 
+import com.aardarch.aardink.InternalAardinkApi
 import com.aardarch.aardink.core.text.DocumentChange
 import com.aardarch.aardink.core.text.DocumentChangeListener
 import com.aardarch.aardink.core.text.GapBuffer
@@ -148,7 +149,11 @@ public class CodeDocument(initialText: String = "") : CharSequence {
      * Inserts [text] at character [offset].
      * Updates the dirty-line range to cover at minimum the line containing [offset] plus any
      * additional lines introduced by newlines in [text].
+     *
+     * Not for a host: an edit made here is in no undo step and reaches no token, selection or
+     * listener of the [CodeEditorState] that holds the document. Edit through the state.
      */
+    @InternalAardinkApi
     public fun insert(offset: Int, text: String) {
         val buffer = writableBuffer()
         if (text.isEmpty()) return
@@ -178,8 +183,10 @@ public class CodeDocument(initialText: String = "") : CharSequence {
 
     /**
      * Deletes [length] characters starting at [offset].
-     * Expands the dirty range to cover lines that were collapsed by newline removal.
+     * Expands the dirty range to cover lines that were collapsed by newline removal. Not for a host,
+     * as [insert].
      */
+    @InternalAardinkApi
     public fun delete(offset: Int, length: Int) {
         val buffer = writableBuffer()
         if (length <= 0) return
@@ -212,8 +219,10 @@ public class CodeDocument(initialText: String = "") : CharSequence {
 
     /**
      * Replaces the entire document content with [newText].
-     * Marks all lines dirty.
+     * Marks all lines dirty. Not for a host, as [insert]: use [CodeEditorState.loadText] or
+     * [CodeEditorState.replaceText].
      */
+    @InternalAardinkApi
     public fun replaceAll(newText: String) {
         val buffer = writableBuffer()
         val oldLength = buffer.length

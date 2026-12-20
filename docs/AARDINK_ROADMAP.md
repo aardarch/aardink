@@ -2231,7 +2231,7 @@ As `v0.15.0`'s release commit recorded it (`tools/vite-smoke/bundle-size.json`),
 
 **Approved 2026-12-20**, before any annotation landed on a symbol. One row for
 each public type and top-level function in the `v0.15.0` dumps, 208 in all: 179 stable, 12
-experimental, 17 internal. A nested type has its outer type's tier. "Added by" is the ledger of the
+experimental, 17 internal; after the second review below, 177, 12 and 19. A nested type has its outer type's tier. "Added by" is the ledger of the
 first release whose dump has the symbol; the dumps start at 0.5.
 
 Where the review departs from the ledger above, or decides what it left open:
@@ -2263,6 +2263,64 @@ Where the review departs from the ledger above, or decides what it left open:
 A parameter's name is in no dump, so renaming one, which breaks a host that names it, passes every
 check. Only a review sees it.
 
+#### The second review
+
+**Approved 2026-12-21**, and landed after it. It is a reading of the
+branch against §9.8 to §9.12 and against Monaco's typings, for what 0.17 to 0.21 would have to break
+under the policy as written. 0.16 is the one release that sets a tier without a deprecation; after it
+each line costs a minor.
+
+What a planned version is known to change:
+
+| Line | Proposed | Why |
+| --- | --- | --- |
+| A member a host overrides | `API_STABILITY.md`: a member of an interface or an open class does not gain a parameter; it grows by a new member with a body. The policy's "a parameter with a default at the end" is for constructors and functions nobody overrides | A new parameter on `LanguageService.completions` breaks every host's override. `LanguageService`, `IncrementalTokenizer`, `FoldingProvider`, `DiffProvider`, `LspTransport`, `LspClientHost`, `EditorStrings` and `CompositeLanguageService` are all overridden. `check-release.mjs` refuses it already (below) |
+| `LspLanguageService.typeDefinition`, `implementation`, `declaration` | Experimental | §9.11 makes them `LanguageService` members. Stable, their signatures today would decide the interface's |
+| `LanguageService.definition` | Stays, returning one `Location?`. 0.20 adds `definitions` with a body that calls it, and deprecates it | §9.11's several places for one definition. Named here so that the deprecation is planned and not found. The alternative is a list in 0.16, which breaks every service now |
+| The built-in languages' content | `API_STABILITY.md`, beside "Default keys": a built-in language's file extensions, file names, tokens and diagnostics may change in a minor, each listed in the migration guide | §9.10 takes `js`, `jsx`, `mjs` and `cjs` from `BuiltInLanguages.TypeScript` and `jsonc` from `Json`, so `byFileName("a.js")` answers another language. No rule of growth covers that |
+| `DocumentLink.target` | Its KDoc: a blank target is one not yet known, as `CodeLens`'s blank title is | §9.11 keeps a link whose target the server resolves later. A nullable type would be a break |
+| `DefaultClientCapabilities` | Its KDoc: what it holds grows with each minor and is not covered; a host that needs a fixed set passes its own | §9.11 adds workspace folders, `showDocument` and three resolves to it, and a server answers by it |
+
+What is public and should not be leaned on:
+
+| Line | Proposed | Why |
+| --- | --- | --- |
+| `CodeEditorState.pendingNavigation`, `clearNavigation`, `pendingRename`, `clearRename`, `externalEditVersion`, `scheduleTokenization`, and the nested `Navigation` and `Rename` | `@InternalAardinkApi` | Only `CodeEditorLayout` reads or calls them. `navigateTo` and `requestRename` are the host's side and stay. §9.8's second view of a document has its own pending navigation |
+| `CodeDocument.insert`, `delete`, `replaceAll` | `@InternalAardinkApi`. The setter of `eol`, proposed with them, was private already | Through `state.document` they change the text past the undo history, the tokens, the listeners and the selections. `LspDocumentSync` in `:languages-lsp` calls them on its own copy, so they cannot be `internal` |
+| `HoverDocPopup`, `SignatureHelpPopup`, `CodeActionMenu`, `EditorAttributionBadge` | `@Deprecated` in 0.16, removed in 0.17 | The editor calls none of them: its own popups are internal and have moved on. No replacement; a host that shows one copies it |
+| `LspMessage`, `LspError` | `@InternalAardinkApi` | No public function takes or returns either. `Request.id` is a `Long` where JSON-RPC allows a string |
+| `LanguageConfiguration.IndentAction` | Closed. `IndentOutdent`'s KDoc said already that it adds no second line | The one enum without the word. Its four members are Monaco's |
+| `LspTransportException` | A note in the table: wasmJs only | As `StreamLspTransport` has for the JVM and Android |
+
+In `index.d.ts`, where a stable type disagrees with Monaco under Monaco's own name and §9.9 promises
+to remove nothing:
+
+| Line | Proposed | Why |
+| --- | --- | --- |
+| `AardinkModel.uri`, `onDidChangeModel`'s `oldModelUrl` and `newModelUrl`, `openCodeEditor`'s `resource` | `@experimental`. A tag is on a member, so the event and the opener, written inline before, are the interfaces `AardinkModelChangedEvent` and `AardinkEditorOpener`, and `openCodeEditor` carries the tag for its parameter | Strings here, a `Uri` in Monaco. §9.9 adds the `Uri` class, and then these change their type or stay wrong |
+| `AardinkSelectionChangeEvent.reason` | `@experimental` | A word here, the number `CursorChangeReason` in Monaco, so a page's `e.reason === CursorChangeReason.Explicit` is never true. §9.9 adds the enum |
+| `AardinkEditor.revealPosition(line, column)` | Stays. 0.18 adds Monaco's `(position, scrollType?)` as an overload | Told apart by the first argument's type, so nothing breaks |
+
+What `check-release.mjs` did not see, fixed on the branch with a test for each:
+
+| Hole | Now |
+| --- | --- |
+| A member a host overrides gained a parameter with a default and passed as growth | Fails |
+| A stable symbol newly marked experimental or internal, or deprecated as an error, left its dump unchanged and passed | Fails, once the last release has the tiers. Against `v0.15.0` every mark is new, so 0.16 itself is not held to it |
+| "Closed" was read from the new sources only, so taking the sentence out opened the type; a closed sealed class's subclass declared outside it passed | Closed if either side says so; a subclass fails wherever it is |
+| A mark's key from the sources did not match the dump's for a function type or a defaulted composable parameter, so `CodeDiffEditorLayout` counted as stable | The keys agree: a function type is one word and `?` is left out |
+| A mark on an enum entry or a parameter was given to the next declaration; a mark on a class or a property covered a function of the same name | Read from the annotated declaration only; a function's mark has its parameters |
+| A private alias excused a moved class; a stable alias that went was not seen | Only public aliases count, and one that is gone or renamed fails unless it was deprecated |
+| A nested class that is not a data class was compared line by line in the JVM dump, so a defaulted constructor parameter read as gone | Found in the klib dump by its id and compared there |
+| `index.d.ts` was compared with nothing | An export or an interface member that is gone fails unless it was tagged at the tag; a newly tagged one fails; a declaration whose text changed is listed to be read |
+
+Left as they are, and for a review to see: a new parameter's place among others of its type; a
+default taken from a composable's parameter of a primitive or value type; a class only the JVM has
+(`StreamLspTransport`), which is still compared line by line; `val` to `var` and a new supertype, which
+are refused though they break nothing; and `KeyChord.matches` and the fixed keys in
+`ui/view/EditorKeyBindings.kt`, which the pinned table does not hold. `release.yml` runs `checkAbiAll`
+and not this check; `create-release.ps1` runs it through `pre-push.ps1`.
+
 #### `:editor`
 
 | Symbol | Kind | Tier | Open or closed | Added by | Note |
@@ -2273,13 +2331,13 @@ check. Only a review sees it.
 | `ChromeColors` | data class | Stable | | §16 | |
 | `CodeAction` | data class | Stable | | 0.5 or before | |
 | `CodeActionKind` | enum class | Stable | Open | 0.5 or before | |
-| `CodeActionMenu` | fun | Stable | | 0.5 or before | |
+| `CodeActionMenu` | fun | Stable | | 0.5 or before | Deprecated in 0.16 |
 | `CodeBlock` | fun | Stable | | §14 | |
 | `CodeDescription` | data class | Stable | | §11 | |
 | `CodeDiffEditorLayout` | fun | Experimental | | §17 | |
-| `CodeDocument` | class | Stable | | 0.5 or before | |
+| `CodeDocument` | class | Stable | | 0.5 or before | `insert`, `delete` and `replaceAll` are internal |
 | `CodeEditorLayout` | fun | Stable | | 0.5 or before | |
-| `CodeEditorState` | class | Stable | | 0.5 or before | `saveViewState` and `restoreViewState` are experimental |
+| `CodeEditorState` | class | Stable | | 0.5 or before | `saveViewState` and `restoreViewState` are experimental; what only the layout uses is internal (the second review) |
 | `CodeLens` | data class | Stable | | §15 | |
 | `ColorInfo` | data class | Stable | | §14 | |
 | `ColorPresentation` | data class | Stable | | §14 | |
@@ -2305,7 +2363,7 @@ check. Only a review sees it.
 | `DocumentLink` | data class | Stable | | §14 | |
 | `DocumentSymbol` | data class | Stable | | §14 | |
 | `EditChangeKind` | enum class | Stable | Closed | 0.6 plan §5 | |
-| `EditorAttributionBadge` | fun | Stable | | 0.5 or before | |
+| `EditorAttributionBadge` | fun | Stable | | 0.5 or before | Deprecated in 0.16 |
 | `EditorCommand` | sealed class | Stable | Open | §11 | |
 | `EditorDispatchers` | object | Internal | | 0.5 or before | For `:languages` and `:languages-lsp` |
 | `EditorKeyBinding` | data class | Stable | | §14 | |
@@ -2330,7 +2388,7 @@ check. Only a review sees it.
 | `GoToLineDialog` | fun | Stable | | 0.5 or before | |
 | `GutterAnnotationKind` | enum class | Stable | Closed | 0.5 or before | |
 | `HoverDoc` | data class | Stable | | 0.5 or before | |
-| `HoverDocPopup` | fun | Stable | | 0.5 or before | |
+| `HoverDocPopup` | fun | Stable | | 0.5 or before | Deprecated in 0.16 |
 | `IncrementalTokenizer` | interface | Stable | | 0.5 or before | |
 | `InlayHint` | data class | Stable | | §15 | |
 | `InlineCompletion` | data class | Experimental | | §15 | |
@@ -2365,7 +2423,7 @@ check. Only a review sees it.
 | `SelectionChangeReason` | enum class | Stable | Open | §11 | |
 | `SelectionRange` | data class | Stable | | §14 | |
 | `SignatureHelp` | data class | Stable | | 0.5 or before | |
-| `SignatureHelpPopup` | fun | Stable | | 0.5 or before | |
+| `SignatureHelpPopup` | fun | Stable | | 0.5 or before | Deprecated in 0.16 |
 | `SignatureInformation` | data class | Stable | | 0.5 or before | |
 | `SimpleDiffProvider` | object | Stable | | 0.5 or before | |
 | `SymbolKind` | enum class | Stable | Open | §14 | |
@@ -2400,7 +2458,7 @@ check. Only a review sees it.
 | `JsonTokenizer` | object | Stable | | 0.5 or before | Moves to `languages.builtin` |
 | `KotlinLanguageService` | object | Stable | | 0.5 or before | Moves to `languages.builtin` |
 | `KotlinTokenizer` | object | Stable | | 0.5 or before | Moves to `languages.builtin` |
-| `LanguageConfiguration` | data class | Stable | | §15 | |
+| `LanguageConfiguration` | data class | Stable | | §15 | Its `IndentAction` is closed |
 | `LanguageDefinition` | data class | Stable | | 0.5 or before | |
 | `LanguageRegistry` | class | Stable | | 0.5 or before | |
 | `MarkdownFoldingProvider` | object | Stable | | 0.5 or before | Moves to `languages.builtin` |
@@ -2440,15 +2498,15 @@ check. Only a review sees it.
 | `LspDidOpenTextDocumentParams` | data class | Stable | | 0.5 or before | |
 | `LspDocumentFormattingParams` | data class | Stable | | 0.5 or before | |
 | `LspDocumentRangeFormattingParams` | data class | Stable | | 0.5 or before | |
-| `LspError` | data class | Stable | | 0.5 or before | |
+| `LspError` | data class | Internal | | 0.5 or before | The second review |
 | `LspFoldingProvider` | class | Stable | | §15 | |
 | `LspFormattingOptions` | data class | Stable | | 0.5 or before | |
 | `LspHover` | data class | Stable | | 0.5 or before | |
-| `LspLanguageService` | class | Stable | | 0.5 or before | |
+| `LspLanguageService` | class | Stable | | 0.5 or before | `typeDefinition`, `implementation` and `declaration` are experimental |
 | `LspLocation` | data class | Stable | | 0.5 or before | |
 | `LspLocationLink` | data class | Stable | | 0.5 or before | |
 | `LspMarkupContent` | data class | Stable | | 0.5 or before | |
-| `LspMessage` | sealed class | Stable | Closed | 0.5 or before | |
+| `LspMessage` | sealed class | Internal | Closed | 0.5 or before | The second review |
 | `LspParameterInformation` | data class | Stable | | 0.5 or before | |
 | `LspPosition` | data class | Stable | | 0.5 or before | |
 | `LspPublishDiagnosticsParams` | data class | Stable | | 0.5 or before | |
@@ -2467,7 +2525,7 @@ check. Only a review sees it.
 | `LspTextDocumentPositionParams` | data class | Stable | | 0.5 or before | |
 | `LspTextEdit` | data class | Stable | | 0.5 or before | |
 | `LspTransport` | interface | Stable | | 0.5 or before | |
-| `LspTransportException` | class | Stable | | 0.5 or before | |
+| `LspTransportException` | class | Stable | | 0.5 or before | wasmJs only |
 | `LspVersionedTextDocumentIdentifier` | data class | Stable | | 0.5 or before | |
 | `LspWorkspaceEdit` | data class | Stable | | 0.5 or before | |
 | `StreamLspTransport` | class | Stable | | 0.5 or before | JVM and Android only |

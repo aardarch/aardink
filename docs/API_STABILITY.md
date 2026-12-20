@@ -58,10 +58,21 @@ A **patch** (0.16.0 to 0.16.1) changes no stable or experimental symbol.
 A **minor** (0.16 to 0.17) may still do these things to a stable symbol, and the migration guide lists
 each one that you could notice:
 
-- add a parameter with a default at the end of a constructor or a function;
+- add a parameter with a default at the end of a constructor or a function, unless it is a member you
+  can override (below);
 - add a member with a default body to an interface;
 - add a member to an enum or a sealed class that is *open* (below);
 - add a property to a data class.
+
+### Members you override
+
+A member of an interface or an open class that you implement or override keeps its parameters: a new
+one would stop your override from compiling. Such a type grows by a new member with a default body.
+That holds for `LanguageService`, `IncrementalTokenizer`, `FoldingProvider`, `DiffProvider`,
+`EditorStrings`, `LspTransport` and `LspClientHost`.
+
+If your class already has a member with the name and parameters of a new one, it must say `override`
+from then on. The migration guide lists each new member.
 
 ### Data classes
 
@@ -91,6 +102,16 @@ when (diagnostic.severity) {
 
 `EditorKeyBindings.Default` is stable on both key sets, macOS's and the others'. A default key that
 changes is listed in the migration guide.
+
+### Built-in languages
+
+The types under `languages.builtin` and the values of `BuiltInLanguages` are stable. What a built-in
+language does is not: its file extensions and file names, the tokens it gives a text, and its
+diagnostics and completions may change in a minor, as a language is corrected or one is split from
+another. The migration guide lists a change of extension or file name.
+
+`DefaultClientCapabilities` likewise grows with each minor, as the editor learns to use more of a
+language server. Pass your own if you need a fixed set.
 
 ## Deprecation
 

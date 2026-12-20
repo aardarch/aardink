@@ -22,7 +22,6 @@ import com.aardarch.aardink.languages.lsp.LspDiagnostic
 import com.aardarch.aardink.languages.lsp.LspDidChangeTextDocumentParams
 import com.aardarch.aardink.languages.lsp.LspDidOpenTextDocumentParams
 import com.aardarch.aardink.languages.lsp.LspHover
-import com.aardarch.aardink.languages.lsp.LspMessage
 import com.aardarch.aardink.languages.lsp.LspPosition
 import com.aardarch.aardink.languages.lsp.LspPublishDiagnosticsParams
 import com.aardarch.aardink.languages.lsp.LspRange
@@ -137,11 +136,12 @@ private class DemoCssLanguageServer(private val transport: LspTransport) {
 
     private suspend fun publishDiagnostics(uri: String, version: Int) {
         val params = LspPublishDiagnosticsParams(uri = uri, version = version, diagnostics = lintCss(documentText))
-        val notification = LspMessage.Notification(
-            method = "textDocument/publishDiagnostics",
-            params = json.encodeToJsonElement(LspPublishDiagnosticsParams.serializer(), params),
-        )
-        transport.sendPayload(json.encodeToString(LspMessage.Notification.serializer(), notification))
+        val notification = buildJsonObject {
+            put("jsonrpc", JsonPrimitive("2.0"))
+            put("method", JsonPrimitive("textDocument/publishDiagnostics"))
+            put("params", json.encodeToJsonElement(LspPublishDiagnosticsParams.serializer(), params))
+        }
+        transport.sendPayload(notification.toString())
     }
 
     /** Flags every `!important` in [text] — a deliberately simple lint that is easy to see work. */
@@ -196,7 +196,12 @@ private class DemoCssLanguageServer(private val transport: LspTransport) {
     }
 
     private suspend fun respond(id: JsonElement, result: JsonElement) {
-        transport.sendPayload(json.encodeToString(LspMessage.Response.serializer(), LspMessage.Response(id = id, result = result)))
+        val response = buildJsonObject {
+            put("jsonrpc", JsonPrimitive("2.0"))
+            put("id", id)
+            put("result", result)
+        }
+        transport.sendPayload(response.toString())
     }
 
     private fun parseObjectOrNull(payload: String): JsonObject? = try {

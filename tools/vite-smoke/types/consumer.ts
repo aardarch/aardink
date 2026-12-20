@@ -61,6 +61,7 @@ import type {
   AardinkDocumentSymbol,
   AardinkEditOperation,
   AardinkEditor,
+  AardinkEditorOpener,
   AardinkHover,
   AardinkInlayHint,
   AardinkInlineCompletion,
@@ -72,6 +73,7 @@ import type {
   AardinkLineChange,
   AardinkLocation,
   AardinkModel,
+  AardinkModelChangedEvent,
   AardinkModelContentChange,
   AardinkModelDeltaDecoration,
   AardinkOnEnterRule,
@@ -232,7 +234,8 @@ export async function page(container: HTMLElement): Promise<void> {
   const server = await connectLanguageServer('wss://example.com/lsp', 'kotlin');
 
   const created = await onDidCreateModel((model: AardinkModel) => console.log(model.uri));
-  const opener = await registerEditorOpener({ openCodeEditor: (source, resource) => source !== null && resource.endsWith('.kt') });
+  const openKotlin: AardinkEditorOpener = { openCodeEditor: (source, resource) => source !== null && String(resource).endsWith('.kt') };
+  const opener = await registerEditorOpener(openKotlin);
   const original = await createModel('<box/>', 'boxes', 'file:///original.xml');
   const modified = (await getModel('file:///modified.xml')) ?? (await createModel('<box></box>'));
   await setModelLanguage(modified, 'boxes');
@@ -240,6 +243,8 @@ export async function page(container: HTMLElement): Promise<void> {
   console.log(version, (await getModels()).length, (await tokenize('<box/>', 'boxes'))[0]?.[0]?.type);
 
   const editor: AardinkEditor = await createEditor(container, (text) => console.log(text), options);
+  const changed = editor.onDidChangeModel((event: AardinkModelChangedEvent) => console.log(String(event.oldModelUrl), String(event.newModelUrl)));
+  changed.dispose();
   const stop = watch(editor);
   edit(editor);
 

@@ -67,7 +67,7 @@ sample-web/      # wasmJs executable: browser harness + builds the @aardarch/aar
 
 tools/consumer-smoke/   # Android app depending on the PUBLISHED coordinates, not project(...)
 tools/vite-smoke/       # Vite app consuming the built npm package; `pnpm smoke` tests its loader and typings in Node, then drives it in headless Chrome; perf.mjs and bundle-size.mjs are the web gates
-tools/abi/              # check-release.mjs: the dumps against the last release's tag, and its tests
+tools/abi/              # check-release.mjs: the dumps and the npm typings against the last release's tag, and its tests
 tools/android-perf/     # run.sh and compare.mjs for CI's android-perf job (main against the change on one emulator)
 screenshots/     # Committed Roborazzi baselines -- verifyRoborazziDebug compares against these
 ```

@@ -42,6 +42,7 @@ import androidx.compose.ui.unit.sp
  * Indie / Studio / Enterprise license holders omit this composable entirely.
  */
 @Composable
+@Deprecated("Aardink is under the Apache License 2.0 and asks for no badge; nothing in the editor shows this one. It is removed in 0.17.")
 public fun EditorAttributionBadge(modifier: Modifier = Modifier) {
     EditorChromeTheme {
         Box(

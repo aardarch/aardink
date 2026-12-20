@@ -262,7 +262,11 @@ export interface AardinkSelectionChangeEvent {
   /** The primary selection. */
   selection: AardinkSelection;
   secondarySelections: AardinkSelection[];
-  /** Why they changed. */
+  /**
+   * Why they changed, as a word. Monaco's is a number, its `CursorChangeReason`.
+   *
+   * @experimental
+   */
   reason: 'keyboard' | 'pointer' | 'edit' | 'undo' | 'redo' | 'flush' | 'api';
   /** Monaco's source: `'model'` when an edit, an undo or a new text moved them. */
   source: 'keyboard' | 'mouse' | 'api' | 'model';
@@ -478,7 +482,7 @@ export interface AardinkEditor {
    */
   setModel(model: AardinkModel | null): void;
   /** Called after `setModel`, with the URIs of the model before and after (null for none). */
-  onDidChangeModel(listener: (event: { oldModelUrl: string | null; newModelUrl: string | null }) => void): { dispose(): void };
+  onDidChangeModel(listener: (event: AardinkModelChangedEvent) => void): { dispose(): void };
   /**
    * Where the reader is in the model shown, as Monaco's `saveViewState`: the selections, the scroll
    * and the folds. Null with no model. Keep one per model to switch between them.
@@ -494,6 +498,22 @@ export interface AardinkEditor {
   restoreViewState(state: AardinkViewState | null): void;
   /** Stops the editor. Safe to call twice. Remove or reuse the container yourself. */
   dispose(): void;
+}
+
+/** Monaco's `IModelChangedEvent`: the URIs of the model before and after `setModel`, null for none. */
+export interface AardinkModelChangedEvent {
+  /**
+   * A string here, a `Uri` in Monaco.
+   *
+   * @experimental
+   */
+  oldModelUrl: string | null;
+  /**
+   * A string here, a `Uri` in Monaco.
+   *
+   * @experimental
+   */
+  newModelUrl: string | null;
 }
 
 /**
@@ -517,7 +537,12 @@ export interface AardinkViewState {
 export interface AardinkModel {
   /** A number Aardink gives it, as Monaco's `model.id`. */
   readonly id: string;
-  /** Its URI as a string: the one given to `createModel`, else `inmemory://model/N`. */
+  /**
+   * Its URI as a string: the one given to `createModel`, else `inmemory://model/N`. Monaco's is a
+   * `Uri`; write `String(model.uri)` and the code holds for both.
+   *
+   * @experimental
+   */
   readonly uri: string;
   getValue(): string;
   /** Replaces the text and clears the undo history, as the editor's `setValue`. */
@@ -1232,19 +1257,28 @@ export function setModelMarkers(model: AardinkModel | string, owner: string, mar
 /** Called with each new model, as Monaco's `editor.onDidCreateModel`. */
 export function onDidCreateModel(listener: (model: AardinkModel) => void): Promise<{ dispose(): void }>;
 
+/** Monaco's `ICodeEditorOpener`, for `registerEditorOpener`. */
+export interface AardinkEditorOpener {
+  /**
+   * Opens `resource` and answers whether it did. `resource` is a string here and a `Uri` in Monaco,
+   * which is why the method is experimental: write `String(resource)` and the code holds for both.
+   *
+   * @experimental
+   */
+  openCodeEditor(
+    source: AardinkEditor | null,
+    resource: string,
+    selectionOrPosition?: AardinkRange | { lineNumber: number; column: number },
+  ): boolean | Promise<boolean>;
+}
+
 /**
  * Monaco's `editor.registerEditorOpener`: Go to Definition, a reference or a link that leads to a URI
  * other than the editor's model asks the openers, in the order they were registered, until one resolves true.
  * `source` is the editor it came from. Open the file, then `setModel` and reveal the place, in that
  * editor or another one. With no opener (or none that answers true) nothing happens.
  */
-export function registerEditorOpener(opener: {
-  openCodeEditor(
-    source: AardinkEditor | null,
-    resource: string,
-    selectionOrPosition?: AardinkRange | { lineNumber: number; column: number },
-  ): boolean | Promise<boolean>;
-}): Promise<{ dispose(): void }>;
+export function registerEditorOpener(opener: AardinkEditorOpener): Promise<{ dispose(): void }>;
 
 /** For debugging a grammar: the tokens of `text` in `languageId`, per line, as Monaco's `tokenize` gives them. */
 export function tokenize(text: string, languageId: string): Promise<{ offset: number; type: string }[][]>;

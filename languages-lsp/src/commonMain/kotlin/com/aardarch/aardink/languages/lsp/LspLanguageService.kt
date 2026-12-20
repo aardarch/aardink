@@ -16,6 +16,7 @@
 package com.aardarch.aardink.languages.lsp
 
 import androidx.compose.ui.graphics.Color
+import com.aardarch.aardink.ExperimentalAardinkApi
 import com.aardarch.aardink.core.CodeAction
 import com.aardarch.aardink.core.CodeActionKind
 import com.aardarch.aardink.core.CodeDescription
@@ -737,15 +738,21 @@ public class LspLanguageService(
      * Where the type of the symbol at [offset] is defined, for a host's own menu item; the editor has
      * no command for it. See [definition] for the cross-file range caveat, as for [implementation]
      * and [declaration].
+     *
+     * Experimental, with those two: they become members of
+     * [LanguageService][com.aardarch.aardink.core.LanguageService], which may give them another shape.
      */
+    @ExperimentalAardinkApi
     public suspend fun typeDefinition(document: CodeDocument, offset: Int): List<Location> =
         locations("typeDefinitionProvider", "textDocument/typeDefinition", document, offset)
 
     /** Where the symbol at [offset] is implemented, for a host's own menu item. */
+    @ExperimentalAardinkApi
     public suspend fun implementation(document: CodeDocument, offset: Int): List<Location> =
         locations("implementationProvider", "textDocument/implementation", document, offset)
 
     /** Where the symbol at [offset] is declared, for a host's own menu item. */
+    @ExperimentalAardinkApi
     public suspend fun declaration(document: CodeDocument, offset: Int): List<Location> =
         locations("declarationProvider", "textDocument/declaration", document, offset)
 

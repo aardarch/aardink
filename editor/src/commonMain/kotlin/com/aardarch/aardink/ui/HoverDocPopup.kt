@@ -41,6 +41,9 @@ import com.aardarch.aardink.core.HoverDoc
  * default, links show as their text.
  */
 @Composable
+@Deprecated(
+    "The editor shows a hover of its own and does not call this one, which no longer matches it. It is removed in 0.17: copy it if you show one yourself.",
+)
 public fun HoverDocPopup(
     doc: HoverDoc,
     onDismiss: () -> Unit,

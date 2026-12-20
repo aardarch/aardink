@@ -28,6 +28,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextRange
 import com.aardarch.aardink.ExperimentalAardinkApi
+import com.aardarch.aardink.InternalAardinkApi
 import com.aardarch.aardink.core.edit.AppliedChange
 import com.aardarch.aardink.core.edit.CommandEdit
 import com.aardarch.aardink.core.edit.EditKind
@@ -212,6 +213,7 @@ public class CodeEditorState(
      * UI (the completion dropdown, a diagnostic tooltip, the code-action menu) whose state
      * describes text that just changed out from under it.
      */
+    @InternalAardinkApi
     public var externalEditVersion: Int by mutableIntStateOf(0)
         private set
 
@@ -304,11 +306,14 @@ public class CodeEditorState(
     /**
      * One-shot navigation request. Set by Find/Replace and Go-To-Line; consumed by
      * [CodeEditorLayout][com.aardarch.aardink.ui.CodeEditorLayout] which scrolls the viewport to the
-     * target offset and (optionally) updates the selection.
+     * target offset and (optionally) updates the selection. A host calls [navigateTo].
      */
+    @InternalAardinkApi
     public var pendingNavigation: Navigation? by mutableStateOf<Navigation?>(null)
         private set
 
+    /** A [pendingNavigation]: where to scroll, and what to select there. */
+    @InternalAardinkApi
     public data class Navigation(val targetOffset: Int, val select: TextRange? = null)
 
     /** Requests the editor to scroll to [offset] and optionally place a [select] there. */
@@ -317,6 +322,7 @@ public class CodeEditorState(
     }
 
     /** Called by [CodeEditorLayout][com.aardarch.aardink.ui.CodeEditorLayout] after consuming [pendingNavigation]. */
+    @InternalAardinkApi
     public fun clearNavigation() {
         pendingNavigation = null
     }
@@ -324,11 +330,14 @@ public class CodeEditorState(
     /**
      * One-shot rename request. Set by the host app (a menu item, a toolbar button); consumed by
      * [CodeEditorLayout][com.aardarch.aardink.ui.CodeEditorLayout], which resolves the symbol at the
-     * offset through the language service and opens the rename dialog.
+     * offset through the language service and opens the rename dialog. A host calls [requestRename].
      */
+    @InternalAardinkApi
     public var pendingRename: Rename? by mutableStateOf<Rename?>(null)
         private set
 
+    /** A [pendingRename]: the offset of the symbol to rename. */
+    @InternalAardinkApi
     public data class Rename(val offset: Int)
 
     /** Requests the editor to rename the symbol at [offset], defaulting to the one at the cursor. */
@@ -337,6 +346,7 @@ public class CodeEditorState(
     }
 
     /** Called by [CodeEditorLayout][com.aardarch.aardink.ui.CodeEditorLayout] after consuming [pendingRename]. */
+    @InternalAardinkApi
     public fun clearRename() {
         pendingRename = null
     }
@@ -1864,8 +1874,10 @@ public class CodeEditorState(
 
     /**
      * Schedules an incremental tokenization pass after [tokenizeDebounceMs].
-     * Cancels any in-flight pass so only the final state of a burst of edits is processed.
+     * Cancels any in-flight pass so only the final state of a burst of edits is processed. The state
+     * schedules its own passes; a host has no need to.
      */
+    @InternalAardinkApi
     public fun scheduleTokenization() {
         scheduleTokenization(debounce = true)
     }

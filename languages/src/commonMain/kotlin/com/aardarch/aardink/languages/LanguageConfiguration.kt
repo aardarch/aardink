@@ -106,7 +106,11 @@ public data class LanguageConfiguration(
      */
     public data class EnterAction(val indent: IndentAction = IndentAction.None, val appendText: String = "", val removeText: Int = 0)
 
-    /** How Enter indents the new line. */
+    /**
+     * How Enter indents the new line.
+     *
+     * Closed: no member is added without a deprecation cycle.
+     */
     public enum class IndentAction {
         /** As the line above. */
         None,

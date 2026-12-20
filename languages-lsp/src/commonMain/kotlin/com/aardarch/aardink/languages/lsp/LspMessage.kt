@@ -15,6 +15,7 @@
  */
 package com.aardarch.aardink.languages.lsp
 
+import com.aardarch.aardink.InternalAardinkApi
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -414,10 +415,12 @@ public data class LspCodeAction(
 // ── JSON-RPC envelope ────────────────────────────────────────────────────────
 
 /**
- * Basic JSON-RPC 2.0 message envelope for LSP communication.
+ * Basic JSON-RPC 2.0 message envelope for LSP communication. Internal: [LspClient] writes and reads
+ * it, and none of its functions takes or returns one.
  *
  * Closed: no member is added without a deprecation cycle.
  */
+@InternalAardinkApi
 @Serializable
 public sealed class LspMessage {
     @Serializable
@@ -441,8 +444,8 @@ public sealed class LspMessage {
 
 /**
  * The `error` of a JSON-RPC response: its code, message and whatever else the server attached.
- *
- * Construct it, and call `copy`, with named arguments: their order is not covered (`docs/API_STABILITY.md`).
+ * Internal, as [LspMessage]: a failed request reaches a host as an [LspRequestException].
  */
+@InternalAardinkApi
 @Serializable
 public data class LspError(val code: Int, val message: String, val data: JsonElement? = null)
