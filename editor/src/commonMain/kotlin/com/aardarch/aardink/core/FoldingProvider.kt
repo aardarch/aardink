@@ -22,8 +22,8 @@ package com.aardarch.aardink.core
  * provider stacks `{`/`}`, etc. Implementations should be pure-function and are called on
  * [com.aardarch.aardink.platform.EditorDispatchers.compute].
  */
-fun interface FoldingProvider {
-    fun foldableRanges(document: CodeDocument): List<FoldRange>
+public fun interface FoldingProvider {
+    public fun foldableRanges(document: CodeDocument): List<FoldRange>
 
     /**
      * What the editor asks, on the same dispatcher: [foldableRanges], unless the ranges have to be
@@ -32,11 +32,13 @@ fun interface FoldingProvider {
      * Throwing says there is no answer this time, and the editor keeps the ranges it has. An empty
      * list says there is nothing to fold, and opens whatever is folded.
      */
-    suspend fun requestFoldableRanges(document: CodeDocument): List<FoldRange> = foldableRanges(document)
+    public suspend fun requestFoldableRanges(document: CodeDocument): List<FoldRange> = foldableRanges(document)
 }
 
 /**
  * A single foldable region.
+ *
+ * Construct it, and call `copy`, with named arguments: their order is not covered (`docs/API_STABILITY.md`).
  *
  * @param startLine 0-based line index where the fold starts (the line shown when collapsed).
  * @param endLine 0-based line index of the last line included in the fold.
@@ -44,12 +46,16 @@ fun interface FoldingProvider {
  * @param kind What the range is, when it is something particular: a comment, a block of imports,
  *   a region between markers. Null, the default, for an ordinary block.
  */
-data class FoldRange(val startLine: Int, val endLine: Int, val placeholder: String = "…", val kind: FoldKind? = null) {
+public data class FoldRange(val startLine: Int, val endLine: Int, val placeholder: String = "…", val kind: FoldKind? = null) {
     val lineCount: Int get() = endLine - startLine + 1
 }
 
-/** What a [FoldRange] is, as LSP's `FoldingRangeKind`. */
-enum class FoldKind {
+/**
+ * What a [FoldRange] is, as LSP's `FoldingRangeKind`.
+ *
+ * Closed: no member is added without a deprecation cycle.
+ */
+public enum class FoldKind {
     /** A comment. */
     Comment,
 
@@ -61,4 +67,4 @@ enum class FoldKind {
 }
 
 /** Fallback used when no language-specific provider is configured. */
-val NoOpFoldingProvider = FoldingProvider { emptyList() }
+public val NoOpFoldingProvider: FoldingProvider = FoldingProvider { emptyList() }

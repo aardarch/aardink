@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.aardarch.aardink.languages.internal.folding
+package com.aardarch.aardink.languages.builtin
 
 import com.aardarch.aardink.core.CodeDocument
 import com.aardarch.aardink.core.FoldRange
@@ -25,7 +25,7 @@ import com.aardarch.aardink.core.FoldingProvider
  *
  * Also folds fenced code blocks (`` ``` … ``` ``).
  */
-object MarkdownFoldingProvider : FoldingProvider {
+public object MarkdownFoldingProvider : FoldingProvider {
 
     private val headingRegex = Regex("^(#{1,6})\\s")
 

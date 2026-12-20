@@ -17,11 +17,11 @@ package com.aardarch.aardink.languages
 
 import com.aardarch.aardink.core.Token
 import com.aardarch.aardink.core.TokenType
-import com.aardarch.aardink.languages.internal.css.CssTokenizer
-import com.aardarch.aardink.languages.internal.html.HtmlTokenizer
-import com.aardarch.aardink.languages.internal.json.JsonTokenizer
-import com.aardarch.aardink.languages.internal.typescript.TypeScriptTokenizer
-import com.aardarch.aardink.languages.internal.xml.XmlTokenizer
+import com.aardarch.aardink.languages.builtin.CssTokenizer
+import com.aardarch.aardink.languages.builtin.HtmlTokenizer
+import com.aardarch.aardink.languages.builtin.JsonTokenizer
+import com.aardarch.aardink.languages.builtin.TypeScriptTokenizer
+import com.aardarch.aardink.languages.builtin.XmlTokenizer
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals

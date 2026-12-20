@@ -16,6 +16,8 @@
 // The view and its input node are internal to :editor, and :editor has no Android test target.
 @file:Suppress("INVISIBLE_REFERENCE", "INVISIBLE_MEMBER")
 
+@file:OptIn(ExperimentalAardinkApi::class)
+
 package com.aardarch.aardink.sample
 
 import android.view.inputmethod.EditorInfo
@@ -45,6 +47,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.sp
+import com.aardarch.aardink.ExperimentalAardinkApi
 import com.aardarch.aardink.core.CodeDocument
 import com.aardarch.aardink.core.CodeEditorState
 import com.aardarch.aardink.core.CompletionItem

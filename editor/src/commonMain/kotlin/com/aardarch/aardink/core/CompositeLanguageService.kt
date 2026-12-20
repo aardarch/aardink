@@ -50,8 +50,11 @@ import kotlinx.coroutines.withContext
  *
  * Open, so a subclass can change one rule and keep the rest.
  */
-open class CompositeLanguageService(val primary: LanguageService, val fallback: LanguageService, val inheritCompletions: Boolean = true) :
-    LanguageService {
+public open class CompositeLanguageService(
+    public val primary: LanguageService,
+    public val fallback: LanguageService,
+    public val inheritCompletions: Boolean = true,
+) : LanguageService {
 
     override val triggerCharacters: Set<Char>
         get() = if (inheritCompletions) primary.triggerCharacters + fallback.triggerCharacters else primary.triggerCharacters

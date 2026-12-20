@@ -16,7 +16,7 @@
 package com.aardarch.aardink.languages
 
 import com.aardarch.aardink.core.TokenType
-import com.aardarch.aardink.languages.internal.toml.TomlTokenizer
+import com.aardarch.aardink.languages.builtin.TomlTokenizer
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue

@@ -17,12 +17,12 @@ package com.aardarch.aardink.platform
 
 import com.aardarch.aardink.ui.KeyboardToolbarPlacement
 
-actual object PlatformInfo {
-    actual val isMacOs: Boolean =
+public actual object PlatformInfo {
+    public actual val isMacOs: Boolean =
         System.getProperty("os.name").orEmpty().startsWith("Mac", ignoreCase = true)
 
-    actual val hasSoftKeyboard: Boolean = false
+    public actual val hasSoftKeyboard: Boolean = false
 
     // Desktop always has a hardware keyboard, so the character toolbar is just clutter.
-    actual val defaultToolbarPlacement: KeyboardToolbarPlacement = KeyboardToolbarPlacement.Hidden
+    public actual val defaultToolbarPlacement: KeyboardToolbarPlacement = KeyboardToolbarPlacement.Hidden
 }

@@ -78,8 +78,10 @@ import kotlin.concurrent.Volatile
 /**
  * A server's declared rename support, as read from its `renameProvider` capability by
  * [LspLanguageService.renameSupportFrom].
+ *
+ * Closed: no member is added without a deprecation cycle.
  */
-enum class LspRenameSupport {
+public enum class LspRenameSupport {
     /** `renameProvider` absent or `false`: the server cannot rename, so no rename command is offered. */
     Unsupported,
 
@@ -90,8 +92,12 @@ enum class LspRenameSupport {
     RenameWithPrepare,
 }
 
-/** Why a document is being saved, for [LspLanguageService.willSave]: LSP's `TextDocumentSaveReason`. */
-enum class LspSaveReason(internal val code: Int) {
+/**
+ * Why a document is being saved, for [LspLanguageService.willSave]: LSP's `TextDocumentSaveReason`.
+ *
+ * Closed: no member is added without a deprecation cycle.
+ */
+public enum class LspSaveReason(internal val code: Int) {
     /** The user asked for it. */
     Manual(1),
 
@@ -155,10 +161,10 @@ enum class LspSaveReason(internal val code: Int) {
  *   `prepareRename` for each symbol, as it does for rename registered through
  *   `client/registerCapability`, whose options it does not read.
  */
-class LspLanguageService(
-    val client: LspClient,
-    val documentUri: String,
-    val languageId: String,
+public class LspLanguageService(
+    public val client: LspClient,
+    public val documentUri: String,
+    public val languageId: String,
     serverTriggerCharacters: Set<Char>? = null,
     private val serverRenameSupport: LspRenameSupport? = null,
 ) : LanguageService {
@@ -203,7 +209,7 @@ class LspLanguageService(
      * document at all, by that number or through the registrations of `didOpen` and the like. It is
      * also the only member that counts for a server whose positions cannot be read.
      */
-    fun supports(provider: String): Boolean {
+    public fun supports(provider: String): Boolean {
         val capabilities = client.serverCapabilities as? JsonObject ?: return true
         if (provider == "textDocumentSync") return LspTextDocumentSync.from(capabilities, client.registrations) != LspTextDocumentSync()
         if (!positionsAreUtf16(capabilities)) return false
@@ -331,7 +337,7 @@ class LspLanguageService(
      *
      * @throws IllegalStateException if a different state is attached.
      */
-    fun attach(state: CodeEditorState) {
+    public fun attach(state: CodeEditorState) {
         client.addDiagnosticsListener(diagnosticsListener)
         sync.attach(state)
         val listeners = client.refreshListeners
@@ -343,7 +349,7 @@ class LspLanguageService(
      * none. The document stays open on the server, and edits already made still reach it; [didClose]
      * closes it, and [attach] catches up on anything missed meanwhile.
      */
-    fun detach() {
+    public fun detach() {
         client.refreshListeners = client.refreshListeners - refreshListener
         sync.detach()
     }
@@ -376,7 +382,7 @@ class LspLanguageService(
      *
      * @throws IllegalStateException while attached: [attach] has opened the document already.
      */
-    suspend fun didOpen(document: CodeDocument) {
+    public suspend fun didOpen(document: CodeDocument) {
         check(!sync.isAttached) { "$documentUri is attached to an editor state, which opened it" }
         client.addDiagnosticsListener(diagnosticsListener)
         diagnosticsVersion = null
@@ -390,7 +396,7 @@ class LspLanguageService(
      * @throws IllegalStateException while attached: the attached state owns the version, and a second
      *   sender would put the server's copy out of step.
      */
-    suspend fun didChange(document: CodeDocument, version: Int) {
+    public suspend fun didChange(document: CodeDocument, version: Int) {
         check(!sync.isAttached) { "$documentUri is attached to an editor state, which sends its changes" }
         sync.sendWholeText(document.text, version)
     }
@@ -403,7 +409,7 @@ class LspLanguageService(
      * The notification goes even if the caller is cancelled while waiting for it, so this is safe in
      * a `finally`, and no diagnostics are asked for after it either way.
      */
-    suspend fun didClose() {
+    public suspend fun didClose() {
         client.removeDiagnosticsListener(diagnosticsListener)
         lspDiagnostics = emptyList()
         diagnosticsVersion = null
@@ -418,13 +424,13 @@ class LspLanguageService(
      * the version a `TextDocumentEdit` names when it is about the text as it is now. 0 while the
      * document is not open.
      */
-    suspend fun syncedVersion(): Int = sync.inOrder { sync.sentVersion }
+    public suspend fun syncedVersion(): Int = sync.inOrder { sync.sentVersion }
 
     /**
      * Sends `textDocument/willSave`, if the server asked for it with `textDocumentSync.willSave`.
      * It does not wait for the server; [willSaveWaitUntil] does.
      */
-    suspend fun willSave(reason: LspSaveReason) = sync.willSave(reason)
+    public suspend fun willSave(reason: LspSaveReason): Unit = sync.willSave(reason)
 
     /**
      * Sends `textDocument/willSaveWaitUntil`, if the server asked for it with
@@ -437,7 +443,7 @@ class LspLanguageService(
      * 1.5 s, as VS Code gives up on a slow save participant: a save never waits for
      * long. Sent in the document's order, after every edit made before it.
      */
-    suspend fun willSaveWaitUntil(document: CodeDocument, reason: LspSaveReason): List<TextEdit> {
+    public suspend fun willSaveWaitUntil(document: CodeDocument, reason: LspSaveReason): List<TextEdit> {
         if (!sync.willSaveWaitUntil) return emptyList()
         val snapshot = document.snapshot()
         val params = buildJsonObject {
@@ -453,7 +459,7 @@ class LspLanguageService(
      * Sends `textDocument/didSave`, if the server's `textDocumentSync.save` asked for it, with the
      * text of [document] when it set `includeText`.
      */
-    suspend fun didSave(document: CodeDocument) = sync.didSave(document)
+    public suspend fun didSave(document: CodeDocument): Unit = sync.didSave(document)
 
     // ── LanguageService ──────────────────────────────────────────────────────
 
@@ -732,15 +738,15 @@ class LspLanguageService(
      * no command for it. See [definition] for the cross-file range caveat, as for [implementation]
      * and [declaration].
      */
-    suspend fun typeDefinition(document: CodeDocument, offset: Int): List<Location> =
+    public suspend fun typeDefinition(document: CodeDocument, offset: Int): List<Location> =
         locations("typeDefinitionProvider", "textDocument/typeDefinition", document, offset)
 
     /** Where the symbol at [offset] is implemented, for a host's own menu item. */
-    suspend fun implementation(document: CodeDocument, offset: Int): List<Location> =
+    public suspend fun implementation(document: CodeDocument, offset: Int): List<Location> =
         locations("implementationProvider", "textDocument/implementation", document, offset)
 
     /** Where the symbol at [offset] is declared, for a host's own menu item. */
-    suspend fun declaration(document: CodeDocument, offset: Int): List<Location> =
+    public suspend fun declaration(document: CodeDocument, offset: Int): List<Location> =
         locations("declarationProvider", "textDocument/declaration", document, offset)
 
     private suspend fun locations(provider: String, method: String, document: CodeDocument, offset: Int): List<Location> {
@@ -1559,7 +1565,7 @@ class LspLanguageService(
         val isPending: Boolean get() = command == null && !gone
     }
 
-    companion object {
+    public companion object {
         /** LSP's `ServerNotInitialized`, `ContentModified` and `ServerCancelled`: nothing wrong with the request. */
         private val TRY_AGAIN_ERRORS = setOf(-32002, -32801, -32802)
 
@@ -1589,7 +1595,7 @@ class LspLanguageService(
          * single-character triggers are usable: the editor asks for completions per typed
          * character, so a multi-character trigger like `::` is represented by its last character.
          */
-        fun triggerCharactersFrom(capabilities: JsonElement?): Set<Char>? {
+        public fun triggerCharactersFrom(capabilities: JsonElement?): Set<Char>? {
             val provider = (capabilities as? JsonObject)?.get("completionProvider") as? JsonObject ?: return null
             val declared = provider["triggerCharacters"] as? JsonArray ?: return null
             val chars = declared.mapNotNull { (it as? JsonPrimitive)?.contentOrNull?.lastOrNull() }
@@ -1605,7 +1611,7 @@ class LspLanguageService(
          * and an object — `{ "prepareProvider": true }` — when the server also answers
          * `textDocument/prepareRename`.
          */
-        fun renameSupportFrom(capabilities: JsonElement?): LspRenameSupport? {
+        public fun renameSupportFrom(capabilities: JsonElement?): LspRenameSupport? {
             val declaredCapabilities = capabilities as? JsonObject ?: return null
             return when (val provider = declaredCapabilities["renameProvider"]) {
                 is JsonObject ->

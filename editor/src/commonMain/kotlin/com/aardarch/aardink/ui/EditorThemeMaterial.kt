@@ -29,7 +29,7 @@ import com.aardarch.aardink.core.TokenType
  * the secondary and tertiary for strings, numbers and types, the error colour for errors. [dark]
  * says which way the scheme goes, for the colours Material 3 has no role for (warnings, brackets).
  */
-fun EditorTheme.Companion.fromColorScheme(colorScheme: ColorScheme, dark: Boolean): EditorTheme {
+public fun EditorTheme.Companion.fromColorScheme(colorScheme: ColorScheme, dark: Boolean): EditorTheme {
     val surface = colorScheme.surface
     fun tint(color: Color, alpha: Float) = color.copy(alpha = alpha).compositeOver(surface)
     return EditorTheme(

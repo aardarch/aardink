@@ -92,7 +92,7 @@ import com.aardarch.aardink.core.SearchHistory
  * @param onClose Close the panel (typically calls [FindReplaceState.hide]).
  */
 @Composable
-fun FindReplacePanel(
+public fun FindReplacePanel(
     state: FindReplaceState,
     onNext: () -> Unit,
     onPrev: () -> Unit,

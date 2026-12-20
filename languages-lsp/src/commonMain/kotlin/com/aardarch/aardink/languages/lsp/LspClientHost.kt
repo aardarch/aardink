@@ -34,7 +34,7 @@ import kotlinx.serialization.json.JsonElement
  *
  * `type` is an LSP `MessageType`: 1 error, 2 warning, 3 info, 4 log, 5 debug.
  */
-interface LspClientHost {
+public interface LspClientHost {
     /**
      * Applies [edit], which may reach several files, for `workspace/applyEdit`. [label] is the
      * server's name for the change, for an undo stack. All of [edit] comes here, for documents with
@@ -49,27 +49,27 @@ interface LspClientHost {
      *
      * @return True only if every part of [edit] was applied. The default applies nothing.
      */
-    suspend fun applyWorkspaceEdit(edit: LspWorkspaceEdit, label: String?): Boolean = false
+    public suspend fun applyWorkspaceEdit(edit: LspWorkspaceEdit, label: String?): Boolean = false
 
     /**
      * Shows [message] with [actions] to choose from, for `window/showMessageRequest`.
      *
      * @return The title of the chosen action, or null when none was chosen, which is the default.
      */
-    suspend fun showMessageRequest(type: Int, message: String, actions: List<String>): String? = null
+    public suspend fun showMessageRequest(type: Int, message: String, actions: List<String>): String? = null
 
     /** Shows [message], for `window/showMessage`. */
-    fun showMessage(type: Int, message: String) = Unit
+    public fun showMessage(type: Int, message: String): Unit = Unit
 
     /** Records [message], for `window/logMessage`. */
-    fun logMessage(type: Int, message: String) = Unit
+    public fun logMessage(type: Int, message: String): Unit = Unit
 
     /**
      * Reports progress, for `$/progress`. [token] is the `ProgressToken`, a number or a string, and
      * [value] is the payload as the server sent it: for work done progress an object whose `kind`
      * is `begin`, `report` or `end`.
      */
-    fun progress(token: JsonElement, value: JsonElement) = Unit
+    public fun progress(token: JsonElement, value: JsonElement): Unit = Unit
 }
 
 /** The default [LspClientHost]: nothing overridden. */

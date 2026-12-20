@@ -25,68 +25,68 @@ package com.aardarch.aardink.core
  * [EditorTheme.tokenColors], or else by the longest dotted prefix of its scope that has one, as
  * Monaco's themes do: `comment.doc` takes `comment`'s colour unless the theme gives it its own.
  */
-interface TokenType {
+public interface TokenType {
     /**
      * The type's dotted name, as Monaco's (`keyword.flow`, `comment.doc`), for theme colours by
      * prefix. Empty for a type that is coloured only by its own entry.
      */
-    val scope: String get() = ""
+    public val scope: String get() = ""
 
     /** Unstyled text (default color). */
-    data object Default : TokenType
+    public data object Default : TokenType
 
     /** Language keywords. */
-    data object Keyword : TokenType {
+    public data object Keyword : TokenType {
         override val scope: String get() = "keyword"
     }
 
     /** Operators (+, -, ==, …). */
-    data object Operator : TokenType {
+    public data object Operator : TokenType {
         override val scope: String get() = "operator"
     }
 
     /** Structural punctuation (braces, brackets, angle brackets, …). */
-    data object Punctuation : TokenType {
+    public data object Punctuation : TokenType {
         override val scope: String get() = "delimiter"
     }
 
     /** String or character literals. */
-    data object StringLiteral : TokenType {
+    public data object StringLiteral : TokenType {
         override val scope: String get() = "string"
     }
 
     /** Line or block comments. */
-    data object Comment : TokenType {
+    public data object Comment : TokenType {
         override val scope: String get() = "comment"
     }
 
     /** Numeric literals. */
-    data object Number : TokenType {
+    public data object Number : TokenType {
         override val scope: String get() = "number"
     }
 
     /** Identifiers (variable names, function names, …). */
-    data object Identifier : TokenType {
+    public data object Identifier : TokenType {
         override val scope: String get() = "identifier"
     }
 
     /** Type names / class names. */
-    data object TypeName : TokenType {
+    public data object TypeName : TokenType {
         override val scope: String get() = "type"
     }
 
     /** Function or method names at call sites. */
-    data object FunctionCall : TokenType {
+    public data object FunctionCall : TokenType {
         override val scope: String get() = "function"
     }
 
     /** Annotation or decorator tokens (@Something). */
-    data object Annotation : TokenType {
+    public data object Annotation : TokenType {
         override val scope: String get() = "annotation"
     }
 
     /** Error / invalid token — used to underline unrecognised content. */
-    data object Invalid : TokenType {
+    public data object Invalid : TokenType {
         override val scope: String get() = "invalid"
     }
 }
@@ -99,8 +99,10 @@ interface TokenType {
  *
  * A name with a `comment` or `string` part (`comment.doc`, `string.escape.json`) is a comment or a
  * string to the editor, as in Monaco: no bracket colours or matching inside it.
+ *
+ * Construct it, and call `copy`, with named arguments: their order is not covered (`docs/API_STABILITY.md`).
  */
-data class NamedTokenType(val name: String) : TokenType {
+public data class NamedTokenType(val name: String) : TokenType {
     override val scope: String get() = name
 
     /** Whether one of the name's parts says comment, string or regular expression. */
@@ -123,18 +125,20 @@ internal val TokenType.isCommentOrString: Boolean
 /**
  * How a token's text is set besides its colour: Monaco's `fontStyle` (`"italic bold"`). [None]
  * is an explicit "none of them", which a theme gives to stop a more general entry's style.
+ *
+ * Construct it, and call `copy`, with named arguments: their order is not covered (`docs/API_STABILITY.md`).
  */
-data class TokenFontStyle(
+public data class TokenFontStyle(
     val bold: Boolean = false,
     val italic: Boolean = false,
     val underline: Boolean = false,
     val strikethrough: Boolean = false,
 ) {
-    companion object {
-        val None: TokenFontStyle = TokenFontStyle()
+    public companion object {
+        public val None: TokenFontStyle = TokenFontStyle()
 
         /** A theme rule's `fontStyle`: words `bold`, `italic`, `underline`, `strikethrough`, space-separated. */
-        fun parse(value: String): TokenFontStyle {
+        public fun parse(value: String): TokenFontStyle {
             val words = value.split(' ', ',').filter { it.isNotEmpty() }.map { it.lowercase() }.toSet()
             return TokenFontStyle(
                 bold = "bold" in words,

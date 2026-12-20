@@ -28,21 +28,32 @@ import com.aardarch.aardink.core.EditorCommand
  * @property enabled Whether it can be chosen; a disabled item shows, greyed. An item with a
  *   [command] is also disabled while the editor cannot run it.
  */
-class EditorMenuItem(val label: String, val command: EditorCommand? = null, val enabled: Boolean = true, val onClick: () -> Unit = {})
+public class EditorMenuItem(
+    public val label: String,
+    public val command: EditorCommand? = null,
+    public val enabled: Boolean = true,
+    public val onClick: () -> Unit = {},
+)
 
 /**
  * A button of the keyboard toolbar above the soft keyboard: [CodeEditorLayout]'s
  * `keyboardToolbarItems`, shown after the language's own characters.
+ *
+ * Open: a minor version may add a member, so write an `else` in a `when` over it.
  */
-sealed class KeyboardToolbarItem {
+public sealed class KeyboardToolbarItem {
     /** Types [char] as a key would, through the typing rules (a `(` gets its `)`). */
-    data class Character(val char: Char) : KeyboardToolbarItem()
+    public data class Character(val char: Char) : KeyboardToolbarItem()
 
     /**
      * A button of the host's: [icon], or [label] as text when there is none. Tapping it runs
      * [command] through the editor's state when there is one, else [onClick]. [label] is also
      * what a screen reader announces.
      */
-    class Action(val label: String, val icon: ImageVector? = null, val command: EditorCommand? = null, val onClick: () -> Unit = {}) :
-        KeyboardToolbarItem()
+    public class Action(
+        public val label: String,
+        public val icon: ImageVector? = null,
+        public val command: EditorCommand? = null,
+        public val onClick: () -> Unit = {},
+    ) : KeyboardToolbarItem()
 }

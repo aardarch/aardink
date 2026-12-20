@@ -18,8 +18,10 @@ package com.aardarch.aardink.core
 /**
  * What the last change to a [CodeEditorState]'s document was, as in Monaco's content-change event
  * (`isUndoing`, `isRedoing`, `isFlush`). A host can skip work on undo, such as formatting on type.
+ *
+ * Closed: no member is added without a deprecation cycle.
  */
-enum class EditChangeKind {
+public enum class EditChangeKind {
     /** Typing, or a programmatic edit ([CodeEditorState.applyEdit] and friends). */
     Edit,
 

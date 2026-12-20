@@ -16,7 +16,7 @@
 package com.aardarch.aardink.languages
 
 import com.aardarch.aardink.core.CodeDocument
-import com.aardarch.aardink.languages.internal.folding.TagFoldingProvider
+import com.aardarch.aardink.languages.builtin.TagFoldingProvider
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue

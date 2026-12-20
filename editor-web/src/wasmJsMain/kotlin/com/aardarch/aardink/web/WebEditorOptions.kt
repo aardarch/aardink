@@ -15,6 +15,7 @@
  */
 package com.aardarch.aardink.web
 
+import com.aardarch.aardink.InternalAardinkApi
 import kotlinx.serialization.Serializable
 
 /**
@@ -99,8 +100,9 @@ import kotlinx.serialization.Serializable
  *   default, is US English. The browser's language is not read: a page that wants it passes
  *   `navigator.language`. [ariaLabel] still names the editor.
  */
+@InternalAardinkApi
 @Serializable
-data class WebEditorOptions(
+public data class WebEditorOptions(
     val language: String = "plaintext",
     val theme: String = "vscode-dark",
     val fontSize: Float = 14f,
@@ -153,8 +155,9 @@ data class WebEditorOptions(
  * started ([selectionStartLineNumber], [selectionStartColumn]) to where the caret is
  * ([positionLineNumber], [positionColumn]); a caret has both the same.
  */
+@InternalAardinkApi
 @Serializable
-data class WebSelection(
+public data class WebSelection(
     val selectionStartLineNumber: Int,
     val selectionStartColumn: Int,
     val positionLineNumber: Int,
@@ -162,8 +165,9 @@ data class WebSelection(
 )
 
 /** A position as a web host describes it: Monaco's `IPosition`, 1-based. */
+@InternalAardinkApi
 @Serializable
-data class WebPosition(val lineNumber: Int, val column: Int)
+public data class WebPosition(val lineNumber: Int, val column: Int)
 
 /**
  * A diagnostic as a web host describes it — the shape of a Monaco marker, so hosts moving off
@@ -177,8 +181,9 @@ data class WebPosition(val lineNumber: Int, val column: Int)
  * @property codeHref Where [code] is explained (Monaco's `code.target`).
  * @property tags Monaco's `MarkerTag`s: `1` unnecessary (drawn faded), `2` deprecated (struck through).
  */
+@InternalAardinkApi
 @Serializable
-data class WebDiagnostic(
+public data class WebDiagnostic(
     val line: Int,
     val startColumn: Int,
     val endColumn: Int,
@@ -196,8 +201,9 @@ data class WebDiagnostic(
  * Another place that bears on a [WebDiagnostic]: Monaco's `IRelatedInformation`, with its
  * `resource` as a string.
  */
+@InternalAardinkApi
 @Serializable
-data class WebRelatedInformation(
+public data class WebRelatedInformation(
     val resource: String,
     val message: String,
     val startLineNumber: Int,
@@ -211,16 +217,18 @@ data class WebRelatedInformation(
  * [startColumn] to [endLineNumber] and [endColumn], which is **exclusive**. A position past the end
  * of its line is the line's end; one past the last line, the end of the document.
  */
+@InternalAardinkApi
 @Serializable
-data class WebRange(val startLineNumber: Int, val startColumn: Int, val endLineNumber: Int, val endColumn: Int)
+public data class WebRange(val startLineNumber: Int, val startColumn: Int, val endLineNumber: Int, val endColumn: Int)
 
 /**
  * An edit as a web host describes it, for [AardinkWeb.executeEdits]: Monaco's
  * `IIdentifiedSingleEditOperation`, replacing [range] with [text]. `null` or `""` deletes the
  * range; an empty range inserts.
  */
+@InternalAardinkApi
 @Serializable
-data class WebEdit(val range: WebRange, val text: String? = null)
+public data class WebEdit(val range: WebRange, val text: String? = null)
 
 /**
  * A document symbol as a web host describes it: Monaco's `DocumentSymbol`. [kind] is Monaco's
@@ -228,8 +236,9 @@ data class WebEdit(val range: WebRange, val text: String? = null)
  * [selectionRange], the part that names it, is [range] when absent. The shape of a
  * `provideDocumentSymbols` answer and of `getDocumentSymbols`.
  */
+@InternalAardinkApi
 @Serializable
-data class WebDocumentSymbol(
+public data class WebDocumentSymbol(
     val name: String,
     val kind: Int = 0,
     val range: WebRange,

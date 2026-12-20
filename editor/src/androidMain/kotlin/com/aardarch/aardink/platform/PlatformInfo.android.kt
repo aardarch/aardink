@@ -17,10 +17,10 @@ package com.aardarch.aardink.platform
 
 import com.aardarch.aardink.ui.KeyboardToolbarPlacement
 
-actual object PlatformInfo {
-    actual val isMacOs: Boolean = false
-    actual val hasSoftKeyboard: Boolean = true
+public actual object PlatformInfo {
+    public actual val isMacOs: Boolean = false
+    public actual val hasSoftKeyboard: Boolean = true
 
     // Unchanged from the pre-multiplatform behaviour: the toolbar rides above the IME.
-    actual val defaultToolbarPlacement: KeyboardToolbarPlacement = KeyboardToolbarPlacement.BottomHover
+    public actual val defaultToolbarPlacement: KeyboardToolbarPlacement = KeyboardToolbarPlacement.BottomHover
 }

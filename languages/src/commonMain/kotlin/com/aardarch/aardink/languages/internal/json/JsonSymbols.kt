@@ -17,6 +17,7 @@ package com.aardarch.aardink.languages.internal.json
 
 import com.aardarch.aardink.core.DocumentSymbol
 import com.aardarch.aardink.core.SymbolKind
+import com.aardarch.aardink.languages.builtin.jsonUnescape
 import com.aardarch.aardink.languages.internal.CooperativePacer
 
 /**

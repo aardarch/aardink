@@ -55,7 +55,7 @@ import kotlinx.coroutines.withContext
  * ```
  * The default knows no language.
  */
-val LocalCodeFenceTokenizers: ProvidableCompositionLocal<(languageId: String) -> IncrementalTokenizer?> =
+public val LocalCodeFenceTokenizers: ProvidableCompositionLocal<(languageId: String) -> IncrementalTokenizer?> =
     compositionLocalOf { { null } }
 
 /**
@@ -69,7 +69,7 @@ val LocalCodeFenceTokenizers: ProvidableCompositionLocal<(languageId: String) ->
  * nothing.
  */
 @Composable
-fun CodeBlock(text: String, tokenizer: IncrementalTokenizer, modifier: Modifier = Modifier) {
+public fun CodeBlock(text: String, tokenizer: IncrementalTokenizer, modifier: Modifier = Modifier) {
     val theme = LocalEditorTheme.current
     val typography = LocalEditorTypography.current
     var tokens by remember(text, tokenizer) { mutableStateOf<List<Token>?>(null) }

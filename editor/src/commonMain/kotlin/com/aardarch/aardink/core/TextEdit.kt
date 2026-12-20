@@ -18,7 +18,9 @@ package com.aardarch.aardink.core
 /**
  * A character-range text replacement within a document.
  *
+ * Construct it, and call `copy`, with named arguments: their order is not covered (`docs/API_STABILITY.md`).
+ *
  * @param range Document-absolute character range to replace.
  * @param newText Text to insert in place of [range].
  */
-data class TextEdit(val range: IntRange, val newText: String)
+public data class TextEdit(val range: IntRange, val newText: String)

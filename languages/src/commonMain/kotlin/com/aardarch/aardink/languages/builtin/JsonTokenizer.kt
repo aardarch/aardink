@@ -13,14 +13,14 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.aardarch.aardink.languages.internal.json
+package com.aardarch.aardink.languages.builtin
 
 import com.aardarch.aardink.core.TokenType
 import com.aardarch.aardink.languages.internal.BACKSLASH_ESCAPE
 import com.aardarch.aardink.languages.internal.RegexTokenizer
 
 /** Regex-driven JSON tokenizer. Object keys are highlighted as [TokenType.Annotation]. */
-object JsonTokenizer : RegexTokenizer() {
+public object JsonTokenizer : RegexTokenizer() {
 
     override val rules: List<Pair<Regex, TokenType>> = listOf(
         // Key strings — a string immediately followed by colon. Highlighted as Annotation so they

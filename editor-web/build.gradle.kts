@@ -33,11 +33,15 @@ plugins {
 
 kotlin {
     jvmToolchain(jvmVersionInt)
+    explicitApi()
 
     // WebGlRelease.kt and ComposeWindowDisposal.kt reach Skiko's and Compose's internals with
     // @Suppress("INVISIBLE_REFERENCE"); each says why, and when it can go. The compiler warns at
     // each such suppression; that warning, and only it, is off here.
     compilerOptions {
+        // Aardink's own modules use each other's unstable API (docs/API_STABILITY.md); a host opts in itself.
+        optIn.add("com.aardarch.aardink.ExperimentalAardinkApi")
+        optIn.add("com.aardarch.aardink.InternalAardinkApi")
         freeCompilerArgs.add("-Xwarning-level=ERROR_SUPPRESSION:disabled")
     }
 

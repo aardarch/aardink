@@ -26,6 +26,8 @@ import com.aardarch.aardink.core.LineEnding
  *
  * The defaults follow VS Code's, except where a phone screen argues otherwise (noted per option).
  *
+ * Construct it, and call `copy`, with named arguments: their order is not covered (`docs/API_STABILITY.md`).
+ *
  * @property readOnly The text can be selected, searched and copied, but not changed.
  * @property softWrap Long lines wrap at the editor's width instead of scrolling sideways.
  * @property showGutter The column left of the text with line numbers, fold triangles, diagnostic
@@ -158,7 +160,7 @@ import com.aardarch.aardink.core.LineEnding
  *   default.
  */
 @Immutable
-data class EditorOptions(
+public data class EditorOptions(
     val readOnly: Boolean = false,
     val softWrap: Boolean = false,
     val showGutter: Boolean = true,
@@ -216,8 +218,12 @@ data class EditorOptions(
     }
 }
 
-/** The screen-reader mode, [EditorOptions.accessibilitySupport]; Monaco's `accessibilitySupport` values. */
-enum class AccessibilitySupport {
+/**
+ * The screen-reader mode, [EditorOptions.accessibilitySupport]; Monaco's `accessibilitySupport` values.
+ *
+ * Closed: no member is added without a deprecation cycle.
+ */
+public enum class AccessibilitySupport {
     /** On while the platform says a screen reader runs: on Android, while TalkBack explores by touch. */
     Auto,
 
@@ -228,8 +234,12 @@ enum class AccessibilitySupport {
     Off,
 }
 
-/** How [EditorOptions.lineNumbers] numbers the gutter's lines; VS Code's `editor.lineNumbers` values. */
-enum class LineNumberStyle {
+/**
+ * How [EditorOptions.lineNumbers] numbers the gutter's lines; VS Code's `editor.lineNumbers` values.
+ *
+ * Closed: no member is added without a deprecation cycle.
+ */
+public enum class LineNumberStyle {
     /** Each line's own number. */
     Absolute,
 
@@ -240,8 +250,12 @@ enum class LineNumberStyle {
     Interval,
 }
 
-/** The caret's shape, [EditorOptions.cursorStyle]; VS Code's `editor.cursorStyle` values. */
-enum class CursorStyle {
+/**
+ * The caret's shape, [EditorOptions.cursorStyle]; VS Code's `editor.cursorStyle` values.
+ *
+ * Closed: no member is added without a deprecation cycle.
+ */
+public enum class CursorStyle {
     /** A bar 2 dp wide in front of the character. */
     Line,
 
@@ -261,8 +275,12 @@ enum class CursorStyle {
     UnderlineThin,
 }
 
-/** How the caret blinks, [EditorOptions.cursorBlinking]; a subset of VS Code's `editor.cursorBlinking`. */
-enum class CursorBlinking {
+/**
+ * How the caret blinks, [EditorOptions.cursorBlinking]; a subset of VS Code's `editor.cursorBlinking`.
+ *
+ * Closed: no member is added without a deprecation cycle.
+ */
+public enum class CursorBlinking {
     /** On and off, half a second each. */
     Blink,
 
@@ -273,8 +291,12 @@ enum class CursorBlinking {
     Solid,
 }
 
-/** Where a wrapped line's later rows start, [EditorOptions.wrappingIndent]; VS Code's `editor.wrappingIndent` values. */
-enum class WrappingIndent {
+/**
+ * Where a wrapped line's later rows start, [EditorOptions.wrappingIndent]; VS Code's `editor.wrappingIndent` values.
+ *
+ * Closed: no member is added without a deprecation cycle.
+ */
+public enum class WrappingIndent {
     /** At the left edge. */
     None,
 
@@ -288,8 +310,12 @@ enum class WrappingIndent {
     DeepIndent,
 }
 
-/** Which whitespace [EditorOptions.renderWhitespace] draws; the values of VS Code's setting. */
-enum class RenderWhitespace {
+/**
+ * Which whitespace [EditorOptions.renderWhitespace] draws; the values of VS Code's setting.
+ *
+ * Closed: no member is added without a deprecation cycle.
+ */
+public enum class RenderWhitespace {
     /** None. */
     None,
 

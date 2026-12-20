@@ -23,14 +23,20 @@ import androidx.compose.ui.graphics.Color
  * [LanguageService.documentHighlights] returns, and what the editor highlights while the caret
  * rests on a symbol ([com.aardarch.aardink.ui.EditorOptions.occurrencesHighlight]).
  *
+ * Construct it, and call `copy`, with named arguments: their order is not covered (`docs/API_STABILITY.md`).
+ *
  * @property range The occurrence, as document offsets, first to last character (inclusive).
  * @property kind Whether it reads or writes the symbol, or neither.
  */
 @Immutable
-data class DocumentHighlight(val range: IntRange, val kind: DocumentHighlightKind = DocumentHighlightKind.Text)
+public data class DocumentHighlight(val range: IntRange, val kind: DocumentHighlightKind = DocumentHighlightKind.Text)
 
-/** LSP's `DocumentHighlightKind`. */
-enum class DocumentHighlightKind {
+/**
+ * LSP's `DocumentHighlightKind`.
+ *
+ * Closed: no member is added without a deprecation cycle.
+ */
+public enum class DocumentHighlightKind {
     /** A textual occurrence. */
     Text,
 
@@ -44,31 +50,37 @@ enum class DocumentHighlightKind {
 /**
  * A range the selection can grow to, and the larger one around it, as LSP's `SelectionRange`:
  * Shift+Alt+Right selects [range], then [parent]'s, and so on outwards.
+ *
+ * Construct it, and call `copy`, with named arguments: their order is not covered (`docs/API_STABILITY.md`).
  */
 @Immutable
-data class SelectionRange(val range: IntRange, val parent: SelectionRange? = null)
+public data class SelectionRange(val range: IntRange, val parent: SelectionRange? = null)
 
 /**
  * Ranges that always hold the same text, as LSP's `LinkedEditingRanges`: an XML element's name in
  * its opening and its closing tag. With [com.aardarch.aardink.ui.EditorOptions.linkedEditing], an
  * edit inside one is made in all of them.
  *
+ * Construct it, and call `copy`, with named arguments: their order is not covered (`docs/API_STABILITY.md`).
+ *
  * @property ranges The ranges, as document offsets, first to last character (inclusive); empty
  *   ranges (`at until at`) for a name not typed yet.
  */
 @Immutable
-data class LinkedEditingRanges(val ranges: List<IntRange>)
+public data class LinkedEditingRanges(val ranges: List<IntRange>)
 
 /**
  * A link in the document, as LSP's `DocumentLink`: a URL, or a reference the language service
  * resolves (an `<include component="…">`). Ctrl+click (Cmd+click on macOS) opens it through
  * [com.aardarch.aardink.ui.CodeEditorLayout]'s `onOpenLink`.
  *
+ * Construct it, and call `copy`, with named arguments: their order is not covered (`docs/API_STABILITY.md`).
+ *
  * @property range The link's text, first to last character (inclusive).
  * @property target What it opens: a URL, or whatever the host's `onOpenLink` understands.
  */
 @Immutable
-data class DocumentLink(val range: IntRange, val target: String)
+public data class DocumentLink(val range: IntRange, val target: String)
 
 /** Finds plain URLs in text, for links no language service reports. */
 internal object UrlDetector {
@@ -101,23 +113,29 @@ internal object UrlDetector {
  * [com.aardarch.aardink.ui.EditorOptions.colorDecorators] the editor draws it as a swatch under
  * its text, and its picker changes it through [LanguageService.colorPresentations].
  *
+ * Construct it, and call `copy`, with named arguments: their order is not covered (`docs/API_STABILITY.md`).
+ *
  * @property range The text that writes the colour, first to last character (inclusive).
  * @property color The colour it means.
  */
 @Immutable
-data class ColorInfo(val range: IntRange, val color: Color)
+public data class ColorInfo(val range: IntRange, val color: Color)
 
 /**
  * One way to write a colour, as LSP's `ColorPresentation`: [label] is the text, and [textEdit],
  * when given, the edit that writes it (otherwise [label] replaces the colour's range).
+ *
+ * Construct it, and call `copy`, with named arguments: their order is not covered (`docs/API_STABILITY.md`).
  */
 @Immutable
-data class ColorPresentation(val label: String, val textEdit: TextEdit? = null)
+public data class ColorPresentation(val label: String, val textEdit: TextEdit? = null)
 
 /**
  * Where the view of a [CodeEditorState] is, as the
  * [CodeEditorLayout][com.aardarch.aardink.ui.CodeEditorLayout] showing it reports it: what Monaco's
  * `getScrollTop`, `getVisibleRanges` and `onDidScrollChange` read. Lengths are in dp.
+ *
+ * Construct it, and call `copy`, with named arguments: their order is not covered (`docs/API_STABILITY.md`).
  *
  * @property scrollTop How far the text is scrolled down.
  * @property scrollLeft How far it is scrolled sideways.
@@ -128,7 +146,7 @@ data class ColorPresentation(val label: String, val textEdit: TextEdit? = null)
  *   out yet are estimated).
  */
 @Immutable
-data class ViewportInfo(
+public data class ViewportInfo(
     val scrollTop: Float = 0f,
     val scrollLeft: Float = 0f,
     val firstVisibleLine: Int = 0,

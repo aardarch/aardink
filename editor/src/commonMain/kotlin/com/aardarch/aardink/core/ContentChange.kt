@@ -28,12 +28,14 @@ package com.aardarch.aardink.core
  * you have the new one. An edit at several carets is several changes; a replacement may be a
  * deletion followed by an insertion at the same offset.
  *
+ * Construct it, and call `copy`, with named arguments: their order is not covered (`docs/API_STABILITY.md`).
+ *
  * @property version The document's version after this change. It only grows; LSP's `version`.
  * @property kind What made the change: an edit, an undo, a redo, or a whole new text.
  * @property isReset The whole text was replaced ([CodeEditorState.loadText]): [insertedText] is
  *   the new text and the other positions describe the whole old text.
  */
-data class ContentChange(
+public data class ContentChange(
     val offset: Int,
     val deletedLength: Int,
     val insertedText: String,
@@ -46,8 +48,12 @@ data class ContentChange(
     val isReset: Boolean = false,
 )
 
-/** Why the selections changed, as [CodeEditorState.addSelectionListener] reports it. */
-enum class SelectionChangeReason {
+/**
+ * Why the selections changed, as [CodeEditorState.addSelectionListener] reports it.
+ *
+ * Open: a minor version may add a member, so write an `else` in a `when` over it.
+ */
+public enum class SelectionChangeReason {
     /** A key moved or extended them (arrows, Home, Ctrl+D, Tab through a snippet), or an input method. */
     Keyboard,
 

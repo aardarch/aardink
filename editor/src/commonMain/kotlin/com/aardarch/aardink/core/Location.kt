@@ -18,6 +18,8 @@ package com.aardarch.aardink.core
 /**
  * Points to a position or range within a specific document or file URI.
  *
+ * Construct it, and call `copy`, with named arguments: their order is not covered (`docs/API_STABILITY.md`).
+ *
  * @param uri Document or file URI (e.g. `"file:///src/Main.kt"`).
  * @param range Document-absolute character range within [uri]. Only meaningful when [uri] is the
  *   caller's own document; for a target in a different, unopened file this is [IntRange.EMPTY]
@@ -27,4 +29,4 @@ package com.aardarch.aardink.core
  * @param column 0-based UTF-16 column of the target's start position, when reported independent
  *   of [range].
  */
-data class Location(val uri: String, val range: IntRange, val line: Int? = null, val column: Int? = null)
+public data class Location(val uri: String, val range: IntRange, val line: Int? = null, val column: Int? = null)

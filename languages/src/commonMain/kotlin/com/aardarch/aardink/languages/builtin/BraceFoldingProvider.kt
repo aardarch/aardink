@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.aardarch.aardink.languages.internal.folding
+package com.aardarch.aardink.languages.builtin
 
 import com.aardarch.aardink.core.CodeDocument
 import com.aardarch.aardink.core.FoldRange
@@ -26,7 +26,7 @@ import com.aardarch.aardink.core.FoldingProvider
  * The string/comment dialect is configurable via the constructor flags so this single provider
  * works for Kotlin, TypeScript, JSON (no comments at all), CSS (no `'…'` chars, no `//`), etc.
  */
-class BraceFoldingProvider(
+public class BraceFoldingProvider(
     private val openChar: Char = '{',
     private val closeChar: Char = '}',
     private val supportsLineComments: Boolean = true,

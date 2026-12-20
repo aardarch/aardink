@@ -28,7 +28,7 @@ import com.aardarch.aardink.core.Token
 import com.aardarch.aardink.languages.BuiltInLanguages
 import com.aardarch.aardink.languages.LanguageDefinition
 import com.aardarch.aardink.languages.LanguageRegistry
-import com.aardarch.aardink.languages.internal.kotlin.KotlinTokenizer
+import com.aardarch.aardink.languages.builtin.KotlinTokenizer
 import kotlinx.browser.document
 import kotlinx.browser.window
 import kotlinx.coroutines.Dispatchers

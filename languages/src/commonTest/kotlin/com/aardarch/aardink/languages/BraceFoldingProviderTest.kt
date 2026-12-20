@@ -16,7 +16,7 @@
 package com.aardarch.aardink.languages
 
 import com.aardarch.aardink.core.CodeDocument
-import com.aardarch.aardink.languages.internal.folding.BraceFoldingProvider
+import com.aardarch.aardink.languages.builtin.BraceFoldingProvider
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue

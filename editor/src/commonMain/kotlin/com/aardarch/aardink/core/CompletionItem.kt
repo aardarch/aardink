@@ -18,6 +18,8 @@ package com.aardarch.aardink.core
 /**
  * A single item in a completion list.
  *
+ * Construct it, and call `copy`, with named arguments: their order is not covered (`docs/API_STABILITY.md`).
+ *
  * @param label Display text shown in the dropdown.
  * @param kind Visual classification controlling the icon shown beside the label.
  * @param insertText Text inserted into the document when the item is accepted. May differ from
@@ -52,7 +54,7 @@ package com.aardarch.aardink.core
  *   caret, accept it first and are then typed after it (LSP's and Monaco's `commitCharacters`).
  *   Not for snippets.
  */
-data class CompletionItem(
+public data class CompletionItem(
     val label: String,
     val kind: CompletionKind,
     val insertText: String,
@@ -70,8 +72,10 @@ data class CompletionItem(
 /**
  * What a [CompletionItem] completes, for its icon: the eight kinds markup languages
  * need, then the rest of Monaco's `CompletionItemKind` (and LSP's) for code.
+ *
+ * Open: a minor version may add a member, so write an `else` in a `when` over it.
  */
-enum class CompletionKind {
+public enum class CompletionKind {
     /** XML element name (e.g. `text`, `layer`). */
     Element,
 

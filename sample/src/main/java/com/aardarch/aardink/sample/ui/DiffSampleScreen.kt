@@ -13,6 +13,8 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+@file:OptIn(ExperimentalAardinkApi::class)
+
 package com.aardarch.aardink.sample.ui
 
 import androidx.activity.compose.BackHandler
@@ -53,6 +55,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
+import com.aardarch.aardink.ExperimentalAardinkApi
 import com.aardarch.aardink.core.rememberCodeEditorState
 import com.aardarch.aardink.core.rememberDiffEditorState
 import com.aardarch.aardink.languages.LanguageDefinition

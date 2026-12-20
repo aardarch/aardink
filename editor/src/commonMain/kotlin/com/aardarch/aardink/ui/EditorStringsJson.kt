@@ -15,6 +15,7 @@
  */
 package com.aardarch.aardink.ui
 
+import com.aardarch.aardink.ExperimentalAardinkApi
 import com.aardarch.aardink.core.DiagnosticSeverity
 import com.aardarch.aardink.core.SymbolKind
 import kotlinx.serialization.json.Json
@@ -31,7 +32,8 @@ import kotlinx.serialization.json.JsonPrimitive
  * words it with the base's [severityName], so a JSON that renames the severities says
  * `problemOnLine` too.
  */
-class JsonEditorStrings internal constructor(
+@ExperimentalAardinkApi
+public class JsonEditorStrings internal constructor(
     private val base: EditorStrings,
     private val parsed: ParsedEditorStrings,
     private val plural: PluralRule,
@@ -41,12 +43,12 @@ class JsonEditorStrings internal constructor(
      * not have, and plural categories CLDR does not have. A key inside an object is named with a dot:
      * `foldedLines.fewer`. The rest of the JSON loaded.
      */
-    val unusedKeys: List<String>,
+    public val unusedKeys: List<String>,
     /**
      * Whether the editor has the plural rules of the `languageTag` given. When it does not, every
      * number is worded with the `other` category.
      */
-    val pluralRulesKnown: Boolean,
+    public val pluralRulesKnown: Boolean,
 ) : EditorStrings() {
     private fun text(key: String, fallback: String): String = parsed.texts[key] ?: fallback
 

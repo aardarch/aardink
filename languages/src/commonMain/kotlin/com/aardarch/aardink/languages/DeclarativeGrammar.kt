@@ -143,7 +143,7 @@ internal fun grammarTokenType(name: String): TokenType = when (name) {
  * **Not supported:** `$1`-style capture groups in guards and `next`, and `$Sn` in a rule's regex.
  * Both stay literal text there, so such a guard or rule never matches.
  */
-class DeclarativeGrammar internal constructor(
+public class DeclarativeGrammar internal constructor(
     internal val states: Map<String, List<Rule>>,
     internal val start: String,
     internal val defaultToken: TokenType,
@@ -152,7 +152,7 @@ class DeclarativeGrammar internal constructor(
      * its own: the grammars it embeds are known by id alone until it is tokenized, and each has
      * [tokenNames] of its own.
      */
-    val tokenNames: Set<String>,
+    public val tokenNames: Set<String>,
     internal val commentSyntax: CommentSyntax? = null,
 ) {
     internal sealed interface Action {
@@ -288,12 +288,12 @@ class DeclarativeGrammar internal constructor(
         val leavesEmbedded: Boolean = action.leavesEmbedded
     }
 
-    companion object {
+    public companion object {
         /**
          * Reads a grammar from [json]. Throws [IllegalArgumentException] for anything it cannot use,
          * naming where it is: `tokenizer.root[3]: lookbehind is not supported: (?<=a)b`.
          */
-        fun parse(json: String): DeclarativeGrammar {
+        public fun parse(json: String): DeclarativeGrammar {
             val root = try {
                 Json.parseToJsonElement(json)
             } catch (e: SerializationException) {

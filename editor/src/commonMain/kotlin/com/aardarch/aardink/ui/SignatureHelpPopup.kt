@@ -42,7 +42,7 @@ import com.aardarch.aardink.core.SignatureHelp
  * to [onOpenLink] with its target; without one, the default, links show as their text.
  */
 @Composable
-fun SignatureHelpPopup(
+public fun SignatureHelpPopup(
     help: SignatureHelp,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,

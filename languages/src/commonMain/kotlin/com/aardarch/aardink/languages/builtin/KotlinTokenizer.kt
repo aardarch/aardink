@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.aardarch.aardink.languages.internal.kotlin
+package com.aardarch.aardink.languages.builtin
 
 import com.aardarch.aardink.core.CommentSyntax
 import com.aardarch.aardink.core.Token
@@ -27,7 +27,7 @@ import com.aardarch.aardink.languages.internal.NUMBER_HEX
 import com.aardarch.aardink.languages.internal.RegexTokenizer
 
 /** Regex-driven Kotlin tokenizer used by [com.aardarch.aardink.languages.BuiltInLanguages.Kotlin]. */
-object KotlinTokenizer : RegexTokenizer() {
+public object KotlinTokenizer : RegexTokenizer() {
 
     private val keywords = setOf(
         "as", "by", "class", "companion", "const", "data", "dynamic",

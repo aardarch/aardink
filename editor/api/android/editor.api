@@ -1,3 +1,9 @@
+public abstract interface annotation class com/aardarch/aardink/ExperimentalAardinkApi : java/lang/annotation/Annotation {
+}
+
+public abstract interface annotation class com/aardarch/aardink/InternalAardinkApi : java/lang/annotation/Annotation {
+}
+
 public final class com/aardarch/aardink/core/CharChange {
 	public static final field $stable I
 	public fun <init> (Lkotlin/ranges/IntRange;Lkotlin/ranges/IntRange;)V
@@ -504,8 +510,6 @@ public final class com/aardarch/aardink/core/DecorationStyle {
 
 public final class com/aardarch/aardink/core/Diagnostic {
 	public static final field $stable I
-	public fun <init> (Lkotlin/ranges/IntRange;ILjava/lang/String;Lcom/aardarch/aardink/core/DiagnosticSeverity;Ljava/lang/String;)V
-	public synthetic fun <init> (Lkotlin/ranges/IntRange;ILjava/lang/String;Lcom/aardarch/aardink/core/DiagnosticSeverity;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun <init> (Lkotlin/ranges/IntRange;Ljava/lang/String;Lcom/aardarch/aardink/core/DiagnosticSeverity;Ljava/lang/String;Ljava/lang/String;Lcom/aardarch/aardink/core/CodeDescription;Ljava/util/Set;Ljava/util/List;)V
 	public synthetic fun <init> (Lkotlin/ranges/IntRange;Ljava/lang/String;Lcom/aardarch/aardink/core/DiagnosticSeverity;Ljava/lang/String;Ljava/lang/String;Lcom/aardarch/aardink/core/CodeDescription;Ljava/util/Set;Ljava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Lkotlin/ranges/IntRange;

@@ -15,7 +15,7 @@
  */
 package com.aardarch.aardink.languages
 
-import com.aardarch.aardink.languages.internal.markdown.MarkdownTokenizer
+import com.aardarch.aardink.languages.builtin.MarkdownTokenizer
 import kotlin.test.Test
 import kotlin.test.assertEquals
 

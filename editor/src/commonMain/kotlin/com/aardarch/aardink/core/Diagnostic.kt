@@ -21,6 +21,8 @@ package com.aardarch.aardink.core
  * Carries a document-absolute [IntRange] so the renderer can draw precise squiggle underlines
  * beneath the exact offending text, which may run over several lines.
  *
+ * Construct it, and call `copy`, with named arguments: their order is not covered (`docs/API_STABILITY.md`).
+ *
  * @property range Document-absolute character range of the problematic text, inclusive of its
  *   last character.
  * @property message What is wrong, shown when the diagnostic is hovered, tapped or reached with F8.
@@ -31,7 +33,7 @@ package com.aardarch.aardink.core
  * @property tags How the text is drawn besides the underline: faded or struck through.
  * @property relatedInformation Other places that bear on it, such as a first declaration.
  */
-data class Diagnostic(
+public data class Diagnostic(
     val range: IntRange,
     val message: String,
     val severity: DiagnosticSeverity,
@@ -41,25 +43,16 @@ data class Diagnostic(
     val tags: Set<DiagnosticTag> = emptySet(),
     val relatedInformation: List<DiagnosticRelatedInformation> = emptyList(),
 ) {
-    /** The 0.6 constructor, with the line [range] starts on, which the editor now works out itself. */
-    @Deprecated(
-        "The line comes from the range; read it with lineIn(document).",
-        ReplaceWith("Diagnostic(range, message, severity, source)"),
-    )
-    constructor(
-        range: IntRange,
-        @Suppress("UNUSED_PARAMETER") lineNumber: Int,
-        message: String,
-        severity: DiagnosticSeverity,
-        source: String? = null,
-    ) : this(range, message, severity, source)
-
     /** The 0-based line of [document] that [range] starts on. */
-    fun lineIn(document: CodeDocument): Int = document.offsetToLineCol(range.first.coerceIn(0, document.length)).first
+    public fun lineIn(document: CodeDocument): Int = document.offsetToLineCol(range.first.coerceIn(0, document.length)).first
 }
 
-/** How bad a [Diagnostic] is, most severe first. */
-enum class DiagnosticSeverity {
+/**
+ * How bad a [Diagnostic] is, most severe first.
+ *
+ * Open: a minor version may add a member, so write an `else` in a `when` over it.
+ */
+public enum class DiagnosticSeverity {
     Error,
     Warning,
     Info,
@@ -68,8 +61,12 @@ enum class DiagnosticSeverity {
     Hint,
 }
 
-/** How a [Diagnostic]'s text is drawn besides its underline, as LSP's `DiagnosticTag`. */
-enum class DiagnosticTag {
+/**
+ * How a [Diagnostic]'s text is drawn besides its underline, as LSP's `DiagnosticTag`.
+ *
+ * Open: a minor version may add a member, so write an `else` in a `when` over it.
+ */
+public enum class DiagnosticTag {
     /** Unused or unreachable code: drawn faded rather than underlined. */
     Unnecessary,
 
@@ -77,8 +74,16 @@ enum class DiagnosticTag {
     Deprecated,
 }
 
-/** Where a [Diagnostic]'s [Diagnostic.code] is explained: LSP's `CodeDescription`. */
-data class CodeDescription(val href: String)
+/**
+ * Where a [Diagnostic]'s [Diagnostic.code] is explained: LSP's `CodeDescription`.
+ *
+ * Construct it, and call `copy`, with named arguments: their order is not covered (`docs/API_STABILITY.md`).
+ */
+public data class CodeDescription(val href: String)
 
-/** Another place that bears on a [Diagnostic], with what it has to do with it: LSP's `DiagnosticRelatedInformation`. */
-data class DiagnosticRelatedInformation(val location: Location, val message: String)
+/**
+ * Another place that bears on a [Diagnostic], with what it has to do with it: LSP's `DiagnosticRelatedInformation`.
+ *
+ * Construct it, and call `copy`, with named arguments: their order is not covered (`docs/API_STABILITY.md`).
+ */
+public data class DiagnosticRelatedInformation(val location: Location, val message: String)

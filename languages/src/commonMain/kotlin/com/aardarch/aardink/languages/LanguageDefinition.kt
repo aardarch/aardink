@@ -31,6 +31,8 @@ import com.aardarch.aardink.languages.internal.configuredService
  * `copy(...)` an existing definition to swap a single component (e.g. a custom tokenizer) while
  * inheriting the rest.
  *
+ * Construct it, and call `copy`, with named arguments: their order is not covered (`docs/API_STABILITY.md`).
+ *
  * @param id Stable identifier (e.g. `"kotlin"`). Used as the registry key.
  * @param displayName Human-readable label for UI (e.g. `"Kotlin"`).
  * @param fileExtensions Lower-case extensions, no leading dot (e.g. `["kt", "kts"]`).
@@ -44,7 +46,7 @@ import com.aardarch.aardink.languages.internal.configuredService
  *   regard to case, with `*` standing for any run of characters. [LanguageRegistry.byFileName]
  *   reads them before the extension.
  */
-data class LanguageDefinition(
+public data class LanguageDefinition(
     val id: String,
     val displayName: String,
     val fileExtensions: List<String>,
@@ -60,13 +62,13 @@ data class LanguageDefinition(
      * Its `comments` replace the tokenizer's, and its fold markers add to the [foldingProvider].
      * A language with no service gets one, and keeps a line's indentation on Enter.
      */
-    fun withConfiguration(configuration: LanguageConfiguration): LanguageDefinition = copy(
+    public fun withConfiguration(configuration: LanguageConfiguration): LanguageDefinition = copy(
         tokenizer = configuration.comments?.let { CommentedTokenizer(tokenizer, it) } ?: tokenizer,
         foldingProvider = configuration.foldingMarkers?.let { foldingProvider.withRegionMarkers(it) } ?: foldingProvider,
         languageService = configuredService(configuration, configuration.comments ?: tokenizer.commentSyntax, languageService),
     )
 
-    companion object {
+    public companion object {
         /**
          * A language built on [base]: [overlay] answers first and [base]'s language service fills in
          * what it does not, by [CompositeLanguageService]'s rules, so a dialect keeps its base's
@@ -75,7 +77,7 @@ data class LanguageDefinition(
          * left out. Everything else comes from [base] unless given: a dialect usually has an [id]
          * and a [tokenizer] (a grammar) of its own.
          */
-        fun extending(
+        public fun extending(
             base: LanguageDefinition,
             overlay: LanguageService,
             inheritCompletions: Boolean = true,

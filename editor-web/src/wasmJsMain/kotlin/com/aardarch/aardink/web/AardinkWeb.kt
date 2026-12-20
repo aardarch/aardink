@@ -49,6 +49,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.platform.Typeface
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.ComposeViewport
+import com.aardarch.aardink.InternalAardinkApi
 import com.aardarch.aardink.core.CodeDescription
 import com.aardarch.aardink.core.CodeDocument
 import com.aardarch.aardink.core.CodeEditorState
@@ -155,7 +156,8 @@ import org.w3c.dom.events.KeyboardEvent
  * markers and decorations) is the model's, and what belongs to the view (options, find, the diff
  * lane's baseline, listeners and actions) is the editor's.
  */
-class AardinkEditorHandle internal constructor(
+@InternalAardinkApi
+public class AardinkEditorHandle internal constructor(
     internal val registry: LanguageRegistry,
     internal val themes: Map<String, EditorTheme>,
     internal val scope: CoroutineScope,
@@ -301,10 +303,11 @@ class AardinkEditorHandle internal constructor(
  * `docs/WEB_INTEGRATION.md`); `:sample-web` holds the reference copy of those wrappers.
  * Call everything from the browser's main thread.
  */
-object AardinkWeb {
+@InternalAardinkApi
+public object AardinkWeb {
 
     /** Keys for [WebEditorOptions.theme]; pass a map of your own to [mount] to add or replace themes. */
-    val builtInThemes: Map<String, EditorTheme> = mapOf(
+    public val builtInThemes: Map<String, EditorTheme> = mapOf(
         "vscode-dark" to EditorThemes.VsCodeDark,
         "vscode-light" to EditorThemes.VsCodeLight,
         "material-dark" to EditorThemes.MaterialDark,
@@ -376,7 +379,7 @@ object AardinkWeb {
      * An editor already showing the text keeps its colours until it next reads those lines: `setValue`
      * reads them all, and an edit only as far as it changes the state.
      */
-    fun registerLanguage(definitionJson: String, providers: WebLanguageProviders = WebLanguageProviders()): String {
+    public fun registerLanguage(definitionJson: String, providers: WebLanguageProviders = WebLanguageProviders()): String {
         val definition = languageFrom(definitionJson, providers, registry, registeredGrammars)
         registry.register(definition)
         registrations.intValue++
@@ -391,8 +394,10 @@ object AardinkWeb {
      * provider does. A name it does not know should get null, which is what no provider answers, so
      * that a template written for this version still works when a later one asks for more.
      */
-    fun registerLanguage(definitionJson: String, dispatcher: suspend (method: String, text: String, argsJson: String) -> String?): String =
-        registerLanguage(definitionJson, dispatchedProviders(dispatcher, providedIn(definitionJson)))
+    public fun registerLanguage(
+        definitionJson: String,
+        dispatcher: suspend (method: String, text: String, argsJson: String) -> String?,
+    ): String = registerLanguage(definitionJson, dispatchedProviders(dispatcher, providedIn(definitionJson)))
 
     /**
      * Connects to the language server at the WebSocket [url], which carries one JSON-RPC message per
@@ -422,7 +427,7 @@ object AardinkWeb {
      *
      * Returns the handle to end it with: `dispose()` closes each document and shuts the server down.
      */
-    fun connectLanguageServer(url: String, languageId: String): DisposableHandle =
+    public fun connectLanguageServer(url: String, languageId: String): DisposableHandle =
         connectLanguageServer(url, languageId) { WebSocketLspTransport.connect(it) }
 
     /** [connectLanguageServer] over whatever [connect] opens. */
@@ -448,7 +453,7 @@ object AardinkWeb {
      *
      * Returns the handle to end it with.
      */
-    fun registerInlineCompletionsProvider(
+    public fun registerInlineCompletionsProvider(
         languageId: String,
         provider: suspend (text: String, line: Int, column: Int) -> String?,
     ): DisposableHandle {
@@ -466,7 +471,7 @@ object AardinkWeb {
      * for a `"type": "light"` theme and `vscode-dark` otherwise. Throws [IllegalArgumentException]
      * for JSON it cannot read.
      */
-    fun registerTheme(name: String, themeJson: String) {
+    public fun registerTheme(name: String, themeJson: String) {
         registeredThemes[name] = themeFrom(themeJson, registeredThemes)
         registrations.intValue++
     }
@@ -486,7 +491,7 @@ object AardinkWeb {
      * leaves them. Throws [IllegalArgumentException] when [json] is not a JSON object. Returns
      * the handle that takes them away again.
      */
-    fun registerStrings(tag: String, json: String): DisposableHandle {
+    public fun registerStrings(tag: String, json: String): DisposableHandle {
         EditorStrings.fromJson(json, tag)
         val key = languageTagKey(tag)
         val entry = RegisteredStrings(tag, json)
@@ -519,7 +524,7 @@ object AardinkWeb {
      * that are not a TrueType or OpenType file (or collection) by their first four, as a page served
      * in place of a missing file is not.
      */
-    fun registerFont(name: String, bytes: ByteArray) {
+    public fun registerFont(name: String, bytes: ByteArray) {
         require(isFontFile(bytes)) { "$name: not a TrueType or OpenType font" }
         registeredFonts[name] = SharedFont(name, bytes)
         registrations.intValue++
@@ -541,7 +546,7 @@ object AardinkWeb {
      *
      * Returns immediately; the first frame renders on the next animation frame.
      */
-    fun mount(
+    public fun mount(
         containerId: String,
         initialText: String,
         options: WebEditorOptions = WebEditorOptions(),
@@ -563,7 +568,7 @@ object AardinkWeb {
      * @throws IllegalStateException if [model] is disposed, or shown in another editor: a model shows
      *   in one editor at a time.
      */
-    fun mount(
+    public fun mount(
         containerId: String,
         model: AardinkModelHandle?,
         options: WebEditorOptions = WebEditorOptions(),
@@ -616,7 +621,7 @@ object AardinkWeb {
      * editor can show (the host's diagnostics, the diff lane's baseline, a find panel's state, a
      * workspace search and links) is not shown on a side.
      */
-    fun mountDiff(
+    public fun mountDiff(
         containerId: String,
         original: String,
         modified: String,
@@ -666,7 +671,7 @@ object AardinkWeb {
      *
      * @throws IllegalStateException if either model is disposed or shown in an editor other than its side.
      */
-    fun diffSetModels(diff: AardinkDiffHandle, original: AardinkModelHandle, modified: AardinkModelHandle) {
+    public fun diffSetModels(diff: AardinkDiffHandle, original: AardinkModelHandle, modified: AardinkModelHandle) {
         require(original !== modified) { "The diff editor's two sides need two models" }
         checkShowable(original, except = diff.original)
         checkShowable(modified, except = diff.modified)
@@ -693,7 +698,7 @@ object AardinkWeb {
     }
 
     /** The two models [diff] shows, original first. */
-    fun diffModels(diff: AardinkDiffHandle): Pair<AardinkModelHandle, AardinkModelHandle> =
+    public fun diffModels(diff: AardinkDiffHandle): Pair<AardinkModelHandle, AardinkModelHandle> =
         diff.original.model.value to diff.modified.model.value
 
     // ── Models ───────────────────────────────────────────────────────────────
@@ -715,7 +720,7 @@ object AardinkWeb {
      *
      * @throws IllegalArgumentException if a live model has [uri] already.
      */
-    fun createModel(text: String, languageId: String? = null, uri: String? = null): AardinkModelHandle {
+    public fun createModel(text: String, languageId: String? = null, uri: String? = null): AardinkModelHandle {
         require(uri == null || uri !in liveModels) { "A model with the uri '$uri' exists already" }
         val language = languageId ?: uri?.let { registry.byFileName(it.substringBefore('?').substringBefore('#'))?.id } ?: "plaintext"
         return newModel(text, language, uri, registry)
@@ -750,17 +755,17 @@ object AardinkWeb {
     }
 
     /** The live model with [uri], as Monaco's `getModel(uri)`, or null. */
-    fun modelByUri(uri: String): AardinkModelHandle? = liveModels[uri]
+    public fun modelByUri(uri: String): AardinkModelHandle? = liveModels[uri]
 
     /** Every live model, as Monaco's `getModels()`, in the order they were made. */
-    fun models(): List<AardinkModelHandle> = liveModels.values.toList()
+    public fun models(): List<AardinkModelHandle> = liveModels.values.toList()
 
     /**
      * Disposes [model], as Monaco's `model.dispose()`: [onWillDisposeModel] hears of it first, an
      * editor showing it then shows no model, a server following it closes it, and its background work
      * stops. Safe to call more than once.
      */
-    fun disposeModel(model: AardinkModelHandle) {
+    public fun disposeModel(model: AardinkModelHandle) {
         if (model.disposed.value) return
         model.onWillDispose?.invoke()
         model.onWillDispose = null
@@ -773,18 +778,18 @@ object AardinkWeb {
     }
 
     /** Whether [disposeModel] has run for [model]. */
-    fun isModelDisposed(model: AardinkModelHandle): Boolean = model.disposed.value
+    public fun isModelDisposed(model: AardinkModelHandle): Boolean = model.disposed.value
 
     /** [model]'s text. */
-    fun getModelValue(model: AardinkModelHandle): String = model.state.document.text
+    public fun getModelValue(model: AardinkModelHandle): String = model.state.document.text
 
     /** Replaces [model]'s text and clears its undo history, as Monaco's `model.setValue`. */
-    fun setModelValue(model: AardinkModelHandle, text: String) {
+    public fun setModelValue(model: AardinkModelHandle, text: String) {
         model.state.loadText(text)
     }
 
     /** The 1-based [line]'s text in [model], without its line break; "" for a line it does not have. */
-    fun getModelLineContent(model: AardinkModelHandle, line: Int): String {
+    public fun getModelLineContent(model: AardinkModelHandle, line: Int): String {
         val document = model.state.document
         return if (line in 1..document.lineCount) document.lineText(line - 1) else ""
     }
@@ -793,7 +798,7 @@ object AardinkWeb {
      * What [model] is, as JSON: `{ uri, id, languageId, lineCount, versionId, alternativeVersionId,
      * disposed }`, Monaco's getters in one call.
      */
-    fun modelInfoJson(model: AardinkModelHandle): String = buildJsonObject {
+    public fun modelInfoJson(model: AardinkModelHandle): String = buildJsonObject {
         put("uri", model.uri)
         put("id", model.id)
         put("languageId", model.languageId.value)
@@ -808,7 +813,7 @@ object AardinkWeb {
      * stay, the editor showing it unfolds, and servers take it up or let it go as the new language
      * says. An id this page does not know shows as plain text, though a server for it still follows it.
      */
-    fun setModelLanguage(model: AardinkModelHandle, languageId: String) {
+    public fun setModelLanguage(model: AardinkModelHandle, languageId: String) {
         if (model.disposed.value || languageId == model.languageId.value) return
         model.languageId.value = languageId
         val language = resolveLanguage(model.registry, languageId)
@@ -827,7 +832,7 @@ object AardinkWeb {
      * [WebDiagnostic], as [owner]'s in [model], whether an editor shows it or not; see
      * [setDiagnosticsForOwner].
      */
-    fun setModelMarkersJson(model: AardinkModelHandle, owner: String, diagnosticsJson: String) {
+    public fun setModelMarkersJson(model: AardinkModelHandle, owner: String, diagnosticsJson: String) {
         val list = toDiagnostics(model.state.document, parseDiagnostics(diagnosticsJson))
         if (list.isEmpty()) model.ownerDiagnostics.remove(owner) else model.ownerDiagnostics[owner] = list
     }
@@ -837,22 +842,22 @@ object AardinkWeb {
      * at once for each edit, as Monaco's `onDidChangeContent`, with `{ versionId, isUndoing, isRedoing,
      * isFlush, changes }` as JSON, the changes as [onContentChange] reports them.
      */
-    fun onDidChangeModelContent(model: AardinkModelHandle, callback: ((eventJson: String) -> Unit)?) {
+    public fun onDidChangeModelContent(model: AardinkModelHandle, callback: ((eventJson: String) -> Unit)?) {
         model.onDidChangeContent = callback
     }
 
     /** Registers [model]'s one listener for [disposeModel], called before it is disposed; `null` removes it. */
-    fun onWillDisposeModel(model: AardinkModelHandle, callback: (() -> Unit)?) {
+    public fun onWillDisposeModel(model: AardinkModelHandle, callback: (() -> Unit)?) {
         model.onWillDispose = callback
     }
 
     /** Registers the one listener for each new model, editors' own included, as Monaco's `onDidCreateModel`; `null` removes it. */
-    fun onDidCreateModel(callback: ((AardinkModelHandle) -> Unit)?) {
+    public fun onDidCreateModel(callback: ((AardinkModelHandle) -> Unit)?) {
         onDidCreateModel = callback
     }
 
     /** The model [handle] shows, as Monaco's `editor.getModel()`; null while it shows none. */
-    fun editorModel(handle: AardinkEditorHandle): AardinkModelHandle? = handle.model.value.takeIf { handle.hasModel.value }
+    public fun editorModel(handle: AardinkEditorHandle): AardinkModelHandle? = handle.model.value.takeIf { handle.hasModel.value }
 
     /**
      * Shows [model] in [handle], as Monaco's `editor.setModel`: the editor closes its popups and
@@ -862,7 +867,7 @@ object AardinkWeb {
      *
      * @throws IllegalStateException if [model] is disposed, or shown in another editor.
      */
-    fun setEditorModel(handle: AardinkEditorHandle, model: AardinkModelHandle?) {
+    public fun setEditorModel(handle: AardinkEditorHandle, model: AardinkModelHandle?) {
         if (handle.disposed.value) return
         val old = handle.model.value
         val hadModel = handle.hasModel.value
@@ -900,7 +905,7 @@ object AardinkWeb {
     }
 
     /** Registers [handle]'s one listener for [setEditorModel], called with `{ oldModelUrl, newModelUrl }` as JSON; `null` removes it. */
-    fun onDidChangeModel(handle: AardinkEditorHandle, callback: ((eventJson: String) -> Unit)?) {
+    public fun onDidChangeModel(handle: AardinkEditorHandle, callback: ((eventJson: String) -> Unit)?) {
         handle.onDidChangeModel = callback
     }
 
@@ -909,7 +914,7 @@ object AardinkWeb {
      * 1-based), the line at the top and how far into it, the horizontal scroll and the folds, as JSON,
      * or `"null"` while it shows no model. Give it to [restoreViewStateJson] after showing the model again.
      */
-    fun saveViewStateJson(handle: AardinkEditorHandle): String {
+    public fun saveViewStateJson(handle: AardinkEditorHandle): String {
         if (!handle.hasModel.value) return "null"
         val saved = handle.state.value.saveViewState()
         return buildJsonObject {
@@ -927,7 +932,7 @@ object AardinkWeb {
     }
 
     /** Puts back what [saveViewStateJson] returned, as Monaco's `restoreViewState`; `"null"` or what it cannot read does nothing. */
-    fun restoreViewStateJson(handle: AardinkEditorHandle, viewStateJson: String) {
+    public fun restoreViewStateJson(handle: AardinkEditorHandle, viewStateJson: String) {
         if (!handle.hasModel.value) return
         val root = runCatching { json.parseToJsonElement(viewStateJson) }.getOrNull() as? JsonObject ?: return
         val state = handle.state.value
@@ -963,7 +968,7 @@ object AardinkWeb {
      * where one has that name for a language server) and where in it, Monaco's `IRange` as JSON
      * (1-based, an empty range for a place); `null` removes it, and nothing opens another file then.
      */
-    fun onOpenEditor(callback: ((source: AardinkEditorHandle, uri: String, rangeJson: String) -> Unit)?) {
+    public fun onOpenEditor(callback: ((source: AardinkEditorHandle, uri: String, rangeJson: String) -> Unit)?) {
         onOpenEditor = callback
     }
 
@@ -1001,19 +1006,19 @@ object AardinkWeb {
     }
 
     /** Replaces the original text, the modified text, or both, clearing each one's undo history, as [setValue] does. `null` leaves a side as it is. */
-    fun diffSetValues(diff: AardinkDiffHandle, original: String?, modified: String?) {
+    public fun diffSetValues(diff: AardinkDiffHandle, original: String?, modified: String?) {
         original?.let { setValue(diff.original, it) }
         modified?.let { setValue(diff.modified, it) }
     }
 
     /** The changes of the last diff as a JSON array of Monaco's `ILineChange`, 1-based; empty until the first diff lands. */
-    fun diffLineChangesJson(diff: AardinkDiffHandle): String = diff.lineChangesJson
+    public fun diffLineChangesJson(diff: AardinkDiffHandle): String = diff.lineChangesJson
 
     /**
      * Moves the caret of the modified editor to the next change, or the previous, and shows it in the
      * middle, going round at either end. Returns false when there is no change.
      */
-    fun diffGoTo(diff: AardinkDiffHandle, next: Boolean): Boolean =
+    public fun diffGoTo(diff: AardinkDiffHandle, next: Boolean): Boolean =
         diff.state.modified.execute(if (next) EditorCommand.NextChange else EditorCommand.PreviousChange)
 
     /**
@@ -1021,7 +1026,7 @@ object AardinkWeb {
      * text, as one undo step. Returns whether the text changed: false for an index there is no change
      * at, a read-only editor, or text edited since the diff.
      */
-    fun diffRevert(diff: AardinkDiffHandle, index: Int): Boolean {
+    public fun diffRevert(diff: AardinkDiffHandle, index: Int): Boolean {
         val change = diff.state.changes.getOrNull(index) ?: return false
         val before = diff.state.modified.textVersion
         diff.state.revert(change)
@@ -1033,7 +1038,7 @@ object AardinkWeb {
      * one editor: the editor options to both sides, and the diff editor's own, `hideUnchangedRegions`
      * key by key.
      */
-    fun diffUpdateOptions(diff: AardinkDiffHandle, patchJson: String) {
+    public fun diffUpdateOptions(diff: AardinkDiffHandle, patchJson: String) {
         val patch = json.parseToJsonElement(patchJson).jsonObject
         patchOptions(diff.original, patchJson)
         patchOptions(diff.modified, patchJson)
@@ -1047,12 +1052,12 @@ object AardinkWeb {
     }
 
     /** Registers the single listener for a finished diff, replacing any previous one; `null` removes it. */
-    fun onDidUpdateDiff(diff: AardinkDiffHandle, callback: (() -> Unit)?) {
+    public fun onDidUpdateDiff(diff: AardinkDiffHandle, callback: (() -> Unit)?) {
         diff.onDidUpdateDiff = callback
     }
 
     /** Stops the diff editor and both its editors, as [dispose] does one. Safe to call more than once. */
-    fun diffDispose(diff: AardinkDiffHandle) {
+    public fun diffDispose(diff: AardinkDiffHandle) {
         if (diff.disposed) return
         diff.disposed = true
         diff.diffListener?.let(diff.state::removeDiffListener)
@@ -1107,13 +1112,13 @@ object AardinkWeb {
     }
 
     /** The editor's current text. */
-    fun getValue(handle: AardinkEditorHandle): String = handle.state.value.document.text
+    public fun getValue(handle: AardinkEditorHandle): String = handle.state.value.document.text
 
     /**
      * Replaces the whole text and clears undo history, like Monaco's `setValue`. Fires `onChange`.
      * For a replacement the user can undo, use [replaceValue]. With no model shown, nothing happens.
      */
-    fun setValue(handle: AardinkEditorHandle, text: String) {
+    public fun setValue(handle: AardinkEditorHandle, text: String) {
         if (handle.hasModel.value) handle.state.value.loadText(text)
     }
 
@@ -1125,7 +1130,8 @@ object AardinkWeb {
      * [getAlternativeVersionId] to its value then. Works in a read-only editor, as [setValue] does.
      * Returns whether the text changed.
      */
-    fun replaceValue(handle: AardinkEditorHandle, text: String): Boolean = handle.hasModel.value && handle.state.value.replaceText(text)
+    public fun replaceValue(handle: AardinkEditorHandle, text: String): Boolean =
+        handle.hasModel.value && handle.state.value.replaceText(text)
 
     /**
      * Applies [edits] as one undo step, keeping the history, as Monaco's `executeEdits`: each is
@@ -1139,7 +1145,7 @@ object AardinkWeb {
      *
      * @throws IllegalArgumentException if two edits overlap.
      */
-    fun executeEdits(handle: AardinkEditorHandle, edits: List<WebEdit>, endSelections: List<WebSelection>? = null): Boolean {
+    public fun executeEdits(handle: AardinkEditorHandle, edits: List<WebEdit>, endSelections: List<WebSelection>? = null): Boolean {
         if (handle.options.value.readOnly || handle.readOnlyOverride || !handle.hasModel.value) return false
         val state = handle.state.value
         val document = state.document
@@ -1190,7 +1196,7 @@ object AardinkWeb {
      *
      * @throws IllegalArgumentException for JSON that is not that, or edits that overlap.
      */
-    fun executeEditsJson(handle: AardinkEditorHandle, editsJson: String, endSelectionsJson: String = "null"): Boolean = executeEdits(
+    public fun executeEditsJson(handle: AardinkEditorHandle, editsJson: String, endSelectionsJson: String = "null"): Boolean = executeEdits(
         handle,
         json.decodeFromString(editsJsonSerializer, editsJson),
         json.decodeFromString(selectionsJsonSerializer.nullable, endSelectionsJson),
@@ -1208,13 +1214,13 @@ object AardinkWeb {
     }
 
     /** The options currently in effect. */
-    fun currentOptions(handle: AardinkEditorHandle): WebEditorOptions = handle.options.value
+    public fun currentOptions(handle: AardinkEditorHandle): WebEditorOptions = handle.options.value
 
     /**
      * Replaces every option. Changing [WebEditorOptions.language] sets the shown model's language,
      * as [setModelLanguage] does: the text, the selection and the undo history stay.
      */
-    fun updateOptions(handle: AardinkEditorHandle, options: WebEditorOptions) {
+    public fun updateOptions(handle: AardinkEditorHandle, options: WebEditorOptions) {
         val languageChanged = options.language != handle.options.value.language
         handle.options.value = options
         if (languageChanged && handle.hasModel.value) setModelLanguage(handle.model.value, options.language)
@@ -1231,20 +1237,20 @@ object AardinkWeb {
      * fields) on top of the current ones — the shape of Monaco's `updateOptions(partial)`.
      * Unknown keys are ignored.
      */
-    fun patchOptions(handle: AardinkEditorHandle, patchJson: String) {
+    public fun patchOptions(handle: AardinkEditorHandle, patchJson: String) {
         val current = json.encodeToJsonElement(handle.options.value).jsonObject
         val patch = json.parseToJsonElement(patchJson).jsonObject
         updateOptions(handle, json.decodeFromJsonElement(WebEditorOptions.serializer(), JsonObject(current + patch)))
     }
 
     /** Parses a JSON object of [WebEditorOptions] fields; missing fields take their defaults. */
-    fun parseOptions(optionsJson: String): WebEditorOptions = json.decodeFromString(WebEditorOptions.serializer(), optionsJson)
+    public fun parseOptions(optionsJson: String): WebEditorOptions = json.decodeFromString(WebEditorOptions.serializer(), optionsJson)
 
     /**
      * Registers the single content listener, replacing any previous one; `null` removes it.
      * Called with the full text after every change, typed or programmatic, once per frame at most.
      */
-    fun onChange(handle: AardinkEditorHandle, callback: ((String) -> Unit)?) {
+    public fun onChange(handle: AardinkEditorHandle, callback: ((String) -> Unit)?) {
         handle.onChange = callback
     }
 
@@ -1258,7 +1264,7 @@ object AardinkWeb {
      * text as it was just before that change. Apply them in order to the previous text and you
      * have this one. Several edits within one frame are reported together.
      */
-    fun onContentChange(
+    public fun onContentChange(
         handle: AardinkEditorHandle,
         callback: ((text: String, versionId: Int, kind: String, changesJson: String) -> Unit)?,
     ) {
@@ -1272,30 +1278,30 @@ object AardinkWeb {
      * `"pointer"`, `"edit"`, `"undo"`, `"redo"`, `"flush"` and `"api"`; `source` Monaco's
      * `"keyboard"`, `"mouse"`, `"api"` or `"model"` (an edit moved them).
      */
-    fun onSelectionChange(handle: AardinkEditorHandle, callback: ((eventJson: String) -> Unit)?) {
+    public fun onSelectionChange(handle: AardinkEditorHandle, callback: ((eventJson: String) -> Unit)?) {
         handle.onSelectionChange = callback
     }
 
     /** Registers the single focus listener, replacing any previous one: true when the text gains the keyboard focus, false when it loses it. */
-    fun onFocusChange(handle: AardinkEditorHandle, callback: ((focused: Boolean) -> Unit)?) {
+    public fun onFocusChange(handle: AardinkEditorHandle, callback: ((focused: Boolean) -> Unit)?) {
         handle.onFocusChange = callback
     }
 
     /** The primary caret, 1-based, as Monaco's `getPosition`. */
-    fun getPosition(handle: AardinkEditorHandle): WebPosition {
+    public fun getPosition(handle: AardinkEditorHandle): WebPosition {
         val document = handle.state.value.document
         val (line, column) = document.offsetToLineCol(handle.state.value.selection.end)
         return WebPosition(line + 1, column + 1)
     }
 
     /** [getPosition] as JSON. */
-    fun getPositionJson(handle: AardinkEditorHandle): String = json.encodeToString(WebPosition.serializer(), getPosition(handle))
+    public fun getPositionJson(handle: AardinkEditorHandle): String = json.encodeToString(WebPosition.serializer(), getPosition(handle))
 
     /**
      * Places a single caret at a 1-based [line] and [column], clamped to the document, as Monaco's
      * `setPosition`; it does not scroll (see [navigateTo] for that).
      */
-    fun setPosition(handle: AardinkEditorHandle, line: Int, column: Int) {
+    public fun setPosition(handle: AardinkEditorHandle, line: Int, column: Int) {
         val state = handle.state.value
         state.selection = TextRange(offsetOf(state.document, line, column))
     }
@@ -1309,7 +1315,7 @@ object AardinkWeb {
      * `editor.action.insertSnippet` takes [payloadJson] `{ "snippet": "..." }`. Returns whether it
      * ran.
      */
-    fun trigger(handle: AardinkEditorHandle, actionId: String, payloadJson: String? = null): Boolean {
+    public fun trigger(handle: AardinkEditorHandle, actionId: String, payloadJson: String? = null): Boolean {
         handle.hostActions.lastOrNull { it.id == actionId }?.let {
             it.run()
             return true
@@ -1334,11 +1340,11 @@ object AardinkWeb {
     }
 
     /** Whether [trigger] would run [actionId] now: Monaco's `IEditorAction.isSupported`. */
-    fun canTrigger(handle: AardinkEditorHandle, actionId: String): Boolean = handle.hostActions.any { it.id == actionId } ||
+    public fun canTrigger(handle: AardinkEditorHandle, actionId: String): Boolean = handle.hostActions.any { it.id == actionId } ||
         (MonacoActions.command(actionId)?.let { handle.state.value.canExecute(it) } ?: false)
 
     /** The label of an action by its id, the host's or the editor's own; null for an id neither has. */
-    fun actionLabel(handle: AardinkEditorHandle, actionId: String): String? =
+    public fun actionLabel(handle: AardinkEditorHandle, actionId: String): String? =
         handle.hostActions.lastOrNull { it.id == actionId }?.label ?: MonacoActions.label(actionId)
 
     /**
@@ -1347,7 +1353,7 @@ object AardinkWeb {
      * cannot read are skipped), and from the right-click menu when [inContextMenu]. Adding an id
      * again replaces it.
      */
-    fun addAction(
+    public fun addAction(
         handle: AardinkEditorHandle,
         id: String,
         label: String,
@@ -1360,7 +1366,7 @@ object AardinkWeb {
     }
 
     /** Removes an action [addAction] or [addCommand] added. */
-    fun removeAction(handle: AardinkEditorHandle, id: String) {
+    public fun removeAction(handle: AardinkEditorHandle, id: String) {
         handle.hostActions.removeAll { it.id == id }
     }
 
@@ -1373,7 +1379,7 @@ object AardinkWeb {
      * then starts the host's chords only, not the editor's own with the same first key.
      * Returns the command's id, for [trigger] and [removeAction]; null for a key it cannot read.
      */
-    fun addCommand(handle: AardinkEditorHandle, keybinding: String, run: () -> Unit): String? {
+    public fun addCommand(handle: AardinkEditorHandle, keybinding: String, run: () -> Unit): String? {
         val chord = parseKeybinding(keybinding) ?: return null
         val id = "aardink.command.${handle.nextCommandId++}"
         handle.hostActions += WebAction(id, id, listOf(chord), inContextMenu = false, run = run)
@@ -1381,14 +1387,14 @@ object AardinkWeb {
     }
 
     /** Scrolls a 1-based [line] into view, to the middle when [center], without moving the caret: Monaco's `revealLine` and `revealLineInCenter`. */
-    fun revealLine(handle: AardinkEditorHandle, line: Int, center: Boolean = false) {
+    public fun revealLine(handle: AardinkEditorHandle, line: Int, center: Boolean = false) {
         val state = handle.state.value
         val document = state.document
         state.execute(EditorCommand.Reveal(document.lineStart((line - 1).coerceIn(0, document.lineCount - 1)), center))
     }
 
     /** Scrolls a 1-based position into view, to the middle when [center], without moving the caret: Monaco's `revealRange` by its start. */
-    fun revealPosition(handle: AardinkEditorHandle, line: Int, column: Int, center: Boolean = false) {
+    public fun revealPosition(handle: AardinkEditorHandle, line: Int, column: Int, center: Boolean = false) {
         val state = handle.state.value
         state.execute(EditorCommand.Reveal(offsetOf(state.document, line, column), center))
     }
@@ -1429,7 +1435,7 @@ object AardinkWeb {
     }.toString()
 
     /** Registers the single caret listener (1-based line and column), replacing any previous one. */
-    fun onCursorChange(handle: AardinkEditorHandle, callback: ((line: Int, column: Int) -> Unit)?) {
+    public fun onCursorChange(handle: AardinkEditorHandle, callback: ((line: Int, column: Int) -> Unit)?) {
         handle.onCursorChange = callback
     }
 
@@ -1438,7 +1444,7 @@ object AardinkWeb {
      * own; `null` goes back to the language's own. Either way they move along with the text as
      * it is edited, until the next list.
      */
-    fun setDiagnostics(handle: AardinkEditorHandle, diagnostics: List<WebDiagnostic>?) {
+    public fun setDiagnostics(handle: AardinkEditorHandle, diagnostics: List<WebDiagnostic>?) {
         handle.diagnostics.value = diagnostics?.let { toDiagnostics(handle.state.value.document, it) }
     }
 
@@ -1481,7 +1487,7 @@ object AardinkWeb {
         runCatching { json.decodeFromString(diagnosticsJsonSerializer, diagnosticsJson) }.getOrDefault(emptyList())
 
     /** Parses a JSON array of [WebDiagnostic], or `null`, and shows it; see [setDiagnostics]. */
-    fun setDiagnosticsJson(handle: AardinkEditorHandle, diagnosticsJson: String) {
+    public fun setDiagnosticsJson(handle: AardinkEditorHandle, diagnosticsJson: String) {
         setDiagnostics(handle, json.decodeFromString(diagnosticsJsonSerializer.nullable, diagnosticsJson))
     }
 
@@ -1491,20 +1497,20 @@ object AardinkWeb {
      * removes the owner. The owner `"language"` stands for the language's own: setting it replaces
      * them. Separate from [setDiagnostics], which replaces everything.
      */
-    fun setDiagnosticsForOwner(handle: AardinkEditorHandle, owner: String, diagnostics: List<WebDiagnostic>) {
+    public fun setDiagnosticsForOwner(handle: AardinkEditorHandle, owner: String, diagnostics: List<WebDiagnostic>) {
         val list = toDiagnostics(handle.state.value.document, diagnostics)
         if (list.isEmpty()) handle.ownerDiagnostics.remove(owner) else handle.ownerDiagnostics[owner] = list
     }
 
     /** [setDiagnosticsForOwner] from a JSON array of [WebDiagnostic]. */
-    fun setDiagnosticsForOwnerJson(handle: AardinkEditorHandle, owner: String, diagnosticsJson: String) {
+    public fun setDiagnosticsForOwnerJson(handle: AardinkEditorHandle, owner: String, diagnosticsJson: String) {
         setDiagnosticsForOwner(handle, owner, parseDiagnostics(diagnosticsJson))
     }
 
     // ── The view ─────────────────────────────────────────────────────────────
 
     /** The lines on screen, Monaco's `getVisibleRanges`: a JSON array of one [WebRange], 1-based. */
-    fun getVisibleRangesJson(handle: AardinkEditorHandle): String {
+    public fun getVisibleRangesJson(handle: AardinkEditorHandle): String {
         val state = handle.state.value
         val viewport = state.viewport
         val document = state.document
@@ -1514,22 +1520,22 @@ object AardinkWeb {
     }
 
     /** How far the text is scrolled down, in CSS pixels: Monaco's `getScrollTop`. */
-    fun getScrollTop(handle: AardinkEditorHandle): Double = handle.state.value.viewport.scrollTop.toDouble()
+    public fun getScrollTop(handle: AardinkEditorHandle): Double = handle.state.value.viewport.scrollTop.toDouble()
 
     /** Scrolls the text so [top] (CSS pixels) is at the top of the view: Monaco's `setScrollTop`. */
-    fun setScrollTop(handle: AardinkEditorHandle, top: Double) {
+    public fun setScrollTop(handle: AardinkEditorHandle, top: Double) {
         handle.state.value.execute(EditorCommand.ScrollTo(top.toFloat()))
     }
 
     /** The height of all the text, in CSS pixels: Monaco's `getScrollHeight`. */
-    fun getScrollHeight(handle: AardinkEditorHandle): Double = handle.state.value.viewport.contentHeight.toDouble()
+    public fun getScrollHeight(handle: AardinkEditorHandle): Double = handle.state.value.viewport.contentHeight.toDouble()
 
     /**
      * Registers the single scroll listener, replacing any previous one: called with JSON
      * `{ scrollTop, scrollLeft, scrollHeight }` (CSS pixels) as the text scrolls, as Monaco's
      * `onDidScrollChange`.
      */
-    fun onScrollChange(handle: AardinkEditorHandle, callback: ((String) -> Unit)?) {
+    public fun onScrollChange(handle: AardinkEditorHandle, callback: ((String) -> Unit)?) {
         handle.onScrollChange = callback
     }
 
@@ -1540,7 +1546,7 @@ object AardinkWeb {
      * language server, so a listener decides for itself what is safe to follow. With no listener,
      * `http` and `https` links open in a new tab with `noopener`, and anything else does nothing.
      */
-    fun onOpenLink(handle: AardinkEditorHandle, callback: ((target: String) -> Unit)?) {
+    public fun onOpenLink(handle: AardinkEditorHandle, callback: ((target: String) -> Unit)?) {
         handle.onOpenLink = callback
     }
 
@@ -1551,7 +1557,7 @@ object AardinkWeb {
      * `{ query, isRegex, isCaseSensitive, matchWholeWord }`, the query being the selection on one
      * line, else the find panel's. With no listener the key is left to the page.
      */
-    fun onSearchWorkspace(handle: AardinkEditorHandle, callback: ((json: String) -> Unit)?) {
+    public fun onSearchWorkspace(handle: AardinkEditorHandle, callback: ((json: String) -> Unit)?) {
         handle.onSearchWorkspace.value = callback
     }
 
@@ -1568,7 +1574,7 @@ object AardinkWeb {
      * Monaco's `layout()`: the editor measures its container again now. It follows the container's
      * size by itself, so this is only needed when something it cannot see moved it.
      */
-    fun layout(handle: AardinkEditorHandle) {
+    public fun layout(handle: AardinkEditorHandle) {
         if (!handle.disposed.value) dispatchResize()
     }
 
@@ -1578,7 +1584,7 @@ object AardinkWeb {
      * collected: 500 ms after the editor appears, and after each pause in typing. Not called while
      * the host's list from [setDiagnostics] is shown.
      */
-    fun onDiagnosticsChange(handle: AardinkEditorHandle, callback: ((String) -> Unit)?) {
+    public fun onDiagnosticsChange(handle: AardinkEditorHandle, callback: ((String) -> Unit)?) {
         handle.onDiagnosticsChange = callback
     }
 
@@ -1588,7 +1594,7 @@ object AardinkWeb {
      * (another file, a setting). They reach [onDiagnosticsChange] as usual. Does nothing while the
      * host's list from [setDiagnostics] is shown.
      */
-    fun revalidate(handle: AardinkEditorHandle) {
+    public fun revalidate(handle: AardinkEditorHandle) {
         handle.revalidations.intValue++
         handle.state.value.revalidate()
     }
@@ -1605,7 +1611,7 @@ object AardinkWeb {
      * `#rgba`, `#rrggbb`, `#rrggbbaa`). The ranges follow the edits made after, and the text with
      * them. The npm package's `deltaDecorations` and `createDecorationsCollection` are built on this.
      */
-    fun setDecorationsJson(handle: AardinkEditorHandle, owner: String, decorationsJson: String) {
+    public fun setDecorationsJson(handle: AardinkEditorHandle, owner: String, decorationsJson: String) {
         val state = handle.state.value
         val list = (parsedJson(decorationsJson) as? JsonArray).orEmpty().mapNotNull { element ->
             val item = element as? JsonObject ?: return@mapNotNull null
@@ -1620,7 +1626,7 @@ object AardinkWeb {
     }
 
     /** [owner]'s decorations' ranges as they are now, a JSON array of [WebRange] in the order they were set. */
-    fun getDecorationRangesJson(handle: AardinkEditorHandle, owner: String): String {
+    public fun getDecorationRangesJson(handle: AardinkEditorHandle, owner: String): String {
         val state = handle.state.value
         val ranges = state.decorations(owner).map { webRange(state.document, it.range) }
         return json.encodeToString(rangesJsonSerializer, ranges)
@@ -1675,7 +1681,7 @@ object AardinkWeb {
      * tree in document order, its ranges moved along with the edits since. Empty until the first
      * answer, about 300 ms after the editor appears and after each pause in typing.
      */
-    fun getDocumentSymbolsJson(handle: AardinkEditorHandle): String {
+    public fun getDocumentSymbolsJson(handle: AardinkEditorHandle): String {
         val state = handle.state.value
         return json.encodeToString(symbolsJsonSerializer, toWebSymbols(state.document, state.symbols))
     }
@@ -1685,7 +1691,7 @@ object AardinkWeb {
      * [WebDocumentSymbol] (each with its children): the element the caret is in, its parent and up.
      * How a host maps the caret to what the text describes.
      */
-    fun getSymbolPathAtJson(handle: AardinkEditorHandle, line: Int, column: Int): String {
+    public fun getSymbolPathAtJson(handle: AardinkEditorHandle, line: Int, column: Int): String {
         val state = handle.state.value
         val path = state.symbolPathAt(offsetOf(state.document, line, column))
         return json.encodeToString(symbolsJsonSerializer, toWebSymbols(state.document, path))
@@ -1855,7 +1861,7 @@ object AardinkWeb {
     }
 
     /** Scrolls to and places the caret at a 1-based [line] and [column], clamped to the document. */
-    fun navigateTo(handle: AardinkEditorHandle, line: Int, column: Int) {
+    public fun navigateTo(handle: AardinkEditorHandle, line: Int, column: Int) {
         val state = handle.state.value
         val document = state.document
         val offset = document.lineColToOffset((line - 1).coerceIn(0, document.lineCount - 1), maxOf(0, column - 1))
@@ -1866,12 +1872,12 @@ object AardinkWeb {
      * Opens the find/replace panel and moves the keyboard focus to its find field, also from
      * outside the editor; Escape there closes it and gives the focus back to the text.
      */
-    fun showFind(handle: AardinkEditorHandle) {
+    public fun showFind(handle: AardinkEditorHandle) {
         handle.findReplaceState.show()
     }
 
     /** The text the diff lane compares with (typically what was last saved); "" turns the lane off. */
-    fun setBaseline(handle: AardinkEditorHandle, text: String) {
+    public fun setBaseline(handle: AardinkEditorHandle, text: String) {
         handle.baseline.value = text
     }
 
@@ -1881,7 +1887,7 @@ object AardinkWeb {
      * changed. Nothing changes in a read-only editor, for a language with no formatter, or when
      * the text changed while the formatter worked.
      */
-    fun format(handle: AardinkEditorHandle, then: (Boolean) -> Unit = {}) {
+    public fun format(handle: AardinkEditorHandle, then: (Boolean) -> Unit = {}) {
         val state = handle.state.value
         val service = handle.languageService
         if (service == null || handle.options.value.readOnly) return then(false)
@@ -1910,12 +1916,12 @@ object AardinkWeb {
     }
 
     /** Moves the keyboard focus to the editor. */
-    fun focus(handle: AardinkEditorHandle) {
+    public fun focus(handle: AardinkEditorHandle) {
         handle.focusRequests.intValue++
     }
 
     /** Every selection, the primary one first, as Monaco's `getSelections`. */
-    fun getSelections(handle: AardinkEditorHandle): List<WebSelection> {
+    public fun getSelections(handle: AardinkEditorHandle): List<WebSelection> {
         val state = handle.state.value
         val document = state.document
         return state.selections.map { range ->
@@ -1926,7 +1932,7 @@ object AardinkWeb {
     }
 
     /** Replaces the selections, the first becoming the primary one, clamped to the document; none is ignored. */
-    fun setSelections(handle: AardinkEditorHandle, selections: List<WebSelection>) {
+    public fun setSelections(handle: AardinkEditorHandle, selections: List<WebSelection>) {
         if (selections.isEmpty()) return
         val state = handle.state.value
         val document = state.document
@@ -1940,21 +1946,21 @@ object AardinkWeb {
     }
 
     /** [getSelections] as a JSON array. */
-    fun getSelectionsJson(handle: AardinkEditorHandle): String = json.encodeToString(selectionsJsonSerializer, getSelections(handle))
+    public fun getSelectionsJson(handle: AardinkEditorHandle): String = json.encodeToString(selectionsJsonSerializer, getSelections(handle))
 
     /** [setSelections] from a JSON array. */
-    fun setSelectionsJson(handle: AardinkEditorHandle, selectionsJson: String) {
+    public fun setSelectionsJson(handle: AardinkEditorHandle, selectionsJson: String) {
         setSelections(handle, json.decodeFromString(selectionsJsonSerializer, selectionsJson))
     }
 
     /** Whether there is an edit to undo. */
-    fun canUndo(handle: AardinkEditorHandle): Boolean = handle.state.value.canUndo
+    public fun canUndo(handle: AardinkEditorHandle): Boolean = handle.state.value.canUndo
 
     /** Whether there is an undone edit to redo. */
-    fun canRedo(handle: AardinkEditorHandle): Boolean = handle.state.value.canRedo
+    public fun canRedo(handle: AardinkEditorHandle): Boolean = handle.state.value.canRedo
 
     /** Ends the current undo step, so the next edit starts a new one, as Monaco's `pushUndoStop`. */
-    fun pushUndoStop(handle: AardinkEditorHandle) {
+    public fun pushUndoStop(handle: AardinkEditorHandle) {
         handle.state.value.pushUndoStop()
     }
 
@@ -1962,7 +1968,7 @@ object AardinkWeb {
      * A number that comes back when undo returns the text to an earlier state, as Monaco's
      * `getAlternativeVersionId`: keep it when saving, and the text is unsaved while it differs.
      */
-    fun getAlternativeVersionId(handle: AardinkEditorHandle): Long = handle.state.value.alternativeVersionId
+    public fun getAlternativeVersionId(handle: AardinkEditorHandle): Long = handle.state.value.alternativeVersionId
 
     /**
      * For debugging a grammar: the tokens [languageId]'s tokenizer gives [text], as JSON in the shape
@@ -1971,7 +1977,7 @@ object AardinkWeb {
      * Monaco's standard names for the built-in languages' tokens (`keyword`, `keyword.flow`,
      * `delimiter`, `string.escape`, ...).
      */
-    fun tokenize(languageId: String, text: String): String {
+    public fun tokenize(languageId: String, text: String): String {
         val language = resolveLanguage(registry, languageId)
         val tokens = language.tokenizer.tokenizeFull(text).filter { it.end > it.start }
         val lines = JsonArrayBuilderLines(text)
@@ -1987,10 +1993,10 @@ object AardinkWeb {
     }
 
     /** Undoes the last edit; false when there was nothing to undo. */
-    fun undo(handle: AardinkEditorHandle): Boolean = handle.state.value.undo() != null
+    public fun undo(handle: AardinkEditorHandle): Boolean = handle.state.value.undo() != null
 
     /** Redoes the last undone edit; false when there was nothing to redo. */
-    fun redo(handle: AardinkEditorHandle): Boolean = handle.state.value.redo() != null
+    public fun redo(handle: AardinkEditorHandle): Boolean = handle.state.value.redo() != null
 
     /**
      * Stops the editor: removes its composition, cancels its background work and drops the
@@ -1998,7 +2004,7 @@ object AardinkWeb {
      * the host to remove or reuse. A model the editor made for itself is disposed with it; one from
      * [createModel] stays, for another editor to show.
      */
-    fun dispose(handle: AardinkEditorHandle) {
+    public fun dispose(handle: AardinkEditorHandle) {
         if (handle.disposed.value) return
         handle.disposed.value = true
         mountedEditors -= handle
@@ -2031,14 +2037,14 @@ object AardinkWeb {
      * Starts fetching the bundled JetBrains Mono, so the first editor mounted shows in it straight
      * away (W-9). Safe to call more than once. The npm package's `preloadAardink()` calls it.
      */
-    fun preloadFont() {
+    public fun preloadFont() {
         bundledFontLoad()
     }
 
     /**
      * The path under which the bundled JetBrains Mono is requested, for [setResourceUrl].
      */
-    const val BUNDLED_FONT_PATH: String =
+    public const val BUNDLED_FONT_PATH: String =
         "composeResources/com.aardarch.aardink.web.res/font/jetbrains_mono_regular.ttf"
 
     /**
@@ -2050,7 +2056,7 @@ object AardinkWeb {
      * before [mount]. Other paths, including your own app's resources, keep the default.
      */
     @OptIn(ExperimentalResourceApi::class)
-    fun setResourceUrl(path: String, url: String) {
+    public fun setResourceUrl(path: String, url: String) {
         resourceUrls[path] = url
         if (!resourceMappingInstalled) {
             resourceMappingInstalled = true
@@ -2064,7 +2070,7 @@ object AardinkWeb {
     private var resourceMappingInstalled = false
 
     /** True once [dispose] has run. */
-    fun isDisposed(handle: AardinkEditorHandle): Boolean = handle.disposed.value
+    public fun isDisposed(handle: AardinkEditorHandle): Boolean = handle.disposed.value
 
     private val diagnosticsJsonSerializer = kotlinx.serialization.builtins.ListSerializer(WebDiagnostic.serializer())
     private val selectionsJsonSerializer = kotlinx.serialization.builtins.ListSerializer(WebSelection.serializer())

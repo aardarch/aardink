@@ -30,10 +30,14 @@ plugins {
 
 kotlin {
     jvmToolchain(jvmVersionInt)
+    explicitApi()
 
     // The expect/actual classes under platform/ (EditorDispatchers, PlatformInfo, ...) are Beta
     // (KT-61573); the compiler says so at every one unless told it is known.
     compilerOptions {
+        // Aardink's own modules use each other's unstable API (docs/API_STABILITY.md); a host opts in itself.
+        optIn.add("com.aardarch.aardink.ExperimentalAardinkApi")
+        optIn.add("com.aardarch.aardink.InternalAardinkApi")
         freeCompilerArgs.add("-Xexpect-actual-classes")
     }
 

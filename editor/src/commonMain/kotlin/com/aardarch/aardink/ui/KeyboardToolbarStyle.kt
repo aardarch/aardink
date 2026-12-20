@@ -35,9 +35,11 @@ import androidx.compose.ui.unit.sp
  *
  * Use [KeyboardToolbarDefaults.style] to derive a style from the active [LocalEditorTheme],
  * and [copy] to override individual fields.
+ *
+ * Construct it, and call `copy`, with named arguments: their order is not covered (`docs/API_STABILITY.md`).
  */
 @Immutable
-data class KeyboardToolbarStyle(
+public data class KeyboardToolbarStyle(
     val background: Color,
     val iconColor: Color,
     val accentColor: Color,
@@ -54,7 +56,7 @@ data class KeyboardToolbarStyle(
 )
 
 /** Defaults for [KeyboardToolbarStyle]. */
-object KeyboardToolbarDefaults {
+public object KeyboardToolbarDefaults {
 
     /**
      * A style whose colours follow the active [LocalEditorTheme], not the host's
@@ -64,7 +66,7 @@ object KeyboardToolbarDefaults {
      */
     @Composable
     @ReadOnlyComposable
-    fun style(
+    public fun style(
         background: Color = EditorChromeColors(LocalEditorTheme.current).surface(3),
         iconColor: Color = EditorChromeColors(LocalEditorTheme.current).foreground,
         accentColor: Color = EditorChromeColors(LocalEditorTheme.current).accent,

@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.aardarch.aardink.languages.internal.toml
+package com.aardarch.aardink.languages.builtin
 
 import androidx.compose.ui.graphics.Color
 import com.aardarch.aardink.core.CodeDocument
@@ -36,7 +36,7 @@ import com.aardarch.aardink.languages.internal.diagnosticsPacer
  * Provides diagnostics (duplicate key detection, syntax validation), completions,
  * auto-close, smart indentation, and formatting.
  */
-object TomlLanguageService : BaseLanguageService() {
+public object TomlLanguageService : BaseLanguageService() {
 
     override val triggerCharacters: Set<Char> = setOf('[', '=', '"', '\'', '{', '.')
 

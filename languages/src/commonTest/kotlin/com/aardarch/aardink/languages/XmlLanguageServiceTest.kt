@@ -19,8 +19,8 @@ import com.aardarch.aardink.core.CodeDocument
 import com.aardarch.aardink.core.CompletionKind
 import com.aardarch.aardink.core.DiagnosticSeverity
 import com.aardarch.aardink.core.FormattingOptions
-import com.aardarch.aardink.languages.internal.xml.HtmlLanguageService
-import com.aardarch.aardink.languages.internal.xml.XmlLanguageService
+import com.aardarch.aardink.languages.builtin.HtmlLanguageService
+import com.aardarch.aardink.languages.builtin.XmlLanguageService
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals

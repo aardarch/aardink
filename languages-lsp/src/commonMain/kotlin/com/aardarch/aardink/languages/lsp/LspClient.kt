@@ -58,19 +58,19 @@ import kotlin.concurrent.Volatile
  * `version` is the document version the diagnostics were computed against, or null when the server
  * did not report one; listeners should drop a notification older than the last version they sent.
  */
-typealias DiagnosticsListener = (uri: String, version: Int?, diagnostics: List<LspDiagnostic>) -> Unit
+public typealias DiagnosticsListener = (uri: String, version: Int?, diagnostics: List<LspDiagnostic>) -> Unit
 
 /**
  * Thrown by [LspClient.sendRequest] when the server answers with a JSON-RPC error, or when the
  * connection is closed while a request is still pending.
  */
-class LspRequestException(val code: Int, message: String) : RuntimeException(message) {
-    companion object {
+public class LspRequestException(public val code: Int, message: String) : RuntimeException(message) {
+    public companion object {
         /** JSON-RPC: the requested method is not supported by the receiver. */
-        const val METHOD_NOT_FOUND: Int = -32601
+        public const val METHOD_NOT_FOUND: Int = -32601
 
         /** Implementation-defined: the transport closed before a response arrived. */
-        const val CONNECTION_CLOSED: Int = -32001
+        public const val CONNECTION_CLOSED: Int = -32001
     }
 }
 
@@ -107,8 +107,8 @@ internal class LspRegistration(val id: String, val method: String, val options: 
  * @param scope Runs the receive loop and whatever answers the server's requests.
  * @param host What the client asks about things only the application can decide.
  */
-class LspClient(
-    val transport: LspTransport,
+public class LspClient(
+    public val transport: LspTransport,
     private val scope: CoroutineScope = CoroutineScope(EditorDispatchers.io),
     private val host: LspClientHost = NoLspClientHost,
 ) {
@@ -163,7 +163,7 @@ class LspClient(
      * Registrations made later through `client/registerCapability` are not reflected here.
      */
     @Volatile
-    var serverCapabilities: JsonElement? = null
+    public var serverCapabilities: JsonElement? = null
         private set
 
     /** What the server has registered through `client/registerCapability` and not taken back. Written under [lock]. */
@@ -187,13 +187,13 @@ class LspClient(
      * it wholesale, so a plain read-modify-write is safe enough without the lock: concurrent
      * registrations are last-writer-wins, which loses no ordering guarantee the lock preserved.
      */
-    fun addDiagnosticsListener(listener: DiagnosticsListener) {
+    public fun addDiagnosticsListener(listener: DiagnosticsListener) {
         val current = diagnosticsListeners
         if (listener !in current) diagnosticsListeners = current + listener
     }
 
     /** Unregisters [listener]. Takes effect before this call returns; see [addDiagnosticsListener]. */
-    fun removeDiagnosticsListener(listener: DiagnosticsListener) {
+    public fun removeDiagnosticsListener(listener: DiagnosticsListener) {
         diagnosticsListeners = diagnosticsListeners - listener
     }
 
@@ -252,7 +252,7 @@ class LspClient(
      * Does nothing once the client is closed: without a loop to complete them, any request accepted
      * afterwards would wait forever.
      */
-    fun start() {
+    public fun start() {
         withLockOrAsync { startLocked() }
     }
 
@@ -340,7 +340,7 @@ class LspClient(
      * of edits as whole text, its `workspace/applyEdit` is refused, and the host hears why through
      * [LspClientHost.logMessage].
      */
-    suspend fun initialize(rootUri: String?, capabilities: JsonElement = DefaultClientCapabilities): JsonElement? {
+    public suspend fun initialize(rootUri: String?, capabilities: JsonElement = DefaultClientCapabilities): JsonElement? {
         val params = buildJsonObject {
             put("processId", JsonNull)
             put("rootUri", rootUri?.let { JsonPrimitive(it) } ?: JsonNull)
@@ -387,7 +387,7 @@ class LspClient(
      * connection that is already closed makes this a no-op, as does a [shutdown] already running.
      * If the caller is cancelled, the client still closes, without `exit`.
      */
-    suspend fun shutdown() {
+    public suspend fun shutdown() {
         if (!claimShutdown()) return
         // On the client's scope, not the caller's coroutine: a blocking transport finishes a write
         // it has begun even when cancelled, so a server that stopped reading would hold the caller
@@ -445,10 +445,11 @@ class LspClient(
      *   is already closed or shutting down, or closes before a response is received, or with the
      *   server's code when it answers with an `error`.
      */
-    suspend fun sendRequest(method: String, params: JsonElement? = null): JsonElement? = sendRequest(method, params, onWritten = {}).also {
-        // A host doing its own handshake: what it learns, the client learns too.
-        if (method == "initialize") takeCapabilities(it)
-    }
+    public suspend fun sendRequest(method: String, params: JsonElement? = null): JsonElement? =
+        sendRequest(method, params, onWritten = {}).also {
+            // A host doing its own handshake: what it learns, the client learns too.
+            if (method == "initialize") takeCapabilities(it)
+        }
 
     /**
      * [sendRequest], calling [onWritten] as soon as the request is on the wire rather than when it
@@ -570,7 +571,7 @@ class LspClient(
      * [shutdown] has begun, is dropped rather than reported — unlike [sendRequest], there is no
      * caller waiting on an answer.
      */
-    suspend fun sendNotification(method: String, params: JsonElement? = null) {
+    public suspend fun sendNotification(method: String, params: JsonElement? = null) {
         start()
         if (closed || (shuttingDown && method != "exit")) return
         val notification = LspMessage.Notification(method = method, params = params)
@@ -612,7 +613,7 @@ class LspClient(
      * on another coroutine: such a request either registers before this runs and is failed by
      * it, or is refused outright afterwards.
      */
-    fun stop() {
+    public fun stop() {
         withLockOrAsync { stopLocked() }
     }
 

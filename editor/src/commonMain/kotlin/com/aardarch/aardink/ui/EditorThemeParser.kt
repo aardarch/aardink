@@ -54,13 +54,13 @@ import kotlinx.serialization.json.put
  * one runtime dependency `:editor` needs beyond Compose, added specifically so this parser (and
  * everything else in the module) compiles as common Kotlin. See AGENTS.md's dependency policy.
  */
-object EditorThemeParser {
+public object EditorThemeParser {
 
     /**
      * Parses [json] as a VS Code theme. Returns null if the JSON is malformed or
      * required keys are missing; the caller should fall back to a built-in theme.
      */
-    fun fromJson(json: String): EditorTheme? = try {
+    public fun fromJson(json: String): EditorTheme? = try {
         parseTheme(Json.parseToJsonElement(json).jsonObject, EditorThemes.VsCodeDark)
     } catch (_: SerializationException) {
         null
@@ -80,7 +80,7 @@ object EditorThemeParser {
      * With `inherit: false` the base still supplies the UI colours and the default text colour, but
      * none of its token rules; a missing `inherit` inherits. Returns null if the JSON is malformed.
      */
-    fun fromMonacoJson(json: String): EditorTheme? = try {
+    public fun fromMonacoJson(json: String): EditorTheme? = try {
         val root = Json.parseToJsonElement(json).jsonObject
         val base = when ((root["base"] as? JsonPrimitive)?.contentOrNull) {
             "vs" -> EditorThemes.VsCodeLight

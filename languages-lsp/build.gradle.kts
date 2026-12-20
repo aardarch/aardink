@@ -32,6 +32,13 @@ plugins {
 
 kotlin {
     jvmToolchain(jvmVersionInt)
+    explicitApi()
+
+    // Aardink's own modules use each other's unstable API (docs/API_STABILITY.md); a host opts in itself.
+    compilerOptions {
+        optIn.add("com.aardarch.aardink.ExperimentalAardinkApi")
+        optIn.add("com.aardarch.aardink.InternalAardinkApi")
+    }
 
     android {
         namespace = "com.aardarch.aardink.languages.lsp"

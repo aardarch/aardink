@@ -42,7 +42,7 @@ import androidx.compose.ui.unit.sp
  * Indie / Studio / Enterprise license holders omit this composable entirely.
  */
 @Composable
-fun EditorAttributionBadge(modifier: Modifier = Modifier) {
+public fun EditorAttributionBadge(modifier: Modifier = Modifier) {
     EditorChromeTheme {
         Box(
             modifier = modifier

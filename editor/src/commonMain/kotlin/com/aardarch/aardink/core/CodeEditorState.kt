@@ -27,6 +27,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextRange
+import com.aardarch.aardink.ExperimentalAardinkApi
 import com.aardarch.aardink.core.edit.AppliedChange
 import com.aardarch.aardink.core.edit.CommandEdit
 import com.aardarch.aardink.core.edit.EditKind
@@ -90,12 +91,12 @@ import kotlin.time.TimeSource
  *   state per document and tells them apart by it.
  */
 @Stable
-class CodeEditorState(
+public class CodeEditorState(
     initialText: String = "",
     tokenizer: IncrementalTokenizer = PlainTextTokenizer,
-    val tokenizeDebounceMs: Long = 150L,
+    public val tokenizeDebounceMs: Long = 150L,
     private val scope: CoroutineScope = CoroutineScope(Dispatchers.Main),
-    val uri: String? = null,
+    public val uri: String? = null,
 ) {
     /**
      * The tokenizer used for syntax highlighting. Defaults to [PlainTextTokenizer].
@@ -104,7 +105,7 @@ class CodeEditorState(
      * text, selection, and undo history. That is how a host switches the language of an open
      * document.
      */
-    var tokenizer: IncrementalTokenizer = tokenizer
+    public var tokenizer: IncrementalTokenizer = tokenizer
         set(value) {
             if (value === field) return
             field = value
@@ -114,7 +115,7 @@ class CodeEditorState(
             scheduleTokenization(debounce = false)
         }
 
-    val document = CodeDocument(initialText)
+    public val document: CodeDocument = CodeDocument(initialText)
     internal val tokenStore = TokenStore(document)
 
     /** Bracket depth per line, for bracket-pair colours; kept in step with edits and passes. */
@@ -196,11 +197,11 @@ class CodeEditorState(
     // ── Snapshot-backed observable state ──────────────────────────────────────
 
     /** Incremented every time the document text changes. Triggers recomposition of text-dependent UI. */
-    var textVersion by mutableIntStateOf(0)
+    public var textVersion: Int by mutableIntStateOf(0)
         private set
 
     /** Incremented every time the token cache is updated. Triggers recomposition of the syntax overlay. */
-    var tokenVersion by mutableIntStateOf(0)
+    public var tokenVersion: Int by mutableIntStateOf(0)
         private set
 
     /**
@@ -211,14 +212,14 @@ class CodeEditorState(
      * UI (the completion dropdown, a diagnostic tooltip, the code-action menu) whose state
      * describes text that just changed out from under it.
      */
-    var externalEditVersion by mutableIntStateOf(0)
+    public var externalEditVersion: Int by mutableIntStateOf(0)
         private set
 
     /**
      * The primary cursor or selection, in document-absolute character offsets. Setting it replaces
      * every selection with this one.
      */
-    var selection: TextRange
+    public var selection: TextRange
         get() = currentSelections().primary
         set(value) = setSelections(listOf(value))
 
@@ -226,7 +227,7 @@ class CodeEditorState(
      * Every selection, primary first (as in Monaco's `getSelections`). A range's `start` is its
      * anchor and its `end` the caret, so a range selected backwards has `start > end`.
      */
-    val selections: List<TextRange>
+    public val selections: List<TextRange>
         get() = currentSelections().ranges
 
     /**
@@ -235,7 +236,7 @@ class CodeEditorState(
      *
      * @throws IllegalArgumentException if [selections] is empty.
      */
-    fun setSelections(selections: List<TextRange>) {
+    public fun setSelections(selections: List<TextRange>) {
         applySelections(SelectionSet.of(selections).clampedTo(document.length))
     }
 
@@ -254,11 +255,11 @@ class CodeEditorState(
     }
 
     /** Whether [undo] would change anything. Snapshot state: a toolbar button can observe it. */
-    var canUndo by mutableStateOf(false)
+    public var canUndo: Boolean by mutableStateOf(false)
         private set
 
     /** Whether [redo] would change anything. */
-    var canRedo by mutableStateOf(false)
+    public var canRedo: Boolean by mutableStateOf(false)
         private set
 
     /**
@@ -266,11 +267,11 @@ class CodeEditorState(
      * value the document had at that point. Store it when saving; the document is unchanged since
      * the save exactly while it still equals the stored value, however it got there.
      */
-    var alternativeVersionId by mutableLongStateOf(0L)
+    public var alternativeVersionId: Long by mutableLongStateOf(0L)
         private set
 
     /** What the last change to the document was: an edit, an undo, a redo, or a whole new text. */
-    var lastChangeKind by mutableStateOf(EditChangeKind.Flush)
+    public var lastChangeKind: EditChangeKind by mutableStateOf(EditChangeKind.Flush)
         private set
 
     /**
@@ -278,7 +279,7 @@ class CodeEditorState(
      * Typing otherwise joins one step until the caret moves or a space follows a word; call this
      * before a programmatic edit that should undo on its own, or after saving.
      */
-    fun pushUndoStop() {
+    public fun pushUndoStop() {
         history.pushStop()
     }
 
@@ -289,15 +290,15 @@ class CodeEditorState(
     }
 
     /** Cursor line (0-based). Derived from [selection] and the document's line index. */
-    val cursorLine: Int
+    public val cursorLine: Int
         get() = document.offsetToLineCol(selection.start).first
 
     /** Cursor column (0-based, UTF-16). Derived from [selection] and the document's line index. */
-    val cursorColumn: Int
+    public val cursorColumn: Int
         get() = document.offsetToLineCol(selection.start).second
 
     /** Whether the current selection is non-empty (a range rather than a cursor). */
-    val hasSelection: Boolean
+    public val hasSelection: Boolean
         get() = !selection.collapsed
 
     /**
@@ -305,18 +306,18 @@ class CodeEditorState(
      * [CodeEditorLayout][com.aardarch.aardink.ui.CodeEditorLayout] which scrolls the viewport to the
      * target offset and (optionally) updates the selection.
      */
-    var pendingNavigation by mutableStateOf<Navigation?>(null)
+    public var pendingNavigation: Navigation? by mutableStateOf<Navigation?>(null)
         private set
 
-    data class Navigation(val targetOffset: Int, val select: TextRange? = null)
+    public data class Navigation(val targetOffset: Int, val select: TextRange? = null)
 
     /** Requests the editor to scroll to [offset] and optionally place a [select] there. */
-    fun navigateTo(offset: Int, select: TextRange? = null) {
+    public fun navigateTo(offset: Int, select: TextRange? = null) {
         pendingNavigation = Navigation(offset.coerceIn(0, document.length), select)
     }
 
     /** Called by [CodeEditorLayout][com.aardarch.aardink.ui.CodeEditorLayout] after consuming [pendingNavigation]. */
-    fun clearNavigation() {
+    public fun clearNavigation() {
         pendingNavigation = null
     }
 
@@ -325,18 +326,18 @@ class CodeEditorState(
      * [CodeEditorLayout][com.aardarch.aardink.ui.CodeEditorLayout], which resolves the symbol at the
      * offset through the language service and opens the rename dialog.
      */
-    var pendingRename by mutableStateOf<Rename?>(null)
+    public var pendingRename: Rename? by mutableStateOf<Rename?>(null)
         private set
 
-    data class Rename(val offset: Int)
+    public data class Rename(val offset: Int)
 
     /** Requests the editor to rename the symbol at [offset], defaulting to the one at the cursor. */
-    fun requestRename(offset: Int = selection.start) {
+    public fun requestRename(offset: Int = selection.start) {
         pendingRename = Rename(offset.coerceIn(0, document.length))
     }
 
     /** Called by [CodeEditorLayout][com.aardarch.aardink.ui.CodeEditorLayout] after consuming [pendingRename]. */
-    fun clearRename() {
+    public fun clearRename() {
         pendingRename = null
     }
 
@@ -350,7 +351,7 @@ class CodeEditorState(
      * before they arrive is asked about once typing pauses, as usual. Does nothing while the
      * layout shows a list the host passed rather than collecting its own.
      */
-    fun revalidate() {
+    public fun revalidate() {
         revalidations++
     }
 
@@ -366,7 +367,7 @@ class CodeEditorState(
      * this, and `:languages-lsp`'s `LspLanguageService` calls this on the state it is attached to. Each is asked on its usual schedule, after its pause; what shows stays until the
      * answer. Safe from any thread.
      */
-    fun refreshLanguageFeatures() {
+    public fun refreshLanguageFeatures() {
         languageRefreshes++
         revalidations++
     }
@@ -378,7 +379,7 @@ class CodeEditorState(
      * Set by [CodeEditorLayout][com.aardarch.aardink.ui.CodeEditorLayout]; false while no layout
      * shows this state.
      */
-    var isFocused by mutableStateOf(false)
+    public var isFocused: Boolean by mutableStateOf(false)
         internal set
 
     /** Counts requests for the layout showing this state to take the focus; the layout answers each. */
@@ -423,12 +424,12 @@ class CodeEditorState(
      * Do not edit the document from inside [listener]. A change made straight through the public
      * [CodeDocument] methods, bypassing this state, is reported with the next edit the state makes.
      */
-    fun addContentListener(listener: (List<ContentChange>) -> Unit) {
+    public fun addContentListener(listener: (List<ContentChange>) -> Unit) {
         contentListeners = contentListeners + listener
     }
 
     /** Stops calling [listener], added with [addContentListener]. */
-    fun removeContentListener(listener: (List<ContentChange>) -> Unit) {
+    public fun removeContentListener(listener: (List<ContentChange>) -> Unit) {
         contentListeners = contentListeners - listener
         if (contentListeners.isEmpty()) pendingContentChanges.clear()
     }
@@ -437,7 +438,7 @@ class CodeEditorState(
      * The changes [addContentListener] reports, as a cold [Flow]: each collector listens while it
      * collects, and none of the changes is dropped however slowly it collects.
      */
-    fun contentChanges(): Flow<List<ContentChange>> = callbackFlow {
+    public fun contentChanges(): Flow<List<ContentChange>> = callbackFlow {
         val listener: (List<ContentChange>) -> Unit = { trySend(it) }
         addContentListener(listener)
         awaitClose { removeContentListener(listener) }
@@ -447,12 +448,12 @@ class CodeEditorState(
      * Calls [listener] whenever the selections change, with all of them (primary first, as
      * [selections]) and why. Not called when they are set to what they already were.
      */
-    fun addSelectionListener(listener: (List<TextRange>, SelectionChangeReason) -> Unit) {
+    public fun addSelectionListener(listener: (List<TextRange>, SelectionChangeReason) -> Unit) {
         selectionListeners = selectionListeners + listener
     }
 
     /** Stops calling [listener], added with [addSelectionListener]. */
-    fun removeSelectionListener(listener: (List<TextRange>, SelectionChangeReason) -> Unit) {
+    public fun removeSelectionListener(listener: (List<TextRange>, SelectionChangeReason) -> Unit) {
         selectionListeners = selectionListeners - listener
     }
 
@@ -493,7 +494,7 @@ class CodeEditorState(
      * this state is: its scroll position and the lines on screen. Snapshot state, updated as it
      * scrolls; all zero while no layout shows the state. Scroll with [EditorCommand.ScrollTo].
      */
-    var viewport: ViewportInfo by mutableStateOf(ViewportInfo())
+    public var viewport: ViewportInfo by mutableStateOf(ViewportInfo())
         internal set
 
     // ── View state ────────────────────────────────────────────────────────────
@@ -516,7 +517,8 @@ class CodeEditorState(
      * the scroll and folds are those of the last layout that did (or of a view state waiting to be
      * restored), else the top of the document with nothing folded.
      */
-    fun saveViewState(): EditorViewState {
+    @ExperimentalAardinkApi
+    public fun saveViewState(): EditorViewState {
         val position = positionHost?.position() ?: heldPosition
         return EditorViewState(
             selections = selections,
@@ -534,7 +536,8 @@ class CodeEditorState(
      * or after giving it to the layout. A fold whose range the folding provider has not reported yet
      * closes when it does. The caret is not revealed: the view goes where it was.
      */
-    fun restoreViewState(viewState: EditorViewState) {
+    @ExperimentalAardinkApi
+    public fun restoreViewState(viewState: EditorViewState) {
         if (viewState.selections.isNotEmpty()) setSelections(viewState.selections)
         val position = ViewPosition(
             firstVisibleLine = viewState.firstVisibleLine.coerceAtLeast(0),
@@ -580,7 +583,7 @@ class CodeEditorState(
      * while no layout with a language service shows the state. Snapshot state: reading it in
      * composition, or in `snapshotFlow`, follows each new answer and each edit.
      */
-    val symbols: List<DocumentSymbol>
+    public val symbols: List<DocumentSymbol>
         get() = symbolTracker.items
 
     /**
@@ -589,7 +592,7 @@ class CodeEditorState(
      * preview, say): `snapshotFlow { state.symbolPathAt(state.selection.end) }`. Empty when no
      * symbol holds it.
      */
-    fun symbolPathAt(offset: Int): List<DocumentSymbol> = symbolPath(symbols, offset)
+    public fun symbolPathAt(offset: Int): List<DocumentSymbol> = symbolPath(symbols, offset)
 
     /** The layout's newest answer from the language service, for the document as it is now. */
     internal fun publishSymbols(list: List<DocumentSymbol>) {
@@ -609,7 +612,7 @@ class CodeEditorState(
      * document as it is now and follow each edit from then on, as Monaco's decorations do. An empty
      * list is the same as [clearDecorations].
      */
-    fun setDecorations(owner: String, decorations: List<Decoration>) {
+    public fun setDecorations(owner: String, decorations: List<Decoration>) {
         if (decorations.isEmpty()) {
             clearDecorations(owner)
             return
@@ -632,13 +635,13 @@ class CodeEditorState(
     }
 
     /** [owner]'s decorations as they are now, moved along with the edits since they were set. */
-    fun decorations(owner: String): List<Decoration> {
+    public fun decorations(owner: String): List<Decoration> {
         decorationOwnersVersion
         return decorationOwners[owner]?.items.orEmpty()
     }
 
     /** Removes [owner]'s decorations. */
-    fun clearDecorations(owner: String) {
+    public fun clearDecorations(owner: String) {
         val tracker = decorationOwners.remove(owner) ?: return
         decorationOwnersVersion++
         if (tracker.hasInline) inlineChanged()
@@ -833,7 +836,7 @@ class CodeEditorState(
      * [EditorCommand.FoldLevel], [EditorCommand.CycleInlineCompletion] and [EditorCommand.Reveal] are
      * not listed; ask [canExecute].
      */
-    val availableCommands: Set<EditorCommand>
+    public val availableCommands: Set<EditorCommand>
         get() = buildSet {
             if (!readOnly) {
                 if (canUndo) add(EditorCommand.Undo)
@@ -856,7 +859,7 @@ class CodeEditorState(
         }
 
     /** Whether [execute] would run [command] now. */
-    fun canExecute(command: EditorCommand): Boolean = when (command) {
+    public fun canExecute(command: EditorCommand): Boolean = when (command) {
         is EditorCommand.InsertSnippet -> !readOnly
         is EditorCommand.FoldLevel -> command.level >= 1 && EditorCommand.FoldAll in uiCommandsAvailable
         is EditorCommand.SortLines -> !readOnly
@@ -874,7 +877,7 @@ class CodeEditorState(
      * none does. Commands that ask the language service (format, hover, quick fixes, definition)
      * return once they have asked; the answer arrives a moment later.
      */
-    fun execute(command: EditorCommand): Boolean {
+    public fun execute(command: EditorCommand): Boolean {
         if (!canExecute(command)) return false
         return when (command) {
             EditorCommand.Undo -> undo() != null
@@ -971,13 +974,13 @@ class CodeEditorState(
      * next pass the tokens of the edited lines are shifted to follow the text, so they may briefly
      * miss a character or two. A token that spans lines is returned as one token per line.
      */
-    fun tokensForLine(line: Int): List<Token> = tokenStore.tokensForLine(line)
+    public fun tokensForLine(line: Int): List<Token> = tokenStore.tokensForLine(line)
 
     /**
      * Current document text. Calls [CodeDocument.text] which copies the internal buffer — prefer
      * reading [document] fields directly in tight loops.
      */
-    val text: String get() {
+    public val text: String get() {
         textVersion
         return document.text
     }
@@ -988,7 +991,7 @@ class CodeEditorState(
      * Replaces the entire document content with [newText] and resets undo/redo history.
      * Use this when loading a file from disk — not for user edits.
      */
-    fun loadText(newText: String) {
+    public fun loadText(newText: String) {
         endSnippet()
         document.replaceAll(newText)
         // A new document, not an edit: highlight it with a full pass.
@@ -1009,7 +1012,7 @@ class CodeEditorState(
      * [deleteLength] characters starting at [deleteOffset], then placing the selection at
      * [newSelection]. One undo step.
      */
-    fun applyEdit(deleteOffset: Int, deleteLength: Int, insertText: String, newSelection: TextRange) {
+    public fun applyEdit(deleteOffset: Int, deleteLength: Int, insertText: String, newSelection: TextRange) {
         val start = deleteOffset.coerceIn(0, document.length)
         val end = (deleteOffset + deleteLength).coerceIn(start, document.length)
         applyChanges(listOf(TextChange(start, end, insertText)), EditKind.Other) { SelectionSet.single(newSelection) }
@@ -1021,7 +1024,7 @@ class CodeEditorState(
      * a number that now points into unrelated text. A caret inside a replaced range ends up after
      * the replacement. Several inserts at one offset land in the order given, as LSP specifies.
      */
-    fun applyTextEdits(edits: List<TextEdit>) {
+    public fun applyTextEdits(edits: List<TextEdit>) {
         if (edits.isEmpty()) return
         val changes = edits.map { edit ->
             val start = edit.range.first.coerceIn(0, document.length)
@@ -1047,7 +1050,7 @@ class CodeEditorState(
      *
      * @throws IllegalArgumentException if two edits overlap (an insert may touch a replaced range).
      */
-    fun executeEdits(edits: List<TextEdit>, selectionsAfter: List<TextRange>? = null): Boolean {
+    public fun executeEdits(edits: List<TextEdit>, selectionsAfter: List<TextRange>? = null): Boolean {
         val requested = edits.map { edit ->
             val start = edit.range.first.coerceIn(0, document.length)
             TextChange(start, (edit.range.last + 1).coerceIn(start, document.length), edit.newText)
@@ -1075,13 +1078,13 @@ class CodeEditorState(
      * diagnostics in unchanged text stay where they are (see [executeEdits]). For a whole new text
      * from a tool or an assistant; returns whether the text changed.
      */
-    fun replaceText(newText: String): Boolean = executeEdits(listOf(TextEdit(0 until document.length, newText)))
+    public fun replaceText(newText: String): Boolean = executeEdits(listOf(TextEdit(0 until document.length, newText)))
 
     /**
      * Undoes the most recent undo step, restoring the selections from before it, and returns the
      * new document text (for a host that wants to react to it), or null if there is nothing to undo.
      */
-    fun undo(): String? {
+    public fun undo(): String? {
         val entry = history.undo() ?: return null
         document.revert(entry.changes)
         afterHistoryStep(entry.selectionsBefore, EditChangeKind.Undo)
@@ -1089,7 +1092,7 @@ class CodeEditorState(
     }
 
     /** Redoes the last undone step and returns the new document text, or null. */
-    fun redo(): String? {
+    public fun redo(): String? {
         val entry = history.redo() ?: return null
         document.reapply(entry.changes)
         afterHistoryStep(entry.selectionsAfter, EditChangeKind.Redo)
@@ -1113,7 +1116,7 @@ class CodeEditorState(
      * Tab. With only carets, inserts an indent at each; with a selection, indents every line it
      * touches and then selects those lines whole, so Tab can be pressed repeatedly.
      */
-    fun indentSelection() {
+    public fun indentSelection() {
         val before = currentSelections()
         val edit = LineCommands.indent(document, before, indentUnit)
         if (before.ranges.all { it.collapsed }) applyCommand(edit) else applyKeepingLinesSelected(edit.changes, before)
@@ -1124,7 +1127,7 @@ class CodeEditorState(
      * Shift+Tab. Removes up to one indent (four spaces, or one tab) from every line the selections
      * touch; lines with no leading whitespace are left alone rather than eating real text.
      */
-    fun outdentSelection() {
+    public fun outdentSelection() {
         val before = currentSelections()
         val edit = LineCommands.outdent(document, before, indentUnit) ?: return
         if (before.ranges.all { it.collapsed }) applyCommand(edit) else applyKeepingLinesSelected(edit.changes, before)
@@ -1800,7 +1803,7 @@ class CodeEditorState(
      * the single event loop on wasmJs. Tests override it with a test dispatcher to keep work on
      * the test scheduler; hosts rarely need to.
      */
-    var computeDispatcher: CoroutineDispatcher = EditorDispatchers.compute
+    public var computeDispatcher: CoroutineDispatcher = EditorDispatchers.compute
 
     /**
      * Whether [computeDispatcher] shares a thread with the UI, which is what switches on the
@@ -1863,7 +1866,7 @@ class CodeEditorState(
      * Schedules an incremental tokenization pass after [tokenizeDebounceMs].
      * Cancels any in-flight pass so only the final state of a burst of edits is processed.
      */
-    fun scheduleTokenization() {
+    public fun scheduleTokenization() {
         scheduleTokenization(debounce = true)
     }
 
@@ -1978,7 +1981,7 @@ class CodeEditorState(
  * assign [CodeEditorState.tokenizer] instead.
  */
 @Composable
-fun rememberCodeEditorState(
+public fun rememberCodeEditorState(
     initialText: String = "",
     tokenizer: IncrementalTokenizer = PlainTextTokenizer,
     tokenizeDebounceMs: Long = 150L,

@@ -36,6 +36,8 @@ import kotlinx.serialization.json.intOrNull
  * more than 256 characters, such as minified code, matches none of [onEnterRules] and
  * [indentationRules], so Enter keeps its indentation unless a bracket decides.
  *
+ * Construct it, and call `copy`, with named arguments: their order is not covered (`docs/API_STABILITY.md`).
+ *
  * @property comments What toggling a comment writes; null keeps the tokenizer's own.
  * @property brackets Pairs the language nests. Enter indents after an opening one, and leaves a
  *   closing one at the opener's indentation. Matching and colouring brackets stay `()[]{}`.
@@ -46,7 +48,7 @@ import kotlinx.serialization.json.intOrNull
  * @property indentationRules What Enter does when no rule and no bracket decides.
  * @property foldingMarkers Lines that open and close a fold region.
  */
-data class LanguageConfiguration(
+public data class LanguageConfiguration(
     val comments: CommentSyntax? = null,
     val brackets: List<CharacterPair> = emptyList(),
     val autoClosingPairs: List<AutoClosingPair> = emptyList(),
@@ -56,7 +58,7 @@ data class LanguageConfiguration(
     val foldingMarkers: FoldingRegionMarkers? = null,
 ) {
     /** An opening and a closing text, such as `(` and `)`, or `<!--` and `-->`. */
-    data class CharacterPair(val open: String, val close: String)
+    public data class CharacterPair(val open: String, val close: String)
 
     /**
      * [close] goes after the caret when the last character of [open] is typed and the line then ends
@@ -73,7 +75,12 @@ data class LanguageConfiguration(
      * @property notInString Not closed in a string: VS Code's `"notIn": ["string"]`.
      * @property notInComment Not closed in a comment: VS Code's `"notIn": ["comment"]`.
      */
-    data class AutoClosingPair(val open: String, val close: String, val notInString: Boolean = false, val notInComment: Boolean = false)
+    public data class AutoClosingPair(
+        val open: String,
+        val close: String,
+        val notInString: Boolean = false,
+        val notInComment: Boolean = false,
+    )
 
     /**
      * Applies [action] when Enter is pressed and every regex given finds a match.
@@ -82,7 +89,7 @@ data class LanguageConfiguration(
      * @property afterText Against the text after the caret.
      * @property previousLineText Against the line above the one Enter was pressed on.
      */
-    data class OnEnterRule(
+    public data class OnEnterRule(
         val action: EnterAction,
         val beforeText: Regex? = null,
         val afterText: Regex? = null,
@@ -97,10 +104,10 @@ data class LanguageConfiguration(
      *   [IndentAction.IndentOutdent], whose line in between does not exist here.
      * @property removeText Characters taken off the end of the indentation before [indent] applies.
      */
-    data class EnterAction(val indent: IndentAction = IndentAction.None, val appendText: String = "", val removeText: Int = 0)
+    public data class EnterAction(val indent: IndentAction = IndentAction.None, val appendText: String = "", val removeText: Int = 0)
 
     /** How Enter indents the new line. */
-    enum class IndentAction {
+    public enum class IndentAction {
         /** As the line above. */
         None,
 
@@ -126,14 +133,14 @@ data class LanguageConfiguration(
      * @property indentNextLine Only the one line after a match is indented further.
      * @property unIndentedLine A match says nothing about the next line, which looks further up.
      */
-    data class IndentationRules(
+    public data class IndentationRules(
         val increase: Regex? = null,
         val decrease: Regex? = null,
         val indentNextLine: Regex? = null,
         val unIndentedLine: Regex? = null,
     )
 
-    companion object {
+    public companion object {
         /**
          * A configuration from the text of a `language-configuration.json`, which may have comments
          * and trailing commas:
@@ -163,7 +170,7 @@ data class LanguageConfiguration(
          * Throws [IllegalArgumentException] saying where for JSON it cannot use, such as a regex
          * with a lookbehind: `onEnterRules[0].beforeText: lookbehind is not supported: (?<=a)b`.
          */
-        fun parse(json: String): LanguageConfiguration {
+        public fun parse(json: String): LanguageConfiguration {
             val root = try {
                 Jsonc.parseToJsonElement(json)
             } catch (e: SerializationException) {

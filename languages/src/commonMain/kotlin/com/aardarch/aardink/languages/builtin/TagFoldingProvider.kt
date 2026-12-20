@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.aardarch.aardink.languages.internal.folding
+package com.aardarch.aardink.languages.builtin
 
 import com.aardarch.aardink.core.CodeDocument
 import com.aardarch.aardink.core.FoldRange
@@ -32,7 +32,7 @@ import com.aardarch.aardink.core.FoldingProvider
  * The matcher is intentionally lenient — it does not validate well-formedness; mismatched closes
  * pop the stack until a match is found, and unclosed opens at EOF are silently dropped.
  */
-class TagFoldingProvider(
+public class TagFoldingProvider(
     /** When true, treat HTML void elements (`br`, `img`, `input`, …) as self-closing. */
     private val htmlMode: Boolean = false,
     private val minLines: Int = 1,

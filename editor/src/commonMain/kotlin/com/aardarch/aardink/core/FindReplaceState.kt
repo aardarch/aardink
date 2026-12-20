@@ -30,27 +30,27 @@ import androidx.compose.runtime.setValue
  * option changes, and for updating [matches] / [currentMatchIndex].
  */
 @Stable
-class FindReplaceState {
+public class FindReplaceState {
 
-    var visible by mutableStateOf(false)
-    var query by mutableStateOf("")
-    var replacement by mutableStateOf("")
-    var caseSensitive by mutableStateOf(false)
-    var wholeWord by mutableStateOf(false)
-    var useRegex by mutableStateOf(false)
+    public var visible: Boolean by mutableStateOf(false)
+    public var query: String by mutableStateOf("")
+    public var replacement: String by mutableStateOf("")
+    public var caseSensitive: Boolean by mutableStateOf(false)
+    public var wholeWord: Boolean by mutableStateOf(false)
+    public var useRegex: Boolean by mutableStateOf(false)
 
     /**
      * Find in selection: matches only within the text selected when this was switched on (the
      * caret's line when nothing was), which moves with the edits made since. Each time the panel
      * opens with it on and text selected, that selection becomes the place searched.
      */
-    var inSelection by mutableStateOf(false)
+    public var inSelection: Boolean by mutableStateOf(false)
 
     /**
      * Preserve case: a replacement takes the case of the text it replaces, all capitals, all small
      * letters or a capital first letter, as VS Code's does.
      */
-    var preserveCase by mutableStateOf(false)
+    public var preserveCase: Boolean by mutableStateOf(false)
 
     /** Where [inSelection] searches, moved along with each edit; the layout attaches it to the document. */
     internal val scopeTracker = TrackedRanges<IntRange>({ it }, { _, range -> range }, keepsOneCharacter = false)
@@ -64,7 +64,7 @@ class FindReplaceState {
      */
     internal val scopeLost: Boolean get() = inSelection && scopeTracker.items.isEmpty()
 
-    var matches by mutableStateOf<List<IntRange>>(emptyList())
+    public var matches: List<IntRange> by mutableStateOf<List<IntRange>>(emptyList())
         internal set
 
     /** Whether the search stopped at [EditorLimits.maxFindMatches], so [matches] is not all of them. */
@@ -73,9 +73,9 @@ class FindReplaceState {
     /**
      * Whether the panel shows its replace row. Set by [show]; the panel has a toggle for it too.
      */
-    var replaceMode by mutableStateOf(false)
+    public var replaceMode: Boolean by mutableStateOf(false)
 
-    var currentMatchIndex by mutableIntStateOf(-1)
+    public var currentMatchIndex: Int by mutableIntStateOf(-1)
         internal set
 
     /**
@@ -90,13 +90,13 @@ class FindReplaceState {
      * the keyboard focus: the find field, or the replace field when [replace] and there is
      * already something to find.
      */
-    fun show(replace: Boolean = false) {
+    public fun show(replace: Boolean = false) {
         visible = true
         replaceMode = replace
         showRequests++
     }
 
-    fun hide() {
+    public fun hide() {
         remember()
         visible = false
         matches = emptyList()
@@ -105,20 +105,20 @@ class FindReplaceState {
     }
 
     /** Advances [currentMatchIndex] to the next match, wrapping at the end. */
-    fun nextMatch(): IntRange? {
+    public fun nextMatch(): IntRange? {
         if (matches.isEmpty()) return null
         currentMatchIndex = (currentMatchIndex + 1) % matches.size
         return matches[currentMatchIndex]
     }
 
     /** Moves [currentMatchIndex] to the previous match, wrapping at the start. */
-    fun prevMatch(): IntRange? {
+    public fun prevMatch(): IntRange? {
         if (matches.isEmpty()) return null
         currentMatchIndex = if (currentMatchIndex <= 0) matches.size - 1 else currentMatchIndex - 1
         return matches[currentMatchIndex]
     }
 
-    fun toOptions(): FindEngine.Options = FindEngine.Options(caseSensitive, wholeWord, useRegex)
+    public fun toOptions(): FindEngine.Options = FindEngine.Options(caseSensitive, wholeWord, useRegex)
 
     /** The edits that replace [targets] in [text] with [replacement], groups expanded in regex mode. */
     internal fun replaceEdits(text: CharSequence, targets: List<IntRange>): List<TextEdit> =

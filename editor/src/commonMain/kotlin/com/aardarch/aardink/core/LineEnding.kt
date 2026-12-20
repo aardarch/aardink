@@ -22,8 +22,10 @@ package com.aardarch.aardink.core
  * [CodeDocument.eol] is what it was loaded with, and Enter, typing and pasting insert that (or
  * [EditorOptions.eol][com.aardarch.aardink.ui.EditorOptions.eol] when set), so an edit never mixes
  * the two in one file.
+ *
+ * Closed: no member is added without a deprecation cycle.
  */
-enum class LineEnding(val text: String) {
+public enum class LineEnding(public val text: String) {
     /** `\n`, as on Linux, macOS and the web. */
     LF("\n"),
 
@@ -31,9 +33,9 @@ enum class LineEnding(val text: String) {
     CRLF("\r\n"),
     ;
 
-    companion object {
+    public companion object {
         /** The line ending of [text]'s first line break; [LF] when it has none. */
-        fun detect(text: CharSequence): LineEnding {
+        public fun detect(text: CharSequence): LineEnding {
             val newline = text.indexOf('\n')
             return if (newline > 0 && text[newline - 1] == '\r') CRLF else LF
         }

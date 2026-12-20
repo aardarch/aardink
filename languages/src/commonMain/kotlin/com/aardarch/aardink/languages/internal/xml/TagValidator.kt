@@ -16,6 +16,7 @@
 package com.aardarch.aardink.languages.internal.xml
 
 import androidx.compose.ui.graphics.Color
+import com.aardarch.aardink.InternalAardinkApi
 import com.aardarch.aardink.core.CodeDocument
 import com.aardarch.aardink.core.ColorInfo
 import com.aardarch.aardink.core.ColorPresentation
@@ -44,7 +45,8 @@ import com.aardarch.aardink.languages.internal.diagnosticsPacer
  *   - duplicate attribute names on a single element
  *   - unescaped `&` in text nodes
  */
-abstract class TagValidator(private val htmlMode: Boolean, private val sourceLabel: String) : BaseLanguageService() {
+@InternalAardinkApi
+public abstract class TagValidator(private val htmlMode: Boolean, private val sourceLabel: String) : BaseLanguageService() {
 
     override val triggerCharacters: Set<Char> = setOf('<', '/', ' ', ':', '"', '=')
 
@@ -857,9 +859,3 @@ abstract class TagValidator(private val htmlMode: Boolean, private val sourceLab
         val DEFAULT_SCHEMA_VALUES: List<String> = DEFAULT_SCHEMA.elements.values.first().attributes.values.first().values.map { it.value }
     }
 }
-
-/** Strict XML well-formedness checker. */
-object XmlLanguageService : TagValidator(htmlMode = false, sourceLabel = "xml")
-
-/** Lenient HTML checker — treats void elements (`br`, `img`, …) as self-closing. */
-object HtmlLanguageService : TagValidator(htmlMode = true, sourceLabel = "html")

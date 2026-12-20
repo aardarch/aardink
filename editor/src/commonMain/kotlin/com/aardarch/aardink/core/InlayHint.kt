@@ -25,6 +25,8 @@ import kotlin.coroutines.CoroutineContext
  * inferred type. It is not in the document, so a caret, a selection, find and the clipboard pass
  * over it. It moves with the text around it until the next answer replaces it.
  *
+ * Construct it, and call `copy`, with named arguments: their order is not covered (`docs/API_STABILITY.md`).
+ *
  * @property offset The document offset it stands at, in front of the character there. A caret at
  *   this offset is in front of the label.
  * @property label What it shows, on one row: a line break in it shows as a space.
@@ -33,7 +35,7 @@ import kotlin.coroutines.CoroutineContext
  *   text under it.
  */
 @Immutable
-data class InlayHint(val offset: Int, val label: String, val tooltip: String? = null)
+public data class InlayHint(val offset: Int, val label: String, val tooltip: String? = null)
 
 /**
  * In the context of a call to [LanguageService.inlayHints], told what the answer holds so far when

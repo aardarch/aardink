@@ -26,16 +26,16 @@ import kotlinx.coroutines.yield
  * Note that on wasmJs that dispatcher is the single event loop, so a search over a very
  * large document blocks painting; see [com.aardarch.aardink.platform.EditorDispatchers.computeIsMainThread].
  */
-object FindEngine {
+public object FindEngine {
 
-    data class Options(val caseSensitive: Boolean = false, val wholeWord: Boolean = false, val useRegex: Boolean = false)
+    public data class Options(val caseSensitive: Boolean = false, val wholeWord: Boolean = false, val useRegex: Boolean = false)
 
     /**
      * Returns all match ranges (inclusive-end-exclusive — Kotlin [IntRange] uses inclusive ends, so
      * `range.last` is the index of the last matched character). Empty list when [query] is empty
      * or the regex fails to compile.
      */
-    fun findAll(text: String, query: String, options: Options = Options()): List<IntRange> {
+    public fun findAll(text: String, query: String, options: Options = Options()): List<IntRange> {
         if (query.isEmpty() || text.isEmpty()) return emptyList()
         val pattern = buildPattern(query, options) ?: return emptyList()
         return pattern.findAll(text).map { it.range }.toList()

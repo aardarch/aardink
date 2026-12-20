@@ -18,7 +18,7 @@ package com.aardarch.aardink.languages
 import com.aardarch.aardink.core.CodeDocument
 import com.aardarch.aardink.core.DiagnosticSeverity
 import com.aardarch.aardink.core.FormattingOptions
-import com.aardarch.aardink.languages.internal.kotlin.KotlinLanguageService
+import com.aardarch.aardink.languages.builtin.KotlinLanguageService
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals

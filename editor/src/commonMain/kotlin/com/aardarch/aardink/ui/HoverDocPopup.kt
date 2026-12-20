@@ -41,7 +41,12 @@ import com.aardarch.aardink.core.HoverDoc
  * default, links show as their text.
  */
 @Composable
-fun HoverDocPopup(doc: HoverDoc, onDismiss: () -> Unit, modifier: Modifier = Modifier, onOpenLink: ((target: String) -> Unit)? = null) {
+public fun HoverDocPopup(
+    doc: HoverDoc,
+    onDismiss: () -> Unit,
+    modifier: Modifier = Modifier,
+    onOpenLink: ((target: String) -> Unit)? = null,
+) {
     Popup(
         onDismissRequest = onDismiss,
         properties = PopupProperties(focusable = false),

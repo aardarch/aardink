@@ -15,6 +15,7 @@
  */
 package com.aardarch.aardink.languages.internal
 
+import com.aardarch.aardink.InternalAardinkApi
 import com.aardarch.aardink.core.CodeDocument
 import com.aardarch.aardink.core.CompletionItem
 import com.aardarch.aardink.core.Diagnostic
@@ -26,7 +27,8 @@ import com.aardarch.aardink.core.LanguageService
  * No-op default for every [LanguageService] method. Subclasses override only what they actually
  * implement — the v1 built-in services only override [diagnostics].
  */
-abstract class BaseLanguageService : LanguageService {
+@InternalAardinkApi
+public abstract class BaseLanguageService : LanguageService {
 
     override suspend fun completions(document: CodeDocument, cursorOffset: Int): List<CompletionItem> = emptyList()
 

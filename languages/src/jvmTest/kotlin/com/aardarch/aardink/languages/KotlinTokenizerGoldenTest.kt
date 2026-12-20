@@ -18,8 +18,8 @@ package com.aardarch.aardink.languages
 import com.aardarch.aardink.core.NamedTokenType
 import com.aardarch.aardink.core.Token
 import com.aardarch.aardink.core.TokenType
+import com.aardarch.aardink.languages.builtin.KotlinTokenizer
 import com.aardarch.aardink.languages.internal.RegexTokenizer
-import com.aardarch.aardink.languages.internal.kotlin.KotlinTokenizer
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals

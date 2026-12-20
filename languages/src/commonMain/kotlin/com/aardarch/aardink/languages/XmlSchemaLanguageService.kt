@@ -42,7 +42,7 @@ import com.aardarch.aardink.languages.internal.xml.XmlTag
  * ([completionsAreIncomplete][LanguageService.completionsAreIncomplete] false): the editor asks
  * once per word and narrows the list as it grows.
  */
-class XmlSchemaLanguageService(val schema: XmlSchema, base: LanguageService? = BuiltInLanguages.Xml.languageService) :
+public class XmlSchemaLanguageService(public val schema: XmlSchema, base: LanguageService? = BuiltInLanguages.Xml.languageService) :
     CompositeLanguageService(
         primary = SchemaService(schema, base?.triggerCharacters.orEmpty()),
         fallback = base ?: NoXmlService,

@@ -16,10 +16,10 @@
 package com.aardarch.aardink.languages
 
 import com.aardarch.aardink.core.Token
+import com.aardarch.aardink.languages.builtin.KotlinTokenizer
+import com.aardarch.aardink.languages.builtin.XmlTokenizer
 import com.aardarch.aardink.languages.internal.COOPERATIVE_TOKENS_PER_CHECK
 import com.aardarch.aardink.languages.internal.cooperativeSlice
-import com.aardarch.aardink.languages.internal.kotlin.KotlinTokenizer
-import com.aardarch.aardink.languages.internal.xml.XmlTokenizer
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope

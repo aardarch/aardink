@@ -17,6 +17,7 @@ package com.aardarch.aardink.languages.internal.xml
 
 import com.aardarch.aardink.core.Token
 import com.aardarch.aardink.core.TokenType
+import com.aardarch.aardink.languages.builtin.XmlTokenizer
 import com.aardarch.aardink.languages.internal.CooperativePacer
 import com.aardarch.aardink.languages.internal.PackedTokenBuilder
 import com.aardarch.aardink.languages.internal.PackedTokens
@@ -30,7 +31,7 @@ import com.aardarch.aardink.languages.internal.lineStartAt
 import com.aardarch.aardink.languages.internal.partialResult
 
 /**
- * The scanner behind [XmlTokenizer] and [com.aardarch.aardink.languages.internal.html.HtmlTokenizer]:
+ * The scanner behind [XmlTokenizer] and [com.aardarch.aardink.languages.builtin.HtmlTokenizer]:
  * an explicit state machine, as regex on its own struggles to keep tag names, attribute names,
  * attribute values and text content separate.
  *

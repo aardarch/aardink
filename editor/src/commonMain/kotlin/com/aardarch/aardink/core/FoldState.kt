@@ -34,25 +34,25 @@ import androidx.compose.runtime.snapshots.SnapshotStateMap
  * pruned automatically by [updateFoldableRanges].
  */
 @Stable
-class FoldState {
+public class FoldState {
 
     private val foldedMap = SnapshotStateMap<Int, FoldRange>()
 
-    var foldableRanges by mutableStateOf<List<FoldRange>>(emptyList())
+    public var foldableRanges: List<FoldRange> by mutableStateOf<List<FoldRange>>(emptyList())
         private set
 
-    val foldedCount: Int get() = foldedMap.size
+    public val foldedCount: Int get() = foldedMap.size
 
-    fun isFoldable(startLine: Int): Boolean = foldableRanges.any { it.startLine == startLine }
+    public fun isFoldable(startLine: Int): Boolean = foldableRanges.any { it.startLine == startLine }
 
-    fun isFolded(startLine: Int): Boolean = startLine in foldedMap
+    public fun isFolded(startLine: Int): Boolean = startLine in foldedMap
 
-    fun rangeAt(startLine: Int): FoldRange? = foldableRanges.firstOrNull { it.startLine == startLine }
+    public fun rangeAt(startLine: Int): FoldRange? = foldableRanges.firstOrNull { it.startLine == startLine }
 
     /** Returns the currently-folded ranges, in start-line order. */
-    fun foldedRanges(): List<FoldRange> = foldedMap.values.sortedBy { it.startLine }
+    public fun foldedRanges(): List<FoldRange> = foldedMap.values.sortedBy { it.startLine }
 
-    fun toggle(startLine: Int) {
+    public fun toggle(startLine: Int) {
         if (startLine in foldedMap) {
             foldedMap.remove(startLine)
         } else {
@@ -60,12 +60,12 @@ class FoldState {
         }
     }
 
-    fun foldAll() {
+    public fun foldAll() {
         foldedMap.clear()
         foldableRanges.forEach { foldedMap[it.startLine] = it }
     }
 
-    fun unfoldAll() {
+    public fun unfoldAll() {
         foldedMap.clear()
     }
 
@@ -73,7 +73,7 @@ class FoldState {
      * Folds the ranges nested [level] deep, 1 being the outermost, as VS Code's "Fold Level n"
      * (Ctrl+K Ctrl+1 to 5); returns whether there were any.
      */
-    fun foldLevel(level: Int): Boolean {
+    public fun foldLevel(level: Int): Boolean {
         val ranges = foldableRanges
         val enclosing = enclosingCounts(ranges)
         val atLevel = ranges.filterIndexed { i, _ -> enclosing[i] == level - 1 }
@@ -129,7 +129,7 @@ class FoldState {
      * Folds the innermost unfolded range that holds [line] (Ctrl+Shift+[), as VS Code's "Fold":
      * one starting on [line] first. Returns whether one was folded.
      */
-    fun foldAt(line: Int): Boolean {
+    public fun foldAt(line: Int): Boolean {
         val range = foldableRanges
             .filter { it.startLine !in foldedMap && line in it.startLine..it.endLine }
             .minWithOrNull(compareBy<FoldRange> { if (it.startLine == line) 0 else 1 }.thenBy { it.lineCount })
@@ -139,7 +139,7 @@ class FoldState {
     }
 
     /** Unfolds the innermost folded range that holds [line] (Ctrl+Shift+]); returns whether one was. */
-    fun unfoldAt(line: Int): Boolean {
+    public fun unfoldAt(line: Int): Boolean {
         val range = foldedMap.values.filter { line in it.startLine..it.endLine }.minByOrNull { it.lineCount } ?: return false
         foldedMap.remove(range.startLine)
         return true
@@ -178,7 +178,7 @@ class FoldState {
      * range now reported there, as [rangeAt] picks it, since its end may have moved.
      * Call this from a [LaunchedEffect] watching the document's textVersion.
      */
-    fun updateFoldableRanges(newRanges: List<FoldRange>) {
+    public fun updateFoldableRanges(newRanges: List<FoldRange>) {
         foldableRanges = newRanges
         val reported = newRanges.toHashSet()
         val firstByStartLine = HashMap<Int, FoldRange>()

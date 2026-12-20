@@ -41,7 +41,7 @@ import kotlinx.serialization.json.putJsonObject
  * pushing once it does: [LspLanguageService] pulls for its document, but a host driving [LspClient]
  * without one, and relying on [LspClient.addDiagnosticsListener], should leave that member out.
  */
-val DefaultClientCapabilities: JsonObject = buildJsonObject {
+public val DefaultClientCapabilities: JsonObject = buildJsonObject {
     putJsonObject("general") {
         put("positionEncodings", strings("utf-16"))
     }

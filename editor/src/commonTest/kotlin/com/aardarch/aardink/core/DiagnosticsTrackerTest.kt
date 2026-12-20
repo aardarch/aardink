@@ -38,14 +38,9 @@ class DiagnosticsTrackerTest {
     private fun DiagnosticsTracker.marked(document: CodeDocument): List<String> =
         diagnostics.map { document.text.substring(it.range.first, it.range.last + 1) }
 
-    @Suppress("DEPRECATION")
     @Test
-    fun `the 0_6 constructor still builds a diagnostic and ignores its line`() {
-        assertEquals(Diagnostic(4..6, "bad", DiagnosticSeverity.Error), Diagnostic(4..6, 9, "bad", DiagnosticSeverity.Error))
-        assertEquals(
-            1,
-            Diagnostic(range = 4..6, lineNumber = 7, message = "m", severity = DiagnosticSeverity.Info).lineIn(CodeDocument("ab\ncdef")),
-        )
+    fun `a diagnostic's line is the one its range starts on`() {
+        assertEquals(1, Diagnostic(range = 4..6, message = "m", severity = DiagnosticSeverity.Info).lineIn(CodeDocument("ab\ncdef")))
     }
 
     @Test

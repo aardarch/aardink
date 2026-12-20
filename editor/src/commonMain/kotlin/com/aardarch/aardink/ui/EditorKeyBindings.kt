@@ -31,9 +31,11 @@ import com.aardarch.aardink.platform.PlatformInfo
 /**
  * A key with its modifiers, as Monaco names them: [ctrlCmd] is Cmd on macOS and Ctrl elsewhere,
  * [winCtrl] is Ctrl on every platform. One stroke of an [EditorKeyBinding].
+ *
+ * Construct it, and call `copy`, with named arguments: their order is not covered (`docs/API_STABILITY.md`).
  */
 @Immutable
-data class KeyChord(
+public data class KeyChord(
     val key: Key,
     val ctrlCmd: Boolean = false,
     val shift: Boolean = false,
@@ -41,7 +43,7 @@ data class KeyChord(
     val winCtrl: Boolean = false,
 ) {
     /** Whether [event], a key going down, is this chord, with no other modifier held. */
-    fun matches(event: KeyEvent): Boolean = matches(event, PlatformInfo.isMacOs)
+    public fun matches(event: KeyEvent): Boolean = matches(event, PlatformInfo.isMacOs)
 
     internal fun matches(event: KeyEvent, isMac: Boolean): Boolean {
         if (event.type != KeyEventType.KeyDown || event.key != key) return false
@@ -59,13 +61,13 @@ data class KeyChord(
         append(key)
     }
 
-    companion object {
+    public companion object {
         /**
          * A chord from text as Monaco's keybinding labels and Electron's accelerators write it:
          * `"CtrlCmd+S"`, `"Shift+F8"`, `"Ctrl+Alt+Enter"`, `"Mod+K"`. `CtrlCmd`, `CmdOrCtrl`, `Mod`
          * and `Cmd` are [ctrlCmd]; `Ctrl` and `WinCtrl` are [winCtrl]. Null for text it cannot read.
          */
-        fun parse(text: String): KeyChord? {
+        public fun parse(text: String): KeyChord? {
             var ctrlCmd = false
             var shift = false
             var alt = false
@@ -101,10 +103,12 @@ data class KeyChord(
  * A key (or two keys in a row, a chord such as Ctrl+K Ctrl+C) and the command it runs. In
  * [EditorOptions.keyBindings] a binding with a null [command] removes the editor's own binding of
  * those keys, which then do what they do without one (a letter types).
+ *
+ * Construct it, and call `copy`, with named arguments: their order is not covered (`docs/API_STABILITY.md`).
  */
 @Immutable
-data class EditorKeyBinding(val chord: List<KeyChord>, val command: EditorCommand?) {
-    constructor(key: KeyChord, command: EditorCommand?) : this(listOf(key), command)
+public data class EditorKeyBinding(val chord: List<KeyChord>, val command: EditorCommand?) {
+    public constructor(key: KeyChord, command: EditorCommand?) : this(listOf(key), command)
 
     init {
         require(chord.size in 1..2) { "a binding is one key or a chord of two, not ${chord.size}" }
@@ -122,10 +126,10 @@ data class EditorKeyBinding(val chord: List<KeyChord>, val command: EditorComman
  * before either had a binding: Tab no longer indents, and every Escape goes to the host. To dismiss
  * with another key, bind it to [EditorCommand.DismissInlineCompletion] beside Escape.
  */
-object EditorKeyBindings {
+public object EditorKeyBindings {
 
     /** The bindings for the platform the editor runs on: Cmd for Ctrl on macOS, as VS Code's. */
-    val Default: List<EditorKeyBinding>
+    public val Default: List<EditorKeyBinding>
         get() = defaults(PlatformInfo.isMacOs)
 
     internal fun defaults(isMac: Boolean): List<EditorKeyBinding> = if (isMac) MAC else OTHERS

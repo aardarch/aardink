@@ -20,7 +20,7 @@ import kotlinx.coroutines.channels.Channel
 /**
  * Bi-directional transport interface for raw LSP JSON-RPC payloads.
  */
-interface LspTransport {
+public interface LspTransport {
 
     /**
      * Sends a raw JSON payload.
@@ -34,20 +34,20 @@ interface LspTransport {
      * whatever a custom transport throws. [LspClient] treats every non-cancellation failure as the
      * connection ending, so implementations need not normalise their errors.
      */
-    suspend fun sendPayload(jsonPayload: String)
+    public suspend fun sendPayload(jsonPayload: String)
 
     /**
      * Receives the next raw JSON payload, with any framing already stripped.
      * Returns null when the stream/channel is closed.
      */
-    suspend fun receivePayload(): String?
+    public suspend fun receivePayload(): String?
 
     /**
      * Closes the transport. [LspClient] calls this exactly once per connection, never while holding
      * its own lock, and on the thread that ended the connection: for `stop()`, the caller's. So it
      * should not wait for long on a read or write that a hung server is holding up.
      */
-    fun close()
+    public fun close()
 }
 
 /**
@@ -56,9 +56,9 @@ interface LspTransport {
  * escape hatch a wasmJs host can build its own transport around, alongside
  * `WebSocketLspTransport`.
  */
-class ChannelLspTransport : LspTransport {
-    val sendChannel = Channel<String>(Channel.UNLIMITED)
-    val receiveChannel = Channel<String>(Channel.UNLIMITED)
+public class ChannelLspTransport : LspTransport {
+    public val sendChannel: Channel<String> = Channel<String>(Channel.UNLIMITED)
+    public val receiveChannel: Channel<String> = Channel<String>(Channel.UNLIMITED)
 
     override suspend fun sendPayload(jsonPayload: String) {
         sendChannel.send(jsonPayload)

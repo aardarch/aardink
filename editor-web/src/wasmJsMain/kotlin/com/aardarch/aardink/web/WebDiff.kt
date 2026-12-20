@@ -30,6 +30,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.unit.dp
+import com.aardarch.aardink.InternalAardinkApi
 import com.aardarch.aardink.core.CodeDocument
 import com.aardarch.aardink.core.DiffEditorState
 import com.aardarch.aardink.core.LineChange
@@ -54,9 +55,10 @@ import kotlinx.serialization.json.putJsonArray
  * @property modified The handle of the side that is edited. It owns the viewport, so the editor
  *   options that both sides share (theme, font, wrapping and the rest) are this handle's.
  */
-class AardinkDiffHandle internal constructor(
-    val original: AardinkEditorHandle,
-    val modified: AardinkEditorHandle,
+@InternalAardinkApi
+public class AardinkDiffHandle internal constructor(
+    public val original: AardinkEditorHandle,
+    public val modified: AardinkEditorHandle,
     initialState: DiffEditorState,
     initialOptions: WebDiffOptions,
 ) {

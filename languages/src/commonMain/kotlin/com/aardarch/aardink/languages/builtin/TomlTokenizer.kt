@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.aardarch.aardink.languages.internal.toml
+package com.aardarch.aardink.languages.builtin
 
 import com.aardarch.aardink.core.CommentSyntax
 import com.aardarch.aardink.core.Token
@@ -22,7 +22,7 @@ import com.aardarch.aardink.languages.internal.BACKSLASH_ESCAPE
 import com.aardarch.aardink.languages.internal.RegexTokenizer
 
 /** Regex-driven TOML tokenizer. */
-object TomlTokenizer : RegexTokenizer() {
+public object TomlTokenizer : RegexTokenizer() {
 
     override val multiLineConstructs: Boolean = true
 

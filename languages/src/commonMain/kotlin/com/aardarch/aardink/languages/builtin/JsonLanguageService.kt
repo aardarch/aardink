@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.aardarch.aardink.languages.internal.json
+package com.aardarch.aardink.languages.builtin
 
 import androidx.compose.ui.graphics.Color
 import com.aardarch.aardink.core.CodeDocument
@@ -29,12 +29,13 @@ import com.aardarch.aardink.languages.internal.BaseLanguageService
 import com.aardarch.aardink.languages.internal.CooperativePacer
 import com.aardarch.aardink.languages.internal.HexColors
 import com.aardarch.aardink.languages.internal.diagnosticsPacer
+import com.aardarch.aardink.languages.internal.json.JsonSymbols
 
 /**
  * Hand-written JSON validator, auto-close provider, completion provider, and formatter.
  * Reports syntax errors and duplicate keys as [Diagnostic]s with character-range precision.
  */
-object JsonLanguageService : BaseLanguageService() {
+public object JsonLanguageService : BaseLanguageService() {
 
     override val triggerCharacters: Set<Char> = setOf('{', '[', ':', '"', ',')
 

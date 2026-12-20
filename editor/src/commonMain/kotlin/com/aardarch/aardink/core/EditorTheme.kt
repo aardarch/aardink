@@ -23,9 +23,11 @@ import androidx.compose.ui.graphics.Color
  *
  * Obtain pre-built instances from [com.aardarch.aardink.ui.EditorThemes], or build your own.
  * Override for a specific editor instance via [com.aardarch.aardink.ui.LocalEditorTheme].
+ *
+ * Construct it, and call `copy`, with named arguments: their order is not covered (`docs/API_STABILITY.md`).
  */
 @Immutable
-data class EditorTheme(
+public data class EditorTheme(
     // ── Chrome ────────────────────────────────────────────────────────────────
     val background: Color,
     val gutterBackground: Color,
@@ -93,7 +95,7 @@ data class EditorTheme(
     val tokenBackgrounds: Map<TokenType, Color> = emptyMap(),
 ) {
     /** For themes built from elsewhere: `EditorTheme.fromColorScheme(...)` in `com.aardarch.aardink.ui`. */
-    companion object
+    public companion object
 }
 
 /**
@@ -101,9 +103,11 @@ data class EditorTheme(
  * error, warning and info colours. [Color.Unspecified], the default for each, follows from the
  * theme: [background] its background, [findMatch] its find-match colour made opaque, [selection]
  * its caret colour, [added] and [modified] the diff lane's green and blue.
+ *
+ * Construct it, and call `copy`, with named arguments: their order is not covered (`docs/API_STABILITY.md`).
  */
 @Immutable
-data class OverviewRulerColors(
+public data class OverviewRulerColors(
     val background: Color = Color.Unspecified,
     val border: Color = Color.Unspecified,
     val findMatch: Color = Color.Unspecified,
@@ -145,9 +149,11 @@ data class OverviewRulerColors(
  *   line, the selection, the current find match and the other matches, drawn over their fill: the
  *   current match's solid and thicker, the other matches' dotted. None by default; the high-contrast
  *   themes outline where the others fill.
+ *
+ * Construct it, and call `copy`, with named arguments: their order is not covered (`docs/API_STABILITY.md`).
  */
 @Immutable
-data class ChromeColors(
+public data class ChromeColors(
     val minimapBackground: Color = Color.Unspecified,
     val minimapSlider: Color = Color.Unspecified,
     val scrollbarSlider: Color = Color.Unspecified,

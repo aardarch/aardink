@@ -21,7 +21,7 @@ package com.aardarch.aardink.core
  * Implementations must be thread-safe: [tokenizeFull] and [tokenizeLines] may be called from a
  * background coroutine while the document is read (but not mutated) on the main thread.
  */
-interface IncrementalTokenizer {
+public interface IncrementalTokenizer {
 
     /**
      * Tokenizes the entire [text] from scratch.
@@ -30,7 +30,7 @@ interface IncrementalTokenizer {
      *
      * @return All tokens for the document, sorted by [Token.start].
      */
-    fun tokenizeFull(text: String): List<Token>
+    public fun tokenizeFull(text: String): List<Token>
 
     /**
      * Like [tokenizeFull], but may suspend between chunks so a single-threaded host (wasmJs) keeps
@@ -47,7 +47,7 @@ interface IncrementalTokenizer {
      * can be split into chunks, calling `kotlinx.coroutines.yield()` between them; the result must
      * equal [tokenizeFull]'s for the same [text].
      */
-    suspend fun tokenizeFullCooperative(text: String): List<Token> = tokenizeFull(text)
+    public suspend fun tokenizeFullCooperative(text: String): List<Token> = tokenizeFull(text)
 
     /**
      * Incrementally re-tokenizes the lines in [dirtyRange] (0-based, inclusive), and any later
@@ -74,7 +74,7 @@ interface IncrementalTokenizer {
      *   tokenizer.
      * @return Tokens for the lines this pass covered, sorted by [Token.start].
      */
-    fun tokenizeLines(text: String, dirtyRange: IntRange, previousTokens: List<Token>): List<Token>
+    public fun tokenizeLines(text: String, dirtyRange: IntRange, previousTokens: List<Token>): List<Token>
 
     /**
      * Returns true if a change on [lineIndex] can affect tokenization of subsequent lines.
@@ -83,7 +83,7 @@ interface IncrementalTokenizer {
      * Typical triggers: an unclosed block comment or multi-line string literal that starts on
      * [lineIndex].
      */
-    fun canSpanLines(lineIndex: Int, tokens: List<Token>): Boolean
+    public fun canSpanLines(lineIndex: Int, tokens: List<Token>): Boolean
 
     /**
      * Optional quick-input characters that this language/tokenizer wants exposed in the keyboard
@@ -91,18 +91,18 @@ interface IncrementalTokenizer {
      *
      * Characters are shown in the order returned. Duplicates are deduplicated by the toolbar.
      */
-    fun keyboardToolbarChars(): List<Char> = emptyList()
+    public fun keyboardToolbarChars(): List<Char> = emptyList()
 
     /**
      * How the language writes comments, for the toggle-comment command (Ctrl/Cmd+/); null (the
      * default) turns the command off.
      */
-    val commentSyntax: CommentSyntax?
+    public val commentSyntax: CommentSyntax?
         get() = null
 }
 
 /** A no-op tokenizer that treats all text as [TokenType.Default]. Useful for plain-text editing. */
-object PlainTextTokenizer : IncrementalTokenizer {
+public object PlainTextTokenizer : IncrementalTokenizer {
     override fun tokenizeFull(text: String): List<Token> = emptyList()
     override fun tokenizeLines(text: String, dirtyRange: IntRange, previousTokens: List<Token>): List<Token> = emptyList()
     override fun canSpanLines(lineIndex: Int, tokens: List<Token>): Boolean = false

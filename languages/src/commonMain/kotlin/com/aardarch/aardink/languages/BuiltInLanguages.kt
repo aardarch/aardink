@@ -18,14 +18,26 @@ package com.aardarch.aardink.languages
 import com.aardarch.aardink.core.CommentSyntax
 import com.aardarch.aardink.core.NoOpFoldingProvider
 import com.aardarch.aardink.core.PlainTextTokenizer
+import com.aardarch.aardink.languages.builtin.BraceFoldingProvider
+import com.aardarch.aardink.languages.builtin.CssTokenizer
+import com.aardarch.aardink.languages.builtin.HtmlLanguageService
+import com.aardarch.aardink.languages.builtin.HtmlTokenizer
+import com.aardarch.aardink.languages.builtin.JsonLanguageService
+import com.aardarch.aardink.languages.builtin.JsonTokenizer
+import com.aardarch.aardink.languages.builtin.KotlinLanguageService
+import com.aardarch.aardink.languages.builtin.KotlinTokenizer
+import com.aardarch.aardink.languages.builtin.MarkdownFoldingProvider
+import com.aardarch.aardink.languages.builtin.MarkdownTokenizer
+import com.aardarch.aardink.languages.builtin.TagFoldingProvider
+import com.aardarch.aardink.languages.builtin.TomlFoldingProvider
+import com.aardarch.aardink.languages.builtin.TomlLanguageService
+import com.aardarch.aardink.languages.builtin.TomlTokenizer
+import com.aardarch.aardink.languages.builtin.TypeScriptTokenizer
+import com.aardarch.aardink.languages.builtin.XmlLanguageService
+import com.aardarch.aardink.languages.builtin.XmlTokenizer
 import com.aardarch.aardink.languages.internal.css.CssLanguageService
-import com.aardarch.aardink.languages.internal.css.CssTokenizer
 import com.aardarch.aardink.languages.internal.css.StyleSheetColorService
-import com.aardarch.aardink.languages.internal.folding.BraceFoldingProvider
 import com.aardarch.aardink.languages.internal.folding.DiffFoldingProvider
-import com.aardarch.aardink.languages.internal.folding.MarkdownFoldingProvider
-import com.aardarch.aardink.languages.internal.folding.TagFoldingProvider
-import com.aardarch.aardink.languages.internal.folding.TomlFoldingProvider
 import com.aardarch.aardink.languages.internal.grammar.CSS_CONFIGURATION
 import com.aardarch.aardink.languages.internal.grammar.C_LIKE_CONFIGURATION
 import com.aardarch.aardink.languages.internal.grammar.DIFF_CONFIGURATION
@@ -53,19 +65,7 @@ import com.aardarch.aardink.languages.internal.grammar.YAML_CONFIGURATION
 import com.aardarch.aardink.languages.internal.grammar.YAML_GRAMMAR
 import com.aardarch.aardink.languages.internal.grammar.grammarLanguage
 import com.aardarch.aardink.languages.internal.grammar.lazyConfiguredService
-import com.aardarch.aardink.languages.internal.html.HtmlTokenizer
-import com.aardarch.aardink.languages.internal.json.JsonLanguageService
-import com.aardarch.aardink.languages.internal.json.JsonTokenizer
-import com.aardarch.aardink.languages.internal.kotlin.KotlinLanguageService
-import com.aardarch.aardink.languages.internal.kotlin.KotlinTokenizer
 import com.aardarch.aardink.languages.internal.markdown.MarkdownLanguageService
-import com.aardarch.aardink.languages.internal.markdown.MarkdownTokenizer
-import com.aardarch.aardink.languages.internal.toml.TomlLanguageService
-import com.aardarch.aardink.languages.internal.toml.TomlTokenizer
-import com.aardarch.aardink.languages.internal.typescript.TypeScriptTokenizer
-import com.aardarch.aardink.languages.internal.xml.HtmlLanguageService
-import com.aardarch.aardink.languages.internal.xml.XmlLanguageService
-import com.aardarch.aardink.languages.internal.xml.XmlTokenizer
 
 /**
  * Pre-built [LanguageDefinition] instances shipped with `:languages`.
@@ -77,9 +77,9 @@ import com.aardarch.aardink.languages.internal.xml.XmlTokenizer
  * typing does (closing pairs, indentation on Enter); neither is read until the language is first
  * used.
  */
-object BuiltInLanguages {
+public object BuiltInLanguages {
 
-    val Kotlin: LanguageDefinition = LanguageDefinition(
+    public val Kotlin: LanguageDefinition = LanguageDefinition(
         id = "kotlin",
         displayName = "Kotlin",
         fileExtensions = listOf("kt", "kts"),
@@ -88,7 +88,7 @@ object BuiltInLanguages {
         languageService = KotlinLanguageService,
     )
 
-    val TypeScript: LanguageDefinition = LanguageDefinition(
+    public val TypeScript: LanguageDefinition = LanguageDefinition(
         id = "typescript",
         displayName = "TypeScript",
         fileExtensions = listOf("ts", "tsx", "js", "jsx", "mjs", "cjs"),
@@ -97,7 +97,7 @@ object BuiltInLanguages {
         languageService = lazyConfiguredService(TYPESCRIPT_CONFIGURATION, TypeScriptTokenizer.commentSyntax),
     )
 
-    val Json: LanguageDefinition = LanguageDefinition(
+    public val Json: LanguageDefinition = LanguageDefinition(
         id = "json",
         displayName = "JSON",
         fileExtensions = listOf("json", "jsonc"),
@@ -110,7 +110,7 @@ object BuiltInLanguages {
         languageService = JsonLanguageService,
     )
 
-    val Toml: LanguageDefinition = LanguageDefinition(
+    public val Toml: LanguageDefinition = LanguageDefinition(
         id = "toml",
         displayName = "TOML",
         fileExtensions = listOf("toml"),
@@ -119,7 +119,7 @@ object BuiltInLanguages {
         languageService = TomlLanguageService,
     )
 
-    val Xml: LanguageDefinition = LanguageDefinition(
+    public val Xml: LanguageDefinition = LanguageDefinition(
         id = "xml",
         displayName = "XML",
         fileExtensions = listOf("xml", "xsd", "xsl", "svg"),
@@ -128,7 +128,7 @@ object BuiltInLanguages {
         languageService = XmlLanguageService,
     )
 
-    val Html: LanguageDefinition = LanguageDefinition(
+    public val Html: LanguageDefinition = LanguageDefinition(
         id = "html",
         displayName = "HTML",
         fileExtensions = listOf("html", "htm"),
@@ -137,7 +137,7 @@ object BuiltInLanguages {
         languageService = HtmlLanguageService,
     )
 
-    val Css: LanguageDefinition = LanguageDefinition(
+    public val Css: LanguageDefinition = LanguageDefinition(
         id = "css",
         displayName = "CSS",
         fileExtensions = listOf("css"),
@@ -149,7 +149,7 @@ object BuiltInLanguages {
         languageService = lazyConfiguredService(CSS_CONFIGURATION, CssTokenizer.commentSyntax, CssLanguageService),
     )
 
-    val Markdown: LanguageDefinition = LanguageDefinition(
+    public val Markdown: LanguageDefinition = LanguageDefinition(
         id = "markdown",
         displayName = "Markdown",
         fileExtensions = listOf("md", "markdown"),
@@ -158,7 +158,7 @@ object BuiltInLanguages {
         languageService = lazyConfiguredService(MARKDOWN_CONFIGURATION, MarkdownTokenizer.commentSyntax, MarkdownLanguageService),
     )
 
-    val Yaml: LanguageDefinition = grammarLanguage(
+    public val Yaml: LanguageDefinition = grammarLanguage(
         id = "yaml",
         displayName = "YAML",
         fileExtensions = listOf("yaml", "yml"),
@@ -170,7 +170,7 @@ object BuiltInLanguages {
     )
 
     /** Java's `.properties` files. */
-    val Properties: LanguageDefinition = grammarLanguage(
+    public val Properties: LanguageDefinition = grammarLanguage(
         id = "properties",
         displayName = "Properties",
         fileExtensions = listOf("properties"),
@@ -181,7 +181,7 @@ object BuiltInLanguages {
         toolbar = listOf('=', ':', '.', '#', '\\', '$', '{', '}'),
     )
 
-    val Ini: LanguageDefinition = grammarLanguage(
+    public val Ini: LanguageDefinition = grammarLanguage(
         id = "ini",
         displayName = "INI",
         fileExtensions = listOf("ini", "cfg", "editorconfig"),
@@ -194,7 +194,7 @@ object BuiltInLanguages {
     )
 
     /** POSIX shell and Bash. */
-    val Shell: LanguageDefinition = grammarLanguage(
+    public val Shell: LanguageDefinition = grammarLanguage(
         id = "shell",
         displayName = "Shell Script",
         fileExtensions = listOf("sh", "bash", "zsh", "ksh"),
@@ -206,7 +206,7 @@ object BuiltInLanguages {
         fileNames = listOf(".bashrc", ".bash_profile", ".bash_aliases", ".bash_logout", ".profile", ".zshrc", ".zprofile", ".zshenv"),
     )
 
-    val Python: LanguageDefinition = grammarLanguage(
+    public val Python: LanguageDefinition = grammarLanguage(
         id = "python",
         displayName = "Python",
         fileExtensions = listOf("py", "pyi", "pyw"),
@@ -217,7 +217,7 @@ object BuiltInLanguages {
         toolbar = listOf(':', '(', ')', '[', ']', '{', '}', '"', '\'', '.', '=', '_'),
     )
 
-    val Sql: LanguageDefinition = grammarLanguage(
+    public val Sql: LanguageDefinition = grammarLanguage(
         id = "sql",
         displayName = "SQL",
         fileExtensions = listOf("sql"),
@@ -230,7 +230,7 @@ object BuiltInLanguages {
         toolbar = listOf('(', ')', '\'', ',', ';', '*', '=', '.', '<', '>'),
     )
 
-    val Java: LanguageDefinition = grammarLanguage(
+    public val Java: LanguageDefinition = grammarLanguage(
         id = "java",
         displayName = "Java",
         fileExtensions = listOf("java"),
@@ -242,7 +242,7 @@ object BuiltInLanguages {
     )
 
     /** Groovy, and so Gradle's `.gradle` build scripts and Jenkinsfiles. */
-    val Groovy: LanguageDefinition = grammarLanguage(
+    public val Groovy: LanguageDefinition = grammarLanguage(
         id = "groovy",
         displayName = "Groovy",
         fileExtensions = listOf("groovy", "gradle", "gvy", "gy", "gsh"),
@@ -255,7 +255,7 @@ object BuiltInLanguages {
     )
 
     /** Dockerfiles and Containerfiles, by name (`Dockerfile`, `Dockerfile.dev`) or as `.dockerfile`. */
-    val Dockerfile: LanguageDefinition = grammarLanguage(
+    public val Dockerfile: LanguageDefinition = grammarLanguage(
         id = "dockerfile",
         displayName = "Dockerfile",
         fileExtensions = listOf("dockerfile"),
@@ -268,7 +268,7 @@ object BuiltInLanguages {
     )
 
     /** Unified diffs and patches: each file and each hunk folds. */
-    val Diff: LanguageDefinition = grammarLanguage(
+    public val Diff: LanguageDefinition = grammarLanguage(
         id = "diff",
         displayName = "Diff",
         fileExtensions = listOf("diff", "patch"),
@@ -280,7 +280,7 @@ object BuiltInLanguages {
     )
 
     /** SCSS, with CSS's colour swatches. */
-    val Scss: LanguageDefinition = grammarLanguage(
+    public val Scss: LanguageDefinition = grammarLanguage(
         id = "scss",
         displayName = "SCSS",
         fileExtensions = listOf("scss"),
@@ -293,7 +293,7 @@ object BuiltInLanguages {
     )
 
     /** LESS, with CSS's colour swatches. */
-    val Less: LanguageDefinition = grammarLanguage(
+    public val Less: LanguageDefinition = grammarLanguage(
         id = "less",
         displayName = "LESS",
         fileExtensions = listOf("less"),
@@ -305,7 +305,7 @@ object BuiltInLanguages {
         service = StyleSheetColorService,
     )
 
-    val PlainText: LanguageDefinition = LanguageDefinition(
+    public val PlainText: LanguageDefinition = LanguageDefinition(
         id = "plaintext",
         displayName = "Plain Text",
         fileExtensions = listOf("txt"),
@@ -315,7 +315,7 @@ object BuiltInLanguages {
     )
 
     /** All built-in definitions, in display order suitable for a UI list. */
-    val all: List<LanguageDefinition> = listOf(
+    public val all: List<LanguageDefinition> = listOf(
         Kotlin,
         TypeScript,
         Json,

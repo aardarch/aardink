@@ -24,6 +24,8 @@ import kotlin.coroutines.CoroutineContext
  * test. It is not in the document, so a caret, a selection, find and the clipboard pass over it. It
  * moves with the text around it until the next answer replaces it.
  *
+ * Construct it, and call `copy`, with named arguments: their order is not covered (`docs/API_STABILITY.md`).
+ *
  * @property offset A document offset on the line it is above.
  * @property title What it shows, on one row: a line break in it shows as a space. Blank means not
  *   known yet: the lens keeps its row, so that the text does not move when the title comes, and the
@@ -32,7 +34,7 @@ import kotlin.coroutines.CoroutineContext
  *   it should return at once. The caret stays where it was.
  */
 @Immutable
-data class CodeLens(val offset: Int, val title: String, val onClick: () -> Unit = {})
+public data class CodeLens(val offset: Int, val title: String, val onClick: () -> Unit = {})
 
 /**
  * In the context of a call to [LanguageService.codeLenses], told what the answer holds so far, as

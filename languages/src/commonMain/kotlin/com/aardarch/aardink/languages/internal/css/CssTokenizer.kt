@@ -15,46 +15,9 @@
  */
 package com.aardarch.aardink.languages.internal.css
 
-import com.aardarch.aardink.core.CommentSyntax
-import com.aardarch.aardink.core.TokenType
-import com.aardarch.aardink.languages.internal.RegexTokenizer
-
-/** Regex-driven CSS tokenizer. */
-object CssTokenizer : RegexTokenizer() {
-
-    override val multiLineConstructs: Boolean = true
-
-    override val rules: List<Pair<Regex, TokenType>> = listOf(
-        Regex("/\\*[\\s\\S]*?\\*/") to TokenType.Comment,
-        Regex("\"(?:\\\\.|[^\"\\\\\\n])*\"") to TokenType.StringLiteral,
-        Regex("'(?:\\\\.|[^'\\\\\\n])*'") to TokenType.StringLiteral,
-        // !important
-        Regex("!important\\b") to TokenType.Annotation,
-        // At-rules: @media, @keyframes, …
-        Regex("@[A-Za-z-]+") to TokenType.Annotation,
-        // url(...) function — value, not invocation
-        Regex("\\burl\\(") to TokenType.FunctionCall,
-        // CSS variable use: var(--name)
-        Regex("--[A-Za-z_][A-Za-z0-9_-]*") to TokenType.TypeName,
-        // Hex colours
-        Regex("#[0-9A-Fa-f]{3,8}\\b") to TokenType.Number,
-        // Numeric values + units
-        Regex("-?\\d+(?:\\.\\d+)?(?:%|[a-zA-Z]+)?") to TokenType.Number,
-        // Selectors: .class
-        Regex("\\.[A-Za-z_][A-Za-z0-9_-]*") to TokenType.TypeName,
-        // ID selectors: #id (when followed by alpha — distinguishes from hex colours which were
-        // already consumed above)
-        Regex("#[A-Za-z_][A-Za-z0-9_-]*") to TokenType.TypeName,
-        // Property names — identifier followed by `:`
-        Regex("[A-Za-z-]+(?=\\s*:)") to TokenType.Keyword,
-        // Pseudo-classes / pseudo-elements
-        Regex("::?[A-Za-z-]+(?:\\([^)]*\\))?") to TokenType.FunctionCall,
-        Regex("\\b[A-Za-z_][A-Za-z0-9_-]*\\b") to TokenType.Identifier,
-        Regex("[{};,()]") to TokenType.Punctuation,
-        Regex("[+\\-*/=>~]") to TokenType.Operator,
-    )
-
-    override val commentSyntax: CommentSyntax = CommentSyntax(blockStart = "/*", blockEnd = "*/")
-
-    override fun keyboardToolbarChars(): List<Char> = listOf('{', '}', ':', ';', '#', '.', '%', '(', ')')
-}
+/** The name before 0.16 of [com.aardarch.aardink.languages.builtin.CssTokenizer]. */
+@Deprecated(
+    "Moved to com.aardarch.aardink.languages.builtin.",
+    ReplaceWith("CssTokenizer", "com.aardarch.aardink.languages.builtin.CssTokenizer"),
+)
+public typealias CssTokenizer = com.aardarch.aardink.languages.builtin.CssTokenizer

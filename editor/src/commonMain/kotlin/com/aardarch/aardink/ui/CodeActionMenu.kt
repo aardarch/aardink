@@ -40,7 +40,12 @@ import com.aardarch.aardink.core.CodeActionKind
  * Quick Fixes and Refactorings popup menu.
  */
 @Composable
-fun CodeActionMenu(actions: List<CodeAction>, onSelectAction: (CodeAction) -> Unit, onDismiss: () -> Unit, modifier: Modifier = Modifier) {
+public fun CodeActionMenu(
+    actions: List<CodeAction>,
+    onSelectAction: (CodeAction) -> Unit,
+    onDismiss: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     if (actions.isEmpty()) return
     Popup(
         onDismissRequest = onDismiss,
