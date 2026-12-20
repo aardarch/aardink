@@ -36,6 +36,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- [`docs/API_STABILITY.md`](docs/API_STABILITY.md): what is stable from one version to the next, and how long a deprecated symbol stays.
+- `@ExperimentalAardinkApi` and `@InternalAardinkApi`, opt-in annotations for what is not covered by that promise.
+- Web: `highlightCurrentLine` and `overviewRuler` are in the typings; the editor already read them.
+
+### Changed
+
+- **Breaking:** the diff editor's API, `InlineCompletion` and `InlineCompletionProvider`'s method, `EditorViewState` with `saveViewState` and `restoreViewState`, and `EditorStrings.fromJson` with `JsonEditorStrings` are experimental: using them needs `@OptIn(ExperimentalAardinkApi::class)`. In the npm typings their counterparts are tagged `@experimental`.
+- **Breaking:** `EditorDispatchers`, `RegexTokenizer`, `BaseLanguageService`, `TagValidator` and the Kotlin API of `aardink-editor-web` are marked `@InternalAardinkApi`. A copy of the web export template needs the template's new opt-in line.
+- The built-in tokenizers, language services and folding providers are in `com.aardarch.aardink.languages.builtin`.
+
+### Deprecated
+
+- The names of those types under `com.aardarch.aardink.languages.internal`. They are aliases for this version and are removed in 0.17.
+
+### Removed
+
+- `Diagnostic`'s constructor with a `lineNumber`, deprecated since 0.7. Use `Diagnostic(range, message, severity, source)`, and `lineIn(document)` for the line.
+
 ## [0.15.0] - 2026-12-15
 
 ### Added

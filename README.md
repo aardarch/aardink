@@ -13,7 +13,8 @@ draws only the lines on screen, so a keystroke costs the same in a 5,000-line fi
 [![minSdk](https://img.shields.io/badge/minSdk-26-brightgreen.svg)](#requirements)
 [![Platforms](https://img.shields.io/badge/platforms-Android%20%7C%20JVM%20%7C%20Wasm-blue.svg)](#requirements)
 
-> **Upgrading?** From 0.14, [`docs/MIGRATION_0.15.md`](docs/MIGRATION_0.15.md); from 0.13,
+> **Upgrading?** From 0.15, [`docs/MIGRATION_0.16.md`](docs/MIGRATION_0.16.md); from 0.14,
+> [`docs/MIGRATION_0.15.md`](docs/MIGRATION_0.15.md); from 0.13,
 > [`docs/MIGRATION_0.14.md`](docs/MIGRATION_0.14.md); from 0.12,
 > [`docs/MIGRATION_0.13.md`](docs/MIGRATION_0.13.md); from 0.10 or 0.11,
 > [`docs/MIGRATION_0.12.md`](docs/MIGRATION_0.12.md); from 0.9,
@@ -22,7 +23,8 @@ draws only the lines on screen, so a keystroke costs the same in a 5,000-line fi
 > [`docs/MIGRATION_0.8.md`](docs/MIGRATION_0.8.md); from 0.6,
 > [`docs/MIGRATION_0.7.md`](docs/MIGRATION_0.7.md); from 0.5, which had a different text field
 > underneath the editor, [`docs/MIGRATION_0.6.md`](docs/MIGRATION_0.6.md) first. Each has every
-> change with a before and after. What comes next is in
+> change with a before and after. What you can rely on from one version to the next is in
+> [`docs/API_STABILITY.md`](docs/API_STABILITY.md), and what comes next in
 > [`docs/AARDINK_ROADMAP.md`](docs/AARDINK_ROADMAP.md).
 
 ## Features
@@ -169,6 +171,9 @@ a runnable example.
 
 ### A diff editor
 
+The diff editor is [experimental](docs/API_STABILITY.md): opt in with
+`@OptIn(ExperimentalAardinkApi::class)`.
+
 ```kotlin
 val original = rememberCodeEditorState(initialText = savedText, tokenizer = BuiltInLanguages.Kotlin.tokenizer)
 val modified = rememberCodeEditorState(initialText = currentText, tokenizer = BuiltInLanguages.Kotlin.tokenizer)
@@ -239,7 +244,8 @@ To add a new language, implement these interfaces from the `editor` module:
 Bundle them as a `LanguageDefinition` and register with `LanguageRegistry`.
 The [`languages/`](languages/) module is a working reference.
 
-An assistant's ghost text is not part of a language: pass an `InlineCompletionProvider` to
+An assistant's ghost text (experimental: opt in with `@OptIn(ExperimentalAardinkApi::class)`) is not
+part of a language: pass an `InlineCompletionProvider` to
 `CodeEditorLayout(inlineCompletionProvider = …)`. A language server's service is
 `LspLanguageService` from `aardink-languages-lsp`, attached to the editor's state with `attach(state)`
 so the server follows every edit, with `LspFoldingProvider(service)` as the folding provider for its

@@ -35,7 +35,7 @@ about the code are as of `v0.6.2` (commit `3fbaef6`); §9.1 to §9.4 are as of `
 | 0.13 | Built on branch `feat/0.13`; ledger approved as a whole 2026-12-13 (§18), with a model refused in a second editor and a server opening every model of its language; as built in §18.1, migration in `docs/MIGRATION_0.13.md`. Released 2026-12-13 | §9.2: models and view state. |
 | 0.14 | Released 2026-12-14. Built on branch `feat/0.14` 2026-12-13, merged in #71. Ledger approved as a whole 2026-12-13 (§19), with the differences in §19.1, migration in `docs/MIGRATION_0.14.md`. The web spike is half done (`docs/spikes/0.14-web-accessibility.md`): what a headless browser shows is recorded, what a reader says is not. The checks by hand (`docs/ACCESSIBILITY.md`) have not been run | §9.3: accessibility, and the string table 0.15 was to bring, so that what a screen reader says is never a literal. The table only, in US English: no other language ships in 0.14. |
 | 0.15 | Released 2026-12-15. Built on branch `feat/0.15` 2026-12-14, merged in #75. Ledger approved as a whole 2026-12-17 (§20), after the build and the release, with the differences in §20.1; migration in `docs/MIGRATION_0.15.md` | §9.4: i18n on 0.14's string table: `forLanguageTag`, British English, Brazilian Portuguese (#57's text) and Swedish, CLDR plural rules, the JSON form, the web's `locale` and `registerStrings`, right-to-left chrome. |
-| 0.16 | Planned, next. Ledger drafted and approved 2026-12-17 (§21); not built | §9.5: the API stability policy: three tiers (stable, `@ExperimentalAardinkApi`, `@InternalAardinkApi`), a deprecation rule, explicit API mode, the dumps checked against the last release, the key table and `index.d.ts` declared stable. No feature. |
+| 0.16 | Planned, next. Ledger drafted and approved 2026-12-17 (§21); built on `feat/0.16`, not released; the review of the symbols approved 2026-12-20, and what differs, in §21.1 | §9.5: the API stability policy: three tiers (stable, `@ExperimentalAardinkApi`, `@InternalAardinkApi`), a deprecation rule, explicit API mode, the dumps checked against the last release, the key table and `index.d.ts` declared stable. No feature. |
 | 0.17 | Planned. Feature set accepted 2026-12-17; no ledger yet | §9.8: host surfaces: view zones, content and overlay widgets, gutter glyphs and clicks, pointer and key events with a place, a command palette, one document in two layouts. A spike first. |
 | 0.18 | Planned. Feature set accepted 2026-12-17; no ledger yet | §9.9: Monaco's shape on the web: namespaces, `Range` and the other helpers, `registerXxxProvider`, the model's and the editor's missing methods, a base URL for assets. Added beside what is there. |
 | 0.19 | Planned. Feature set accepted 2026-12-17; no ledger yet | §9.10: languages: eighteen more grammars, JavaScript and JSX, JSON with comments, a JSON Schema service, words and snippets as completions, the tokenizer fixes of §9.6. |
@@ -662,7 +662,9 @@ so; the rest are still in no version.
   `BasicTextField`/`OutlinedTextField` over a `String` or `TextFieldValue`, which Compose deprecates
   for the `TextFieldState` overloads. Move them all at once: moving only the two pickers put both
   implementations in the web bundle, 63 KB gzipped (3.4%) over its ceiling. The pickers'
-  `@Suppress("DEPRECATION")` goes with them. Taken by 0.16 (§9.5), if the bundle holds.
+  `@Suppress("DEPRECATION")` goes with them. Tried in 0.16 and taken back: all six moved, with every
+  test passing, still cost `aardink-web.wasm` 20,764 bytes gzipped (1.1%; §21.1). Try again when
+  Compose or Material drops the old implementation.
 - `:sample`'s baseline and startup profiles were recorded on 2026-11-15, before Compose 1.13: R8 now
   says about 70 of their `androidx.compose.animation` classes and methods are not found. Harmless,
   and the sample only, but the profile covers less than it did. Record them again on an emulator
@@ -2222,6 +2224,272 @@ As `v0.15.0`'s release commit recorded it (`tools/vite-smoke/bundle-size.json`),
   bytes gzipped before its gate fails, and should need almost none: two annotations and explicit
   visibility compile to nothing. The text fields' move is the one item that can spend it.
 - Compose did not move, so neither did Skiko's files.
+
+### 21.1 As built
+
+#### The review
+
+**Approved 2026-12-20**, before any annotation landed on a symbol. One row for
+each public type and top-level function in the `v0.15.0` dumps, 208 in all: 179 stable, 12
+experimental, 17 internal. A nested type has its outer type's tier. "Added by" is the ledger of the
+first release whose dump has the symbol; the dumps start at 0.5.
+
+Where the review departs from the ledger above, or decides what it left open:
+
+| Line | Proposed | Why |
+| --- | --- | --- |
+| `InlineCompletionProvider` | The type stays unmarked. Its method `provideInlineCompletions` and the class `InlineCompletion` are experimental | The compiler asks for an opt-in wherever a called function's signature names a marked type, used or not. `CodeEditorLayout` has a parameter of this type, so marking it would make every host opt in to call the layout. Compiled both ways on stand-ins of the same shape: marked as proposed, a plain host compiles, and one that writes a provider must opt in |
+| `EditorViewState` | Experimental, as the ledger has it; `CodeEditorState.saveViewState` and `restoreViewState` are marked with it | They ask for the opt-in through their signatures anyway; the mark says so in the documentation |
+| `JsonEditorStrings` | Experimental, as the ledger has it, and `EditorStrings.fromJson` with it. `EditorStrings` itself is stable | As above |
+| `rememberDiffEditorState`, `TextDiffOptions`, `TextDiffResult`, `LineChange`, `CharChange` | Experimental | The rest of the diff editor's API the ledger names as a set |
+| `DiffProvider`, `LineDiff`, `LineDiffKind`, `SimpleDiffProvider` | Stable | The gutter's marks, not the diff editor, and older than it; §9.12 does not touch them |
+| `EditorDispatchers` | `@InternalAardinkApi`; not named in the ledger, so a break it did not list | Public only because `:languages` and `:languages-lsp` use it. No guide mentions it. A host that uses it opts in or names its own dispatcher |
+| `AcceptInlineCompletion`, `CycleInlineCompletion`, `DismissInlineCompletion` | Stable, as the rest of `EditorCommand` | They are in the default key table, which is stable |
+| `CodeActionKind`, `DiagnosticTag`, `SelectionChangeReason` | Open, beside the six the ledger names | The first two follow LSP, which adds to them; §9.8 brings new ways for a selection to change. Every other enum and sealed class is closed |
+| The web options `highlightCurrentLine` and `overviewRuler` | Declared in `index.d.ts` | `index.js` reads them today, so a page may pass them; removing the reading would break it with no warning |
+
+#### What differs from the ledger
+
+| Ledger | Built | Why |
+| --- | --- | --- |
+| The text fields move to `TextFieldState` | Not moved. `aardink-web.wasm` went from 1,885,156 to 1,905,920 bytes gzipped | The ledger's own condition: it stays only if the bundle ends no larger |
+| The annotations, explicit visibility and KDoc cost nothing in the bundle | 77 bytes gzipped over 0.15.0's record | As expected |
+| `checkAbiAgainstRelease` compares each JVM and klib dump line by line | The klib dumps in full; in the JVM and Android dumps, the classes the klib dump does not have, and that no member name of the others is gone | Only the klib dump says which parameters have defaults, which is the difference between growth and a break |
+| A gone line must have been deprecated, experimental or internal | Also allowed: a class whose old name is now an alias, compared member by member with the class it names; and growth §9.5 allows, which is listed. Also refused: a new member without a body in an interface, a new member of a closed type, and any change in a patch | The move to `languages.builtin` leaves aliases, which no dump shows. The rest is the policy's own list |
+| Against `v0.14.0` it reports what `MIGRATION_0.15.md` lists and nothing else | It does: `WebEditorOptions`'s constructor and `copy` | |
+| The KDoc of each data class says that its order is not covered | Each stable top-level one. Nested ones do not repeat it, nor do experimental ones or `:editor-web`'s | A nested type has its outer type's tier, and the other two promise nothing about order or anything else |
+| `index.d.ts` under the same tiers | `@experimental` on what stands for an experimental symbol: the diff editor, inline completions, `AardinkViewState` with `saveViewState` and `restoreViewState`, and `registerStrings` | The review's table covers the Kotlin dumps only; this follows it |
+
+A parameter's name is in no dump, so renaming one, which breaks a host that names it, passes every
+check. Only a review sees it.
+
+#### `:editor`
+
+| Symbol | Kind | Tier | Open or closed | Added by | Note |
+| --- | --- | --- | --- | --- | --- |
+| `AccessibilitySupport` | enum class | Stable | Closed | §19 | |
+| `AnnotationTooltip` | fun | Stable | | 0.5 or before | |
+| `CharChange` | data class | Experimental | | §17 | |
+| `ChromeColors` | data class | Stable | | §16 | |
+| `CodeAction` | data class | Stable | | 0.5 or before | |
+| `CodeActionKind` | enum class | Stable | Open | 0.5 or before | |
+| `CodeActionMenu` | fun | Stable | | 0.5 or before | |
+| `CodeBlock` | fun | Stable | | §14 | |
+| `CodeDescription` | data class | Stable | | §11 | |
+| `CodeDiffEditorLayout` | fun | Experimental | | §17 | |
+| `CodeDocument` | class | Stable | | 0.5 or before | |
+| `CodeEditorLayout` | fun | Stable | | 0.5 or before | |
+| `CodeEditorState` | class | Stable | | 0.5 or before | `saveViewState` and `restoreViewState` are experimental |
+| `CodeLens` | data class | Stable | | §15 | |
+| `ColorInfo` | data class | Stable | | §14 | |
+| `ColorPresentation` | data class | Stable | | §14 | |
+| `CommentSyntax` | data class | Stable | | 0.6 plan §5 | |
+| `CompletionDropdown` | fun | Stable | | 0.5 or before | |
+| `CompletionItem` | data class | Stable | | 0.5 or before | |
+| `CompletionKind` | enum class | Stable | Open | 0.5 or before | |
+| `CompositeLanguageService` | class | Stable | | §11 | |
+| `ContentChange` | data class | Stable | | §11 | |
+| `CursorBlinking` | enum class | Stable | Closed | §16 | |
+| `CursorStyle` | enum class | Stable | Closed | §16 | |
+| `Decoration` | data class | Stable | | §14 | |
+| `DecorationStyle` | data class | Stable | | §14 | |
+| `Diagnostic` | data class | Stable | | 0.5 or before | |
+| `DiagnosticRelatedInformation` | data class | Stable | | §11 | |
+| `DiagnosticSeverity` | enum class | Stable | Open | 0.5 or before | |
+| `DiagnosticTag` | enum class | Stable | Open | §11 | |
+| `DiffEditorOptions` | data class | Experimental | | §17 | |
+| `DiffEditorState` | class | Experimental | | §17 | |
+| `DiffProvider` | fun interface | Stable | | 0.5 or before | |
+| `DocumentHighlight` | data class | Stable | | §14 | |
+| `DocumentHighlightKind` | enum class | Stable | Closed | §14 | |
+| `DocumentLink` | data class | Stable | | §14 | |
+| `DocumentSymbol` | data class | Stable | | §14 | |
+| `EditChangeKind` | enum class | Stable | Closed | 0.6 plan §5 | |
+| `EditorAttributionBadge` | fun | Stable | | 0.5 or before | |
+| `EditorCommand` | sealed class | Stable | Open | §11 | |
+| `EditorDispatchers` | object | Internal | | 0.5 or before | For `:languages` and `:languages-lsp` |
+| `EditorKeyBinding` | data class | Stable | | §14 | |
+| `EditorKeyBindings` | object | Stable | | §14 | |
+| `EditorLimits` | object | Stable | | 0.5 or before | |
+| `EditorMenuItem` | class | Stable | | §11 | |
+| `EditorOptions` | data class | Stable | | 0.6 plan §5 | |
+| `EditorStrings` | class | Stable | | §19 | `fromJson` is experimental |
+| `EditorTheme` | data class | Stable | | 0.5 or before | |
+| `EditorThemeParser` | object | Stable | | 0.5 or before | |
+| `EditorThemes` | object | Stable | | 0.5 or before | |
+| `EditorTypography` | data class | Stable | | 0.5 or before | |
+| `EditorViewState` | data class | Experimental | | §18 | |
+| `FindEngine` | object | Stable | | 0.5 or before | |
+| `FindReplacePanel` | fun | Stable | | 0.5 or before | |
+| `FindReplaceState` | class | Stable | | 0.5 or before | |
+| `FoldKind` | enum class | Stable | Closed | §14 | |
+| `FoldRange` | data class | Stable | | 0.5 or before | |
+| `FoldState` | class | Stable | | 0.5 or before | |
+| `FoldingProvider` | fun interface | Stable | | 0.5 or before | |
+| `FormattingOptions` | data class | Stable | | §11 | |
+| `GoToLineDialog` | fun | Stable | | 0.5 or before | |
+| `GutterAnnotationKind` | enum class | Stable | Closed | 0.5 or before | |
+| `HoverDoc` | data class | Stable | | 0.5 or before | |
+| `HoverDocPopup` | fun | Stable | | 0.5 or before | |
+| `IncrementalTokenizer` | interface | Stable | | 0.5 or before | |
+| `InlayHint` | data class | Stable | | §15 | |
+| `InlineCompletion` | data class | Experimental | | §15 | |
+| `InlineCompletionProvider` | fun interface | Stable | | §15 | Its method is experimental, the type is not (see above) |
+| `JsonEditorStrings` | class | Experimental | | §20 | |
+| `KeyChord` | data class | Stable | | §14 | |
+| `KeyboardToolbarDefaults` | object | Stable | | 0.5 or before | |
+| `KeyboardToolbarItem` | sealed class | Stable | Open | §11 | |
+| `KeyboardToolbarPlacement` | enum class | Stable | Closed | 0.5 or before | |
+| `KeyboardToolbarRow` | fun | Stable | | 0.5 or before | |
+| `KeyboardToolbarStyle` | data class | Stable | | 0.5 or before | |
+| `LanguageService` | interface | Stable | | 0.5 or before | |
+| `LineChange` | data class | Experimental | | §17 | |
+| `LineDiff` | data class | Stable | | 0.5 or before | |
+| `LineDiffKind` | enum class | Stable | Open | 0.5 or before | |
+| `LineEnding` | enum class | Stable | Closed | §11 | |
+| `LineNumberStyle` | enum class | Stable | Closed | §16 | |
+| `LinkedEditingRanges` | data class | Stable | | §14 | |
+| `LocalCodeFenceTokenizers` | val | Stable | | §15 | |
+| `LocalEditorStrings` | val | Stable | | §19 | |
+| `LocalEditorTheme` | val | Stable | | 0.5 or before | |
+| `LocalEditorTypography` | val | Stable | | 0.5 or before | |
+| `Location` | data class | Stable | | 0.5 or before | |
+| `NamedTokenType` | data class | Stable | | 0.6 plan §5 | |
+| `NoOpFoldingProvider` | val | Stable | | 0.5 or before | |
+| `OverviewRulerColors` | data class | Stable | | §14 | |
+| `ParameterInformation` | data class | Stable | | 0.5 or before | |
+| `PlainTextTokenizer` | object | Stable | | 0.5 or before | |
+| `PlatformInfo` | object | Stable | | 0.5 or before | |
+| `RenameDialog` | fun | Stable | | 0.5 or before | |
+| `RenderWhitespace` | enum class | Stable | Closed | 0.6 plan §5 | |
+| `SelectionChangeReason` | enum class | Stable | Open | §11 | |
+| `SelectionRange` | data class | Stable | | §14 | |
+| `SignatureHelp` | data class | Stable | | 0.5 or before | |
+| `SignatureHelpPopup` | fun | Stable | | 0.5 or before | |
+| `SignatureInformation` | data class | Stable | | 0.5 or before | |
+| `SimpleDiffProvider` | object | Stable | | 0.5 or before | |
+| `SymbolKind` | enum class | Stable | Open | §14 | |
+| `TextDiff` | object | Experimental | | §17 | |
+| `TextDiffOptions` | data class | Experimental | | §17 | |
+| `TextDiffResult` | data class | Experimental | | §17 | |
+| `TextEdit` | data class | Stable | | 0.5 or before | |
+| `Token` | data class | Stable | | 0.5 or before | |
+| `TokenFontStyle` | data class | Stable | | 0.6 plan §5 | |
+| `TokenType` | interface | Stable | | 0.5 or before | |
+| `ViewportInfo` | data class | Stable | | §14 | |
+| `WrappingIndent` | enum class | Stable | Closed | §16 | |
+| `fromColorScheme` | fun | Stable | | §14 | |
+| `rememberCodeEditorState` | fun | Stable | | 0.5 or before | |
+| `rememberDiffEditorState` | fun | Experimental | | §17 | |
+
+#### `:languages`
+
+| Symbol | Kind | Tier | Open or closed | Added by | Note |
+| --- | --- | --- | --- | --- | --- |
+| `BaseLanguageService` | abstract class | Internal | | 0.5 or before | |
+| `BraceFoldingProvider` | class | Stable | | 0.5 or before | Moves to `languages.builtin` |
+| `BuiltInLanguages` | object | Stable | | 0.5 or before | |
+| `CssTokenizer` | object | Stable | | 0.5 or before | Moves to `languages.builtin` |
+| `DeclarativeGrammar` | class | Stable | | 0.6 plan §5 | |
+| `DeclarativeTokenizer` | class | Stable | | 0.6 plan §5 | |
+| `FoldingRegionMarkers` | data class | Stable | | §14 | |
+| `HtmlLanguageService` | object | Stable | | 0.5 or before | Moves to `languages.builtin` |
+| `HtmlTokenizer` | object | Stable | | 0.5 or before | Moves to `languages.builtin` |
+| `IndentationFoldingProvider` | class | Stable | | §14 | |
+| `JsonLanguageService` | object | Stable | | 0.5 or before | Moves to `languages.builtin` |
+| `JsonTokenizer` | object | Stable | | 0.5 or before | Moves to `languages.builtin` |
+| `KotlinLanguageService` | object | Stable | | 0.5 or before | Moves to `languages.builtin` |
+| `KotlinTokenizer` | object | Stable | | 0.5 or before | Moves to `languages.builtin` |
+| `LanguageConfiguration` | data class | Stable | | §15 | |
+| `LanguageDefinition` | data class | Stable | | 0.5 or before | |
+| `LanguageRegistry` | class | Stable | | 0.5 or before | |
+| `MarkdownFoldingProvider` | object | Stable | | 0.5 or before | Moves to `languages.builtin` |
+| `MarkdownTokenizer` | object | Stable | | 0.5 or before | Moves to `languages.builtin` |
+| `RegexTokenizer` | abstract class | Internal | | 0.5 or before | |
+| `TagFoldingProvider` | class | Stable | | 0.5 or before | Moves to `languages.builtin` |
+| `TagValidator` | abstract class | Internal | | 0.5 or before | |
+| `TomlFoldingProvider` | object | Stable | | 0.5 or before | Moves to `languages.builtin` |
+| `TomlLanguageService` | object | Stable | | 0.5 or before | Moves to `languages.builtin` |
+| `TomlTokenizer` | object | Stable | | 0.5 or before | Moves to `languages.builtin` |
+| `TypeScriptTokenizer` | object | Stable | | 0.5 or before | Moves to `languages.builtin` |
+| `XmlLanguageService` | object | Stable | | 0.5 or before | Moves to `languages.builtin` |
+| `XmlSchema` | data class | Stable | | §11 | |
+| `XmlSchemaLanguageService` | class | Stable | | §11 | |
+| `XmlTokenizer` | object | Stable | | 0.5 or before | Moves to `languages.builtin` |
+| `withRegionMarkers` | fun | Stable | | §14 | |
+
+#### `:languages-lsp`
+
+| Symbol | Kind | Tier | Open or closed | Added by | Note |
+| --- | --- | --- | --- | --- | --- |
+| `ChannelLspTransport` | class | Stable | | 0.5 or before | |
+| `DefaultClientCapabilities` | val | Stable | | §15 | |
+| `LspClient` | class | Stable | | 0.5 or before | |
+| `LspClientHost` | interface | Stable | | §15 | |
+| `LspCodeAction` | data class | Stable | | 0.5 or before | |
+| `LspCodeActionContext` | data class | Stable | | 0.5 or before | |
+| `LspCodeActionParams` | data class | Stable | | 0.5 or before | |
+| `LspCodeDescription` | data class | Stable | | §11 | |
+| `LspCompletionEdit` | data class | Stable | | 0.5 or before | |
+| `LspCompletionItem` | data class | Stable | | 0.5 or before | |
+| `LspCompletionList` | data class | Stable | | 0.5 or before | |
+| `LspDiagnostic` | data class | Stable | | 0.5 or before | |
+| `LspDiagnosticRelatedInformation` | data class | Stable | | §11 | |
+| `LspDidChangeTextDocumentParams` | data class | Stable | | 0.5 or before | |
+| `LspDidCloseTextDocumentParams` | data class | Stable | | 0.5 or before | |
+| `LspDidOpenTextDocumentParams` | data class | Stable | | 0.5 or before | |
+| `LspDocumentFormattingParams` | data class | Stable | | 0.5 or before | |
+| `LspDocumentRangeFormattingParams` | data class | Stable | | 0.5 or before | |
+| `LspError` | data class | Stable | | 0.5 or before | |
+| `LspFoldingProvider` | class | Stable | | §15 | |
+| `LspFormattingOptions` | data class | Stable | | 0.5 or before | |
+| `LspHover` | data class | Stable | | 0.5 or before | |
+| `LspLanguageService` | class | Stable | | 0.5 or before | |
+| `LspLocation` | data class | Stable | | 0.5 or before | |
+| `LspLocationLink` | data class | Stable | | 0.5 or before | |
+| `LspMarkupContent` | data class | Stable | | 0.5 or before | |
+| `LspMessage` | sealed class | Stable | Closed | 0.5 or before | |
+| `LspParameterInformation` | data class | Stable | | 0.5 or before | |
+| `LspPosition` | data class | Stable | | 0.5 or before | |
+| `LspPublishDiagnosticsParams` | data class | Stable | | 0.5 or before | |
+| `LspRange` | data class | Stable | | 0.5 or before | |
+| `LspReferenceContext` | data class | Stable | | 0.5 or before | |
+| `LspReferenceParams` | data class | Stable | | 0.5 or before | |
+| `LspRenameParams` | data class | Stable | | 0.5 or before | |
+| `LspRenameSupport` | enum class | Stable | Closed | 0.5 or before | |
+| `LspRequestException` | class | Stable | | 0.5 or before | |
+| `LspSaveReason` | enum class | Stable | Closed | §15 | |
+| `LspSignatureHelp` | data class | Stable | | 0.5 or before | |
+| `LspSignatureInformation` | data class | Stable | | 0.5 or before | |
+| `LspTextDocumentContentChangeEvent` | data class | Stable | | 0.5 or before | |
+| `LspTextDocumentIdentifier` | data class | Stable | | 0.5 or before | |
+| `LspTextDocumentItem` | data class | Stable | | 0.5 or before | |
+| `LspTextDocumentPositionParams` | data class | Stable | | 0.5 or before | |
+| `LspTextEdit` | data class | Stable | | 0.5 or before | |
+| `LspTransport` | interface | Stable | | 0.5 or before | |
+| `LspTransportException` | class | Stable | | 0.5 or before | |
+| `LspVersionedTextDocumentIdentifier` | data class | Stable | | 0.5 or before | |
+| `LspWorkspaceEdit` | data class | Stable | | 0.5 or before | |
+| `StreamLspTransport` | class | Stable | | 0.5 or before | JVM and Android only |
+| `WebSocketLspTransport` | class | Stable | | 0.5 or before | |
+
+#### `:editor-web`
+
+| Symbol | Kind | Tier | Open or closed | Added by | Note |
+| --- | --- | --- | --- | --- | --- |
+| `AardinkDiffHandle` | class | Internal | | §17 | |
+| `AardinkEditorHandle` | class | Internal | | 0.5 or before | |
+| `AardinkModelHandle` | class | Internal | | §18 | |
+| `AardinkWeb` | object | Internal | | 0.5 or before | |
+| `WebDiagnostic` | data class | Internal | | 0.5 or before | |
+| `WebDocumentSymbol` | data class | Internal | | §14 | |
+| `WebEdit` | data class | Internal | | 0.6 plan §5 | |
+| `WebEditorOptions` | data class | Internal | | 0.5 or before | |
+| `WebLanguageProviders` | class | Internal | | 0.6 plan §5 | |
+| `WebPosition` | data class | Internal | | §11 | |
+| `WebRange` | data class | Internal | | 0.6 plan §5 | |
+| `WebRelatedInformation` | data class | Internal | | §11 | |
+| `WebSelection` | data class | Internal | | 0.6 plan §5 | |
 
 ## 13. Verification
 
