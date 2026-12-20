@@ -23,7 +23,7 @@ jvm = "21"
 androidx-compose-bom = "2026.12.00"
 
 # Library versions
-androidx-activity = "1.13.0"
+androidx-activity = "1.13.1"
 androidx-lifecycle = "2.11.1"
 google-material = "1.14.0"
 junit-jupiter = "6.1.3"
