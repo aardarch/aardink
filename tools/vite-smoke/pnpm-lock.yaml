@@ -190,7 +190,7 @@ importers:
         version: file:../../sample-web/build/npm
     devDependencies:
       puppeteer-core:
-        specifier: ^26.0.0
+        specifier: 26.1.0
         version: 26.1.0
       vite:
         specifier: 8.4.4
