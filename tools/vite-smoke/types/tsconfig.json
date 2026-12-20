@@ -1,0 +1,17 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ES2022",
+    "moduleResolution": "bundler",
+    "lib": ["ES2022", "DOM"],
+    "types": [],
+    "strict": true,
+    "exactOptionalPropertyTypes": true,
+    "noUncheckedIndexedAccess": true,
+    "noUnusedLocals": true,
+    "skipLibCheck": false,
+    "noEmit": true,
+    "paths": { "@aardarch/aardink-web": ["../../../sample-web/src/npm/index.d.ts"] }
+  },
+  "files": ["../../../sample-web/src/npm/index.d.ts", "consumer.ts"]
+}

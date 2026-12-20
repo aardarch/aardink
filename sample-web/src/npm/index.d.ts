@@ -117,6 +117,8 @@ export interface AardinkOptions {
   insertSpaces?: boolean;
   /** Monaco's `renderLineHighlight`: anything but `'none'` highlights each caret's line. */
   renderLineHighlight?: 'none' | 'line' | 'gutter' | 'all';
+  /** Highlights each caret's line. On by default. `renderLineHighlight` sets the same and wins over it. */
+  highlightCurrentLine?: boolean;
   /** Which spaces and tabs are drawn, as dots and arrows. `'selection'` by default. */
   renderWhitespace?: 'none' | 'boundary' | 'selection' | 'trailing' | 'all';
   /** Colours brackets by nesting depth. On by default. */
@@ -132,6 +134,8 @@ export interface AardinkOptions {
   quickSuggestions?: boolean | { other?: boolean | 'on' | 'off' | 'inline'; comments?: unknown; strings?: unknown };
   /** The overview ruler at the right edge, as Monaco's `overviewRulerLanes` above 0. Off by default. */
   overviewRulerLanes?: number;
+  /** The overview ruler, on or off. `overviewRulerLanes` sets the same, and this wins over it. */
+  overviewRuler?: boolean;
   /** Highlights the other occurrences of the symbol at the caret. Off by default. */
   occurrencesHighlight?: boolean | 'off' | 'singleFile';
   /** Typing a tag name changes its partner. Off by default. */
@@ -478,9 +482,15 @@ export interface AardinkEditor {
   /**
    * Where the reader is in the model shown, as Monaco's `saveViewState`: the selections, the scroll
    * and the folds. Null with no model. Keep one per model to switch between them.
+   *
+   * @experimental
    */
   saveViewState(): AardinkViewState | null;
-  /** Puts back a view state from `saveViewState`, after `setModel` too; `null` does nothing. */
+  /**
+   * Puts back a view state from `saveViewState`, after `setModel` too; `null` does nothing.
+   *
+   * @experimental
+   */
   restoreViewState(state: AardinkViewState | null): void;
   /** Stops the editor. Safe to call twice. Remove or reuse the container yourself. */
   dispose(): void;
@@ -490,6 +500,8 @@ export interface AardinkEditor {
  * Monaco's `ICodeEditorViewState`, as far as Aardink keeps one: the selections, the first line in
  * view (1-based) and how far it is scrolled past, the horizontal scroll, and the folded lines (1-based).
  * Treat it as opaque: store it and give it back.
+ *
+ * @experimental
  */
 export interface AardinkViewState {
   cursorState: AardinkSelection[];
@@ -1095,7 +1107,11 @@ export function registerTheme(name: string, theme: AardinkThemeData | object): P
  */
 export function connectLanguageServer(url: string | URL, languageId: string): Promise<{ dispose(): void }>;
 
-/** What `provideInlineCompletions` offers: Monaco's `InlineCompletions`, or just its `items`. */
+/**
+ * What `provideInlineCompletions` offers: Monaco's `InlineCompletions`, or just its `items`.
+ *
+ * @experimental
+ */
 export interface AardinkInlineCompletions {
   items: AardinkInlineCompletion[];
 }
@@ -1115,13 +1131,19 @@ export interface AardinkInlineCompletions {
  * and then puts the text in at the caret, so a provider that only knows what comes next can leave
  * `range` out. Text the document has already, from the caret on or from the word's start to the caret
  * or past it, shows nothing.
+ *
+ * @experimental
  */
 export interface AardinkInlineCompletion {
   insertText: string | { snippet: string };
   range?: AardinkRange;
 }
 
-/** Monaco's `InlineCompletionsProvider`, as far as the editor asks one anything. */
+/**
+ * Monaco's `InlineCompletionsProvider`, as far as the editor asks one anything.
+ *
+ * @experimental
+ */
 export interface AardinkInlineCompletionsProvider {
   /**
    * What might come next at a 1-based `line` and `column`, best first: the first shows, and Alt+] and
@@ -1146,6 +1168,8 @@ export interface AardinkInlineCompletionsProvider {
  * shows. Nothing shows in a read-only editor, with a selection or several carets, while filling in a
  * snippet, while an input method composes, or under an open completion list, which takes Tab.
  * `dispose()` ends it.
+ *
+ * @experimental
  */
 export function registerInlineCompletionsProvider(
   languageId: string,
@@ -1166,6 +1190,8 @@ export const defineTheme: typeof registerTheme;
  * and the editor's own language for that locale (or US English) for every key they leave out. Strings
  * registered again for a tag win until disposed; open editors change at once. Keys the editor does
  * not take are left out. Rejects when `strings` is not a JSON object; `dispose()` takes them away.
+ *
+ * @experimental
  */
 export function registerStrings(tag: string, strings: Record<string, unknown> | string): Promise<{ dispose(): void }>;
 
@@ -1243,6 +1269,8 @@ export const version: string;
  * `readOnly`, which makes the modified side read-only, and the rest), taken from the diff editor's own
  * options. `language` is both sides' to begin with; `getOriginalEditor().updateOptions({ language })`
  * changes one side's.
+ *
+ * @experimental
  */
 export interface AardinkDiffOptions extends Omit<AardinkOptions, 'value'> {
   /** The original text, on the left. Only read by `createDiffEditor`; see `setOriginalValue`. */
@@ -1271,7 +1299,11 @@ export interface AardinkDiffOptions extends Omit<AardinkOptions, 'value'> {
   enableSplitViewResizing?: boolean;
 }
 
-/** One character range of a change, as Monaco's `ICharChange`: 1-based positions, each end exclusive. */
+/**
+ * One character range of a change, as Monaco's `ICharChange`: 1-based positions, each end exclusive.
+ *
+ * @experimental
+ */
 export interface AardinkCharChange {
   originalStartLineNumber: number;
   originalStartColumn: number;
@@ -1288,6 +1320,8 @@ export interface AardinkCharChange {
  * A side with no lines (an insertion has none in the original, a deletion none in the modified text)
  * has `EndLineNumber` 0 and a `StartLineNumber` that is the line before the place they would be (0 at
  * the top), as Monaco's.
+ *
+ * @experimental
  */
 export interface AardinkLineChange {
   originalStartLineNumber: number;
@@ -1309,6 +1343,8 @@ export interface AardinkLineChange {
  * The commands `editor.action.accessibleDiffViewer.next` and `.prev`, `editor.action.diffReview.next` and
  * `.prev`, and `workbench.action.compareEditor.nextChange` and `.previousChange` can be run by `trigger`
  * on either side (F7 and Shift+F7 go to the next and previous change).
+ *
+ * @experimental
  */
 export interface AardinkDiffEditor {
   /** The left side. Disposing it does nothing: `dispose()` the diff editor. */
@@ -1353,5 +1389,7 @@ export interface AardinkDiffEditor {
  * is the one edited, on the right, or one above the other in a container narrower than
  * `renderSideBySideInlineBreakpoint`, with the lines and characters that differ marked. Loads the
  * WebAssembly module on first use (see `preloadAardink`).
+ *
+ * @experimental
  */
 export function createDiffEditor(container: HTMLElement, options?: AardinkDiffOptions): Promise<AardinkDiffEditor>;
