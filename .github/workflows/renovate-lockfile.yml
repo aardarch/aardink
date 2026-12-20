@@ -2,7 +2,7 @@ name: Renovate lockfile
 
 # Renovate cannot update tools/vite-smoke/pnpm-lock.yaml itself: the harness depends on
 # file:../../sample-web/build/npm, which only exists after a Gradle build, and pnpm reads that
-# package's dependencies into the lockfile. Renovate's lockfile step fails without it and pushes
+# package's dependencies into the lockfile. renovate.json therefore skips that step, and Renovate pushes
 # package.json alone, so CI's `pnpm install --frozen-lockfile` fails on the pull request.
 #
 # This workflow builds the npm package on Renovate's branch, regenerates the lockfile and commits

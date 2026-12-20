@@ -48,6 +48,13 @@
       ],
       "groupName": "kotlin and compose multiplatform",
       "groupSlug": "kotlin-cmp"
+    },
+    {
+      "description": "Renovate cannot regenerate this lockfile: the harness depends on sample-web/build/npm, which only a Gradle build creates. .github/workflows/renovate-lockfile.yml does it instead, so skip the attempt that would fail and comment on the pull request. Renovate only skips when every update in the branch does, hence the separate group; keep this rule last so it also overrides the major group.",
+      "matchFileNames": ["tools/vite-smoke/package.json"],
+      "groupName": "vite smoke harness",
+      "groupSlug": "vite-smoke",
+      "skipArtifactsUpdate": true
     }
   ]
 }
