@@ -250,6 +250,9 @@ function markOf(symbol, marks) {
 
 const DEMOTIONS = ['ExperimentalAardinkApi', 'InternalAardinkApi'];
 
+/** [text] as a pattern that matches only itself: a name can hold `$`, and a backticked one anything. */
+const literal = (text) => text.replace(/[.*+?^${}()|[\]\\/-]/g, '\\$&');
+
 /**
  * Compares two klib dumps. `before` and `after` are each `{ dump, marks, hard, aliases, closed }`. A
  * symbol is excused by the old side's marks; a type is closed if either side says so, so that taking
@@ -262,7 +265,7 @@ export function compareKlib(before, after, { patch = false, tiers = false, hasDe
   const renamed = (text) => {
     let out = text;
     for (const [from, to] of after.aliases) {
-      const at = new RegExp(`${from.replace(/[.]/g, '\\.')}(?![\\w])|${from.replace('/', '.').replace(/[.]/g, '\\.')}(?![\\w])`, 'g');
+      const at = new RegExp(`${literal(from)}(?![\\w])|${literal(from.replace('/', '.'))}(?![\\w])`, 'g');
       out = out.replace(at, (m) => (m.includes('/') ? to : to.replace('/', '.')));
     }
     return out;
