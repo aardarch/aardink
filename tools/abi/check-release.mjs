@@ -99,9 +99,30 @@ const MODIFIERS = 'public|private|internal|protected|open|abstract|final|sealed|
 const DECLARATION = new RegExp(`^\\s*(?:(?:${MODIFIERS})\\s+)*(fun\\s+interface|class|interface|object|fun|val|var|typealias|constructor)\\b`);
 
 /**
- * What [source] marks with [MARKS] and the public aliases it declares. A mark is `pkg/Class.member`,
- * with `(types)` after a function's or a constructor's name, as [klibSymbol] writes them. `hard` has
- * the marks that are `@Deprecated` at the error or the hidden level.
+ * The type an alias stands for, which starts at [from] in [text]: to the end of its line, or of the
+ * lines a bracket or an arrow holds together. Without spaces or a function type's parameter names,
+ * which a host's code does not depend on.
+ */
+function aliasType(text, from) {
+  let depth = 0;
+  let i = from;
+  for (; i < text.length; i++) {
+    if ('(<['.includes(text[i])) depth++;
+    else if (')>]'.includes(text[i]) && text[i - 1] !== '-') depth--;
+    else if (text[i] === '\n' && depth <= 0 && !/->\s*$/.test(text.slice(from, i)) && !/^\s*->/.test(text.slice(i))) break;
+  }
+  return text.slice(from, i).replace(/\s+/g, '').replace(/(?<=[(,])\w+:/g, '').replace(/,(?=\))/g, '');
+}
+
+const CLOSED = /\/\*\*(?:(?!\*\/)[\s\S])*?\bClosed: no member is added(?:(?!\*\/)[\s\S])*\*\/\s*(?:@\S+\s+)*public (?:enum|sealed) class (\w+)/g;
+
+/**
+ * What [source] marks with [MARKS], the public aliases it declares and the types it calls closed. A
+ * mark is `pkg/Class.member`, with `(types)` after a function's or a constructor's name, as
+ * [klibSymbol] writes them. `hard` has the marks that are `@Deprecated` at the error or the hidden
+ * level. `declared` has every public alias with its type; `aliases` only those that are another
+ * class's name, which is where a moved class went. `closed` has a nested type under its outer one's
+ * name, as the dump does.
  */
 export function marksIn(source) {
   const text = blank(source);
@@ -109,10 +130,13 @@ export function marksIn(source) {
   const marks = new Map();
   const hard = new Set();
   const aliases = new Map();
-  for (const m of text.matchAll(/^([^\n]*?)\btypealias\s+(\w+)\s*=\s*([\w.]+)/gm)) {
+  const declared = new Map();
+  for (const m of text.matchAll(/^([^\n]*?)\btypealias\s+(\w+)\s*(<[^=\n]*>)?\s*=\s*/gm)) {
     // An alias no host can see keeps no host's code compiling.
     if (/\b(?:private|internal)\b/.test(m[1])) continue;
-    aliases.set(`${pkg}/${m[2]}`, m[3].replace(/\.(?=[^.]*$)/, '/'));
+    const type = aliasType(text, m.index + m[0].length);
+    declared.set(`${pkg}/${m[2]}`, type);
+    if (!m[3] && /^[\w.]+$/.test(type)) aliases.set(`${pkg}/${m[2]}`, type.replace(/\.(?=[^.]*$)/, '/'));
   }
   // The classes around each place: [start of body, end, name].
   const scopes = [];
@@ -127,6 +151,10 @@ export function marksIn(source) {
     }
     if (text[i] === '{') scopes.push([i, closing(text, i), m[1] ?? 'Companion']);
   }
+  const outerAt = (index) => scopes.filter(([from, to]) => from < index && index < to).map(([, , name]) => name);
+  // The sentence is in a comment, which [text] has blanked: [source] has it, at the same place.
+  const closed = new Set();
+  for (const m of source.matchAll(CLOSED)) closed.add(`${pkg}/${[...outerAt(m.index), m[1]].join('.')}`);
   for (const m of text.matchAll(new RegExp(`@(?:get:|property:)?(${MARKS.join('|')})\\b`, 'g'))) {
     let i = m.index + m[0].length;
     let level = '';
@@ -145,7 +173,7 @@ export function marksIn(source) {
     const keyword = DECLARATION.exec(text.slice(i));
     if (!keyword) continue;
     i += keyword[0].length;
-    const outer = scopes.filter(([from, to]) => from < m.index && m.index < to).map(([, , name]) => name);
+    const outer = outerAt(m.index);
     const path = (name) => `${pkg}/${[...outer, name].join('.')}`;
     if (keyword[1] === 'constructor' || keyword[1] === 'fun') {
       let name = '<init>';
@@ -164,7 +192,7 @@ export function marksIn(source) {
     if (!marks.has(found)) marks.set(found, m[1]);
     if (m[1] === 'Deprecated' && /DeprecationLevel\.(?:ERROR|HIDDEN)|\blevel\s*=\s*(?:ERROR|HIDDEN)\b/.test(level)) hard.add(found);
   }
-  return { marks, aliases, hard };
+  return { marks, aliases, declared, hard, closed };
 }
 
 // ── Dumps ───────────────────────────────────────────────────────────────────
@@ -254,7 +282,7 @@ const DEMOTIONS = ['ExperimentalAardinkApi', 'InternalAardinkApi'];
 const literal = (text) => text.replace(/[.*+?^${}()|[\]\\/-]/g, '\\$&');
 
 /**
- * Compares two klib dumps. `before` and `after` are each `{ dump, marks, hard, aliases, closed }`. A
+ * Compares two klib dumps. `before` and `after` are each `{ dump, marks, hard, aliases, declared, closed }`. A
  * symbol is excused by the old side's marks; a type is closed if either side says so, so that taking
  * the sentence out does not open it. With [tiers], which is whether the old side had the tiers at all
  * (0.16 is the first that does), a stable symbol the new side marks fails. Returns `{ failures, notes }`.
@@ -279,10 +307,12 @@ export function compareKlib(before, after, { patch = false, tiers = false, hasDe
   const marksNow = after.marks ?? new Map();
   const hardNow = after.hard ?? new Set();
 
-  // An alias that is gone or names another type, and was not deprecated: no dump has aliases.
-  for (const [from, to] of before.aliases ?? []) {
-    if (marks.get(from) || after.aliases.get(from) === renamed(to) || after.aliases.get(from) === to) continue;
-    failures.push(`${after.aliases.has(from) ? 'changed' : 'gone'}: typealias ${from} = ${to}`);
+  // An alias that is gone or names another type, and was not deprecated: no dump has aliases. Every
+  // alias, a function type's too, and not only those that say where a class went.
+  const declaredNow = after.declared ?? after.aliases;
+  for (const [from, to] of before.declared ?? before.aliases ?? []) {
+    if (marks.get(from) || declaredNow.get(from) === renamed(to) || declaredNow.get(from) === to) continue;
+    failures.push(`${declaredNow.has(from) ? 'changed' : 'gone'}: typealias ${from} = ${to}`);
   }
 
   const demoted = new Set();
@@ -322,7 +352,8 @@ export function compareKlib(before, after, { patch = false, tiers = false, hasDe
     const parent = !oldPaths.has(symbol.path) && supertypes ? split(supertypes).find((type) => closed.has(type.replace(/<.*$/, '')) && type !== within?.path) : undefined;
     if (parent && !patch && !markOf({ text: '', path: parent }, marks)) failures.push(`a new member of a closed type: ${symbol.path}`);
     if (!within || markOf(within, marks)) {
-      if (patch && !markOf(symbol, marks)) failures.push(`new in a patch: ${symbol.text}`);
+      // A patch changes nothing experimental either: only what was internal may grow.
+      if (patch && markOf(symbol, marks) !== 'InternalAardinkApi') failures.push(`new in a patch: ${symbol.text}`);
       continue;
     }
     if (patch) failures.push(`new in a patch: ${symbol.text}`);
@@ -400,20 +431,20 @@ function side(module, ref) {
   const marks = new Map();
   const hard = new Set();
   const aliases = new Map();
+  const declared = new Map();
   const closed = new Set();
   const sources = files.filter((f) => /\/src\/\w*Main\/.*\.kt$/.test(f));
   const texts = ref ? readAll(ref, sources) : sources.map(read);
   for (const source of texts) {
-    if (MARKS.some((mark) => source.includes(`@${mark}`)) || source.includes('typealias ')) {
-      const found = marksIn(source);
-      found.marks.forEach((mark, path) => marks.set(path, mark));
-      found.aliases.forEach((to, from) => aliases.set(from, to));
-      found.hard.forEach((path) => hard.add(path));
-    }
-    const pkg = /^package\s+([\w.]+)/m.exec(source)?.[1];
-    for (const m of source.matchAll(/\/\*\*(?:(?!\*\/)[\s\S])*?\bClosed: no member is added(?:(?!\*\/)[\s\S])*\*\/\s*(?:@\S+\s+)*public (?:enum|sealed) class (\w+)/g)) closed.add(`${pkg}/${m[1]}`);
+    if (!MARKS.some((mark) => source.includes(`@${mark}`)) && !source.includes('typealias ') && !source.includes('Closed: no member is added')) continue;
+    const found = marksIn(source);
+    found.marks.forEach((mark, path) => marks.set(path, mark));
+    found.aliases.forEach((to, from) => aliases.set(from, to));
+    found.declared.forEach((to, from) => declared.set(from, to));
+    found.hard.forEach((path) => hard.add(path));
+    found.closed.forEach((path) => closed.add(path));
   }
-  return { module, marks, hard, aliases, closed, texts, klib: read(`${module}/api/${module}.klib.api`), jvm: ['jvm', 'android'].map((t) => [t, read(`${module}/api/${t}/${module}.api`)]) };
+  return { module, marks, hard, aliases, declared, closed, texts, klib: read(`${module}/api/${module}.klib.api`), jvm: ['jvm', 'android'].map((t) => [t, read(`${module}/api/${t}/${module}.api`)]) };
 }
 
 /** Many files at [ref] in one git process. */
@@ -450,9 +481,9 @@ function defaultsIn(texts) {
 const TYPINGS = 'sample-web/src/npm/index.d.ts';
 
 /**
- * What a `.d.ts` file declares, as a map from `Name` or `Interface.member` to `{ text, tagged }`:
- * the declaration on one line, and whether its comment, or its interface's, has `@experimental` or
- * `@deprecated`. It reads the file as this repository writes it: exports at the margin, an
+ * What a `.d.ts` file declares, as a map from `Name` or `Interface.member` to
+ * `{ text, tagged, experimental }`: the declaration on one line, whether its comment, or its
+ * interface's, has `@experimental` or `@deprecated`, and whether it has the first. It reads the file as this repository writes it: exports at the margin, an
  * interface's members two spaces in.
  */
 export function typingsIn(source) {
@@ -474,15 +505,16 @@ export function typingsIn(source) {
       i = end;
       continue;
     }
-    const tagged = commentEnd === i - 1 && /@(?:experimental|deprecated)\b/.test(comment);
+    const experimental = commentEnd === i - 1 && /@experimental\b/.test(comment);
+    const tagged = experimental || (commentEnd === i - 1 && /@deprecated\b/.test(comment));
     const top = /^export (?:declare )?(interface|function|const|type) (\w+)/.exec(line);
     const member = outer && /^ {2}(?:readonly )?(\w+)\??\s*[(:<]/.exec(line);
     if (top) {
-      outer = top[1] === 'interface' ? { name: top[2], tagged } : undefined;
-      last = { text: line.trim(), tagged };
+      outer = top[1] === 'interface' ? { name: top[2], tagged, experimental } : undefined;
+      last = { text: line.trim(), tagged, experimental };
       declared.set(top[2], last);
     } else if (member) {
-      last = { text: line.trim(), tagged: tagged || outer.tagged };
+      last = { text: line.trim(), tagged: tagged || outer.tagged, experimental: experimental || outer.experimental };
       declared.set(`${outer.name}.${member[1]}`, last);
     } else if (/^\}/.test(line)) {
       outer = undefined;
@@ -509,8 +541,9 @@ export function compareTypings(before, after, { patch = false, tiers = false } =
     // Its interface is gone and said so already.
     if (name.includes('.') && !is.has(name.split('.')[0])) continue;
     if (!now) failures.push(`gone: ${name}`);
-    else if (tiers && now.tagged && /@experimental\b/.test(after) && !old.tagged && !(name.includes('.') && is.get(name.split('.')[0])?.tagged && !was.get(name.split('.')[0])?.tagged)) {
-      failures.push(`newly tagged, and stable in the last release: ${name}`);
+    // Tagging it @deprecated is the warning a removal starts with; @experimental takes the promise back.
+    else if (tiers && now.experimental && !old.experimental && !(name.includes('.') && is.get(name.split('.')[0])?.experimental && !was.get(name.split('.')[0])?.tagged)) {
+      failures.push(`newly experimental, and stable in the last release: ${name}`);
     } else if (now.text !== old.text) (patch ? failures : notes).push(`changed, to review: ${name}`);
   }
   if (patch) for (const name of is.keys()) if (!was.has(name)) failures.push(`new in a patch: ${name}`);

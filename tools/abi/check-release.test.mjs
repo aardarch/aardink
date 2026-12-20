@@ -34,10 +34,10 @@ function edited(from, to, dump = editor) {
   return dump.replace(from, to);
 }
 
-function compare(after, { marks = [], aliases = [], closed = [], before = editor, oldAliases = [], oldClosed = [], marksNow = [], hardNow = [], ...options } = {}) {
+function compare(after, { marks = [], aliases = [], closed = [], before = editor, oldAliases = [], oldClosed = [], marksNow = [], hardNow = [], oldDeclared, declared, ...options } = {}) {
   return compareKlib(
-    { dump: before, marks: new Map(marks), aliases: new Map(oldAliases), closed: new Set(oldClosed) },
-    { dump: after, aliases: new Map(aliases), closed: new Set(closed), marks: new Map(marksNow), hard: new Set(hardNow) },
+    { dump: before, marks: new Map(marks), aliases: new Map(oldAliases), closed: new Set(oldClosed), declared: oldDeclared && new Map(oldDeclared) },
+    { dump: after, aliases: new Map(aliases), closed: new Set(closed), marks: new Map(marksNow), hard: new Set(hardNow), declared: declared && new Map(declared) },
     options,
   );
 }
@@ -102,6 +102,11 @@ test('a patch changes nothing but the internal', () => {
   assert.equal(compare(after, { patch: true, marks: [[`${CORE}/Diagnostic`, 'Deprecated']] }).failures.length, 1);
   assert.deepEqual(compare(after, { patch: true, marks: [[`${CORE}/Diagnostic`, 'InternalAardinkApi']] }).failures, []);
   assert.equal(compare(editor, { patch: true, before: after }).failures.length, 1);
+  // A new member of an experimental class is a change to it; of an internal one, nobody's.
+  const grown = edited(LINE, (line) => `${line}${line.replaceAll('lineIn', 'columnIn')}`);
+  assert.deepEqual(compare(grown, { marks: [[`${CORE}/Diagnostic`, 'ExperimentalAardinkApi']] }).failures, []);
+  assert.equal(compare(grown, { patch: true, marks: [[`${CORE}/Diagnostic`, 'ExperimentalAardinkApi']] }).failures.length, 1);
+  assert.deepEqual(compare(grown, { patch: true, marks: [[`${CORE}/Diagnostic`, 'InternalAardinkApi']] }).failures, []);
 });
 
 test('a class only the JVM has is compared by the JVM dump', () => {
@@ -217,6 +222,46 @@ test('an alias that is gone fails unless it was deprecated', () => {
   assert.deepEqual(compare(editor, { oldAliases, marks: [[`${CORE}/Old`, 'Deprecated']] }).failures, []);
 });
 
+test('an alias for a function type is an alias too, and a closed type is under its outer type\'s name', () => {
+  const source = (type) => `
+package a.b
+public typealias Listener = ${type}
+public typealias Box<T> = c.d.Holder<T>
+public typealias Moved = c.d.N
+public class Outer {
+    /**
+     * How it ends.
+     *
+     * Closed: no member is added without a deprecation cycle.
+     */
+    public enum class Inner { A }
+}
+/** Closed: no member is added without a deprecation cycle. */
+public sealed class Top
+`;
+  const before = marksIn(source('(uri: String, version: Int?) -> Unit'));
+  assert.deepEqual([...before.declared], [['a.b/Listener', '(String,Int?)->Unit'], ['a.b/Box', 'c.d.Holder<T>'], ['a.b/Moved', 'c.d.N']]);
+  // Only a class's own name says where a class went.
+  assert.deepEqual([...before.aliases], [['a.b/Moved', 'c.d/N']]);
+  assert.deepEqual([...before.closed], ['a.b/Outer.Inner', 'a.b/Top']);
+  const against = (after) => compare(editor, { oldDeclared: [...before.declared], declared: [...after.declared] }).failures;
+  // Its parameters' names and its line breaks are not the type.
+  assert.deepEqual(against(marksIn(source('(\n    id: String,\n    Int?,\n) -> Unit'))), []);
+  assert.deepEqual(against(marksIn(source('(String) -> Unit'))), ['changed: typealias a.b/Listener = (String,Int?)->Unit']);
+  assert.deepEqual(against(marksIn('package a.b\npublic typealias Box<T> = c.d.Holder<T>\npublic typealias Moved = c.d.N\n')), ['gone: typealias a.b/Listener = (String,Int?)->Unit']);
+});
+
+test('the sources: the nested enum that is closed may not gain a member', () => {
+  const languages = read('languages/api/languages.klib.api');
+  const { closed } = marksIn(read('languages/src/commonMain/kotlin/com/aardarch/aardink/languages/LanguageConfiguration.kt'));
+  const name = 'com.aardarch.aardink.languages/LanguageConfiguration.IndentAction';
+  assert.ok(closed.has(name));
+  const entry = /\n( *)enum entry (\w+) \/\/ com\.aardarch\.aardink\.languages\/LanguageConfiguration\.IndentAction\.\w+\|.*/;
+  const after = edited(entry, (line, indent) => `${line}\n${indent}enum entry Probe // ${name}.Probe|null[0]`, languages);
+  assert.deepEqual(compare(after, { before: languages }).failures, []);
+  assert.deepEqual(compare(after, { before: languages, closed: [...closed] }).failures, [`a new member of a closed type: ${name}.Probe`]);
+});
+
 test('a nested class the klib dump has is compared there, not line by line in the JVM dump', () => {
   const editorJvm = read('editor/api/jvm/editor.api');
   const none = new Map();
@@ -260,6 +305,11 @@ export function create(
   assert.deepEqual(changed, { failures: [], notes: ['changed, to review: Editor.options'] });
   // A stable member that gains the tag has lost its promise.
   const tagged = before.replace('/** Its text. */', '/** Its text. @experimental */');
-  assert.deepEqual(compareTypings(before, tagged, { tiers: true }).failures, ['newly tagged, and stable in the last release: Editor.getValue']);
+  assert.deepEqual(compareTypings(before, tagged, { tiers: true }).failures, ['newly experimental, and stable in the last release: Editor.getValue']);
+  // Deprecating it is the warning the policy asks for, whatever else is experimental.
+  assert.deepEqual(compareTypings(before, before.replace('/** Its text. */', '/** Its text. @deprecated */'), { tiers: true }).failures, []);
+  // An interface that gains the tag is said once, not for each member.
+  const whole = before.replace('/** An editor. */', '/** An editor. @experimental */');
+  assert.deepEqual(compareTypings(before, whole, { tiers: true }).failures, ['newly experimental, and stable in the last release: Editor']);
   assert.equal(compareTypings(before, `${before}export const version: string;\n`, { patch: true }).failures.length, 1);
 });
