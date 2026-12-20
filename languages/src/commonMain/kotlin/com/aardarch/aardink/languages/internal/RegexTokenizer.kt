@@ -15,6 +15,7 @@
  */
 package com.aardarch.aardink.languages.internal
 
+import com.aardarch.aardink.InternalAardinkApi
 import com.aardarch.aardink.core.IncrementalTokenizer
 import com.aardarch.aardink.core.NamedTokenType
 import com.aardarch.aardink.core.Token
@@ -35,7 +36,8 @@ import com.aardarch.aardink.core.TokenType
  * returns only the tokens of the lines it rescanned. A block comment opened or closed by the edit
  * simply keeps the rescan going until the two scans agree again.
  */
-abstract class RegexTokenizer : IncrementalTokenizer {
+@InternalAardinkApi
+public abstract class RegexTokenizer : IncrementalTokenizer {
 
     /** Ordered list of patterns. Earlier rules win on equal-start ties. */
     protected abstract val rules: List<Pair<Regex, TokenType>>

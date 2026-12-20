@@ -33,7 +33,7 @@ import com.aardarch.aardink.core.FoldingProvider
  * document that will not open, because the handshake failed or the connection ended, is no answer. A
  * server that says to try later, as one still starting up may, is asked a few more times.
  */
-class LspFoldingProvider(private val service: LspLanguageService) : FoldingProvider {
+public class LspFoldingProvider(private val service: LspLanguageService) : FoldingProvider {
 
     /** Always empty: a server's answer has to be waited for, so only [requestFoldableRanges] has it. */
     override fun foldableRanges(document: CodeDocument): List<FoldRange> = emptyList()

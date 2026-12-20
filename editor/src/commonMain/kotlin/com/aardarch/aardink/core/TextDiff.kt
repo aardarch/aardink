@@ -15,6 +15,7 @@
  */
 package com.aardarch.aardink.core
 
+import com.aardarch.aardink.ExperimentalAardinkApi
 import com.aardarch.aardink.core.diff.DiffComputer
 import com.aardarch.aardink.core.diff.DiffOptions
 
@@ -26,13 +27,14 @@ import com.aardarch.aardink.core.diff.DiffOptions
  * of changes, and in memory proportional to the texts. Call it off the main thread for large texts:
  * it does not switch threads itself.
  */
-object TextDiff {
+@ExperimentalAardinkApi
+public object TextDiff {
 
     /**
      * The changes that turn [original] into [modified]. A line break is `\n`, and a carriage
      * return before one is not part of the line.
      */
-    fun compute(original: CharSequence, modified: CharSequence, options: TextDiffOptions = TextDiffOptions()): TextDiffResult {
+    public fun compute(original: CharSequence, modified: CharSequence, options: TextDiffOptions = TextDiffOptions()): TextDiffResult {
         val result = DiffComputer.compute(
             original,
             modified,
@@ -67,7 +69,8 @@ object TextDiff {
  *   resolved is one change per region and [TextDiffResult.hitTimeout] is true. 0 or less is no limit.
  * @param computeCharChanges Whether to find the characters that differ inside each change.
  */
-data class TextDiffOptions(
+@ExperimentalAardinkApi
+public data class TextDiffOptions(
     val ignoreTrimWhitespace: Boolean = true,
     val maxComputationTimeMs: Long = 5_000,
     val computeCharChanges: Boolean = true,
@@ -83,7 +86,8 @@ data class TextDiffOptions(
  * @property hitTimeout Whether the time limit stopped the search: [changes] are still right, but may
  *   hold lines that are equal.
  */
-data class TextDiffResult(val changes: List<LineChange>, val identical: Boolean, val hitTimeout: Boolean)
+@ExperimentalAardinkApi
+public data class TextDiffResult(val changes: List<LineChange>, val identical: Boolean, val hitTimeout: Boolean)
 
 /**
  * The original's lines [originalLines] became the modified text's lines [modifiedLines]: 0-based
@@ -93,7 +97,9 @@ data class TextDiffResult(val changes: List<LineChange>, val identical: Boolean,
  * @property charChanges The characters that differ inside the change, or null when they were not
  *   worked out: one side is empty, a side is longer than 10,000 characters, or they were not asked for.
  */
-data class LineChange(val originalLines: IntRange, val modifiedLines: IntRange, val charChanges: List<CharChange>?)
+@ExperimentalAardinkApi
+public data class LineChange(val originalLines: IntRange, val modifiedLines: IntRange, val charChanges: List<CharChange>?)
 
 /** The original's characters [original] became the modified text's [modified]: offsets into each whole text. */
-data class CharChange(val original: IntRange, val modified: IntRange)
+@ExperimentalAardinkApi
+public data class CharChange(val original: IntRange, val modified: IntRange)

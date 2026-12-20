@@ -354,6 +354,153 @@ public final class com/aardarch/aardink/languages/XmlSchemaLanguageService : com
 	public final fun getSchema ()Lcom/aardarch/aardink/languages/XmlSchema;
 }
 
+public final class com/aardarch/aardink/languages/builtin/BraceFoldingProvider : com/aardarch/aardink/core/FoldingProvider {
+	public static final field $stable I
+	public fun <init> ()V
+	public fun <init> (CCZZZZZI)V
+	public synthetic fun <init> (CCZZZZZIILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun foldableRanges (Lcom/aardarch/aardink/core/CodeDocument;)Ljava/util/List;
+	public fun requestFoldableRanges (Lcom/aardarch/aardink/core/CodeDocument;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class com/aardarch/aardink/languages/builtin/CssTokenizer : com/aardarch/aardink/languages/internal/RegexTokenizer {
+	public static final field $stable I
+	public static final field INSTANCE Lcom/aardarch/aardink/languages/builtin/CssTokenizer;
+	public fun getCommentSyntax ()Lcom/aardarch/aardink/core/CommentSyntax;
+	public fun keyboardToolbarChars ()Ljava/util/List;
+}
+
+public final class com/aardarch/aardink/languages/builtin/HtmlLanguageService : com/aardarch/aardink/languages/internal/xml/TagValidator {
+	public static final field $stable I
+	public static final field INSTANCE Lcom/aardarch/aardink/languages/builtin/HtmlLanguageService;
+}
+
+public final class com/aardarch/aardink/languages/builtin/HtmlTokenizer : com/aardarch/aardink/core/IncrementalTokenizer {
+	public static final field $stable I
+	public static final field INSTANCE Lcom/aardarch/aardink/languages/builtin/HtmlTokenizer;
+	public fun canSpanLines (ILjava/util/List;)Z
+	public fun getCommentSyntax ()Lcom/aardarch/aardink/core/CommentSyntax;
+	public fun keyboardToolbarChars ()Ljava/util/List;
+	public fun tokenizeFull (Ljava/lang/String;)Ljava/util/List;
+	public fun tokenizeFullCooperative (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun tokenizeLines (Ljava/lang/String;Lkotlin/ranges/IntRange;Ljava/util/List;)Ljava/util/List;
+}
+
+public final class com/aardarch/aardink/languages/builtin/JsonLanguageService : com/aardarch/aardink/languages/internal/BaseLanguageService {
+	public static final field $stable I
+	public static final field INSTANCE Lcom/aardarch/aardink/languages/builtin/JsonLanguageService;
+	public fun autoClose (Lcom/aardarch/aardink/core/CodeDocument;IC)Ljava/lang/String;
+	public fun colorPresentations-9LQNqLg (Lcom/aardarch/aardink/core/CodeDocument;Lcom/aardarch/aardink/core/ColorInfo;JLkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun completions (Lcom/aardarch/aardink/core/CodeDocument;ILkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun diagnostics (Lcom/aardarch/aardink/core/CodeDocument;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun documentColors (Lcom/aardarch/aardink/core/CodeDocument;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun documentSymbols (Lcom/aardarch/aardink/core/CodeDocument;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun format (Lcom/aardarch/aardink/core/CodeDocument;Lcom/aardarch/aardink/core/FormattingOptions;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun getTriggerCharacters ()Ljava/util/Set;
+	public fun smartIndent (Lcom/aardarch/aardink/core/CodeDocument;ILcom/aardarch/aardink/core/FormattingOptions;)Ljava/lang/String;
+}
+
+public final class com/aardarch/aardink/languages/builtin/JsonTokenizer : com/aardarch/aardink/languages/internal/RegexTokenizer {
+	public static final field $stable I
+	public static final field INSTANCE Lcom/aardarch/aardink/languages/builtin/JsonTokenizer;
+	public fun keyboardToolbarChars ()Ljava/util/List;
+}
+
+public final class com/aardarch/aardink/languages/builtin/KotlinLanguageService : com/aardarch/aardink/languages/internal/BaseLanguageService {
+	public static final field $stable I
+	public static final field INSTANCE Lcom/aardarch/aardink/languages/builtin/KotlinLanguageService;
+	public fun autoClose (Lcom/aardarch/aardink/core/CodeDocument;IC)Ljava/lang/String;
+	public fun completions (Lcom/aardarch/aardink/core/CodeDocument;ILkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun diagnostics (Lcom/aardarch/aardink/core/CodeDocument;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun documentSymbols (Lcom/aardarch/aardink/core/CodeDocument;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun format (Lcom/aardarch/aardink/core/CodeDocument;Lcom/aardarch/aardink/core/FormattingOptions;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun getTriggerCharacters ()Ljava/util/Set;
+	public fun hoverDoc (Lcom/aardarch/aardink/core/CodeDocument;ILkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun signatureHelp (Lcom/aardarch/aardink/core/CodeDocument;ILkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun smartIndent (Lcom/aardarch/aardink/core/CodeDocument;ILcom/aardarch/aardink/core/FormattingOptions;)Ljava/lang/String;
+}
+
+public final class com/aardarch/aardink/languages/builtin/KotlinTokenizer : com/aardarch/aardink/languages/internal/RegexTokenizer {
+	public static final field $stable I
+	public static final field INSTANCE Lcom/aardarch/aardink/languages/builtin/KotlinTokenizer;
+	public fun getCommentSyntax ()Lcom/aardarch/aardink/core/CommentSyntax;
+	public fun keyboardToolbarChars ()Ljava/util/List;
+}
+
+public final class com/aardarch/aardink/languages/builtin/MarkdownFoldingProvider : com/aardarch/aardink/core/FoldingProvider {
+	public static final field $stable I
+	public static final field INSTANCE Lcom/aardarch/aardink/languages/builtin/MarkdownFoldingProvider;
+	public fun foldableRanges (Lcom/aardarch/aardink/core/CodeDocument;)Ljava/util/List;
+	public fun requestFoldableRanges (Lcom/aardarch/aardink/core/CodeDocument;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class com/aardarch/aardink/languages/builtin/MarkdownTokenizer : com/aardarch/aardink/languages/internal/RegexTokenizer {
+	public static final field $stable I
+	public static final field INSTANCE Lcom/aardarch/aardink/languages/builtin/MarkdownTokenizer;
+	public fun getCommentSyntax ()Lcom/aardarch/aardink/core/CommentSyntax;
+	public fun keyboardToolbarChars ()Ljava/util/List;
+}
+
+public final class com/aardarch/aardink/languages/builtin/TagFoldingProvider : com/aardarch/aardink/core/FoldingProvider {
+	public static final field $stable I
+	public fun <init> ()V
+	public fun <init> (ZI)V
+	public synthetic fun <init> (ZIILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun foldableRanges (Lcom/aardarch/aardink/core/CodeDocument;)Ljava/util/List;
+	public fun requestFoldableRanges (Lcom/aardarch/aardink/core/CodeDocument;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class com/aardarch/aardink/languages/builtin/TomlFoldingProvider : com/aardarch/aardink/core/FoldingProvider {
+	public static final field $stable I
+	public static final field INSTANCE Lcom/aardarch/aardink/languages/builtin/TomlFoldingProvider;
+	public fun foldableRanges (Lcom/aardarch/aardink/core/CodeDocument;)Ljava/util/List;
+	public fun requestFoldableRanges (Lcom/aardarch/aardink/core/CodeDocument;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class com/aardarch/aardink/languages/builtin/TomlLanguageService : com/aardarch/aardink/languages/internal/BaseLanguageService {
+	public static final field $stable I
+	public static final field INSTANCE Lcom/aardarch/aardink/languages/builtin/TomlLanguageService;
+	public fun autoClose (Lcom/aardarch/aardink/core/CodeDocument;IC)Ljava/lang/String;
+	public fun colorPresentations-9LQNqLg (Lcom/aardarch/aardink/core/CodeDocument;Lcom/aardarch/aardink/core/ColorInfo;JLkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun completions (Lcom/aardarch/aardink/core/CodeDocument;ILkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun diagnostics (Lcom/aardarch/aardink/core/CodeDocument;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun documentColors (Lcom/aardarch/aardink/core/CodeDocument;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun documentSymbols (Lcom/aardarch/aardink/core/CodeDocument;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun format (Lcom/aardarch/aardink/core/CodeDocument;Lcom/aardarch/aardink/core/FormattingOptions;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun getTriggerCharacters ()Ljava/util/Set;
+	public fun smartIndent (Lcom/aardarch/aardink/core/CodeDocument;ILcom/aardarch/aardink/core/FormattingOptions;)Ljava/lang/String;
+}
+
+public final class com/aardarch/aardink/languages/builtin/TomlTokenizer : com/aardarch/aardink/languages/internal/RegexTokenizer {
+	public static final field $stable I
+	public static final field INSTANCE Lcom/aardarch/aardink/languages/builtin/TomlTokenizer;
+	public fun getCommentSyntax ()Lcom/aardarch/aardink/core/CommentSyntax;
+	public fun keyboardToolbarChars ()Ljava/util/List;
+}
+
+public final class com/aardarch/aardink/languages/builtin/TypeScriptTokenizer : com/aardarch/aardink/languages/internal/RegexTokenizer {
+	public static final field $stable I
+	public static final field INSTANCE Lcom/aardarch/aardink/languages/builtin/TypeScriptTokenizer;
+	public fun getCommentSyntax ()Lcom/aardarch/aardink/core/CommentSyntax;
+	public fun keyboardToolbarChars ()Ljava/util/List;
+}
+
+public final class com/aardarch/aardink/languages/builtin/XmlLanguageService : com/aardarch/aardink/languages/internal/xml/TagValidator {
+	public static final field $stable I
+	public static final field INSTANCE Lcom/aardarch/aardink/languages/builtin/XmlLanguageService;
+}
+
+public final class com/aardarch/aardink/languages/builtin/XmlTokenizer : com/aardarch/aardink/core/IncrementalTokenizer {
+	public static final field $stable I
+	public static final field INSTANCE Lcom/aardarch/aardink/languages/builtin/XmlTokenizer;
+	public fun canSpanLines (ILjava/util/List;)Z
+	public fun getCommentSyntax ()Lcom/aardarch/aardink/core/CommentSyntax;
+	public fun keyboardToolbarChars ()Ljava/util/List;
+	public fun tokenizeFull (Ljava/lang/String;)Ljava/util/List;
+	public fun tokenizeFullCooperative (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun tokenizeLines (Ljava/lang/String;Lkotlin/ranges/IntRange;Ljava/util/List;)Ljava/util/List;
+}
+
 public abstract class com/aardarch/aardink/languages/internal/BaseLanguageService : com/aardarch/aardink/core/LanguageService {
 	public static final field $stable I
 	public fun <init> ()V
@@ -406,137 +553,6 @@ public abstract class com/aardarch/aardink/languages/internal/RegexTokenizer : c
 	public fun tokenizeLines (Ljava/lang/String;Lkotlin/ranges/IntRange;Ljava/util/List;)Ljava/util/List;
 }
 
-public final class com/aardarch/aardink/languages/internal/css/CssTokenizer : com/aardarch/aardink/languages/internal/RegexTokenizer {
-	public static final field $stable I
-	public static final field INSTANCE Lcom/aardarch/aardink/languages/internal/css/CssTokenizer;
-	public fun getCommentSyntax ()Lcom/aardarch/aardink/core/CommentSyntax;
-	public fun keyboardToolbarChars ()Ljava/util/List;
-}
-
-public final class com/aardarch/aardink/languages/internal/folding/BraceFoldingProvider : com/aardarch/aardink/core/FoldingProvider {
-	public static final field $stable I
-	public fun <init> ()V
-	public fun <init> (CCZZZZZI)V
-	public synthetic fun <init> (CCZZZZZIILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public fun foldableRanges (Lcom/aardarch/aardink/core/CodeDocument;)Ljava/util/List;
-	public fun requestFoldableRanges (Lcom/aardarch/aardink/core/CodeDocument;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-}
-
-public final class com/aardarch/aardink/languages/internal/folding/MarkdownFoldingProvider : com/aardarch/aardink/core/FoldingProvider {
-	public static final field $stable I
-	public static final field INSTANCE Lcom/aardarch/aardink/languages/internal/folding/MarkdownFoldingProvider;
-	public fun foldableRanges (Lcom/aardarch/aardink/core/CodeDocument;)Ljava/util/List;
-	public fun requestFoldableRanges (Lcom/aardarch/aardink/core/CodeDocument;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-}
-
-public final class com/aardarch/aardink/languages/internal/folding/TagFoldingProvider : com/aardarch/aardink/core/FoldingProvider {
-	public static final field $stable I
-	public fun <init> ()V
-	public fun <init> (ZI)V
-	public synthetic fun <init> (ZIILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public fun foldableRanges (Lcom/aardarch/aardink/core/CodeDocument;)Ljava/util/List;
-	public fun requestFoldableRanges (Lcom/aardarch/aardink/core/CodeDocument;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-}
-
-public final class com/aardarch/aardink/languages/internal/folding/TomlFoldingProvider : com/aardarch/aardink/core/FoldingProvider {
-	public static final field $stable I
-	public static final field INSTANCE Lcom/aardarch/aardink/languages/internal/folding/TomlFoldingProvider;
-	public fun foldableRanges (Lcom/aardarch/aardink/core/CodeDocument;)Ljava/util/List;
-	public fun requestFoldableRanges (Lcom/aardarch/aardink/core/CodeDocument;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-}
-
-public final class com/aardarch/aardink/languages/internal/html/HtmlTokenizer : com/aardarch/aardink/core/IncrementalTokenizer {
-	public static final field $stable I
-	public static final field INSTANCE Lcom/aardarch/aardink/languages/internal/html/HtmlTokenizer;
-	public fun canSpanLines (ILjava/util/List;)Z
-	public fun getCommentSyntax ()Lcom/aardarch/aardink/core/CommentSyntax;
-	public fun keyboardToolbarChars ()Ljava/util/List;
-	public fun tokenizeFull (Ljava/lang/String;)Ljava/util/List;
-	public fun tokenizeFullCooperative (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public fun tokenizeLines (Ljava/lang/String;Lkotlin/ranges/IntRange;Ljava/util/List;)Ljava/util/List;
-}
-
-public final class com/aardarch/aardink/languages/internal/json/JsonLanguageService : com/aardarch/aardink/languages/internal/BaseLanguageService {
-	public static final field $stable I
-	public static final field INSTANCE Lcom/aardarch/aardink/languages/internal/json/JsonLanguageService;
-	public fun autoClose (Lcom/aardarch/aardink/core/CodeDocument;IC)Ljava/lang/String;
-	public fun colorPresentations-9LQNqLg (Lcom/aardarch/aardink/core/CodeDocument;Lcom/aardarch/aardink/core/ColorInfo;JLkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public fun completions (Lcom/aardarch/aardink/core/CodeDocument;ILkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public fun diagnostics (Lcom/aardarch/aardink/core/CodeDocument;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public fun documentColors (Lcom/aardarch/aardink/core/CodeDocument;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public fun documentSymbols (Lcom/aardarch/aardink/core/CodeDocument;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public fun format (Lcom/aardarch/aardink/core/CodeDocument;Lcom/aardarch/aardink/core/FormattingOptions;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public fun getTriggerCharacters ()Ljava/util/Set;
-	public fun smartIndent (Lcom/aardarch/aardink/core/CodeDocument;ILcom/aardarch/aardink/core/FormattingOptions;)Ljava/lang/String;
-}
-
-public final class com/aardarch/aardink/languages/internal/json/JsonTokenizer : com/aardarch/aardink/languages/internal/RegexTokenizer {
-	public static final field $stable I
-	public static final field INSTANCE Lcom/aardarch/aardink/languages/internal/json/JsonTokenizer;
-	public fun keyboardToolbarChars ()Ljava/util/List;
-}
-
-public final class com/aardarch/aardink/languages/internal/kotlin/KotlinLanguageService : com/aardarch/aardink/languages/internal/BaseLanguageService {
-	public static final field $stable I
-	public static final field INSTANCE Lcom/aardarch/aardink/languages/internal/kotlin/KotlinLanguageService;
-	public fun autoClose (Lcom/aardarch/aardink/core/CodeDocument;IC)Ljava/lang/String;
-	public fun completions (Lcom/aardarch/aardink/core/CodeDocument;ILkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public fun diagnostics (Lcom/aardarch/aardink/core/CodeDocument;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public fun documentSymbols (Lcom/aardarch/aardink/core/CodeDocument;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public fun format (Lcom/aardarch/aardink/core/CodeDocument;Lcom/aardarch/aardink/core/FormattingOptions;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public fun getTriggerCharacters ()Ljava/util/Set;
-	public fun hoverDoc (Lcom/aardarch/aardink/core/CodeDocument;ILkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public fun signatureHelp (Lcom/aardarch/aardink/core/CodeDocument;ILkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public fun smartIndent (Lcom/aardarch/aardink/core/CodeDocument;ILcom/aardarch/aardink/core/FormattingOptions;)Ljava/lang/String;
-}
-
-public final class com/aardarch/aardink/languages/internal/kotlin/KotlinTokenizer : com/aardarch/aardink/languages/internal/RegexTokenizer {
-	public static final field $stable I
-	public static final field INSTANCE Lcom/aardarch/aardink/languages/internal/kotlin/KotlinTokenizer;
-	public fun getCommentSyntax ()Lcom/aardarch/aardink/core/CommentSyntax;
-	public fun keyboardToolbarChars ()Ljava/util/List;
-}
-
-public final class com/aardarch/aardink/languages/internal/markdown/MarkdownTokenizer : com/aardarch/aardink/languages/internal/RegexTokenizer {
-	public static final field $stable I
-	public static final field INSTANCE Lcom/aardarch/aardink/languages/internal/markdown/MarkdownTokenizer;
-	public fun getCommentSyntax ()Lcom/aardarch/aardink/core/CommentSyntax;
-	public fun keyboardToolbarChars ()Ljava/util/List;
-}
-
-public final class com/aardarch/aardink/languages/internal/toml/TomlLanguageService : com/aardarch/aardink/languages/internal/BaseLanguageService {
-	public static final field $stable I
-	public static final field INSTANCE Lcom/aardarch/aardink/languages/internal/toml/TomlLanguageService;
-	public fun autoClose (Lcom/aardarch/aardink/core/CodeDocument;IC)Ljava/lang/String;
-	public fun colorPresentations-9LQNqLg (Lcom/aardarch/aardink/core/CodeDocument;Lcom/aardarch/aardink/core/ColorInfo;JLkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public fun completions (Lcom/aardarch/aardink/core/CodeDocument;ILkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public fun diagnostics (Lcom/aardarch/aardink/core/CodeDocument;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public fun documentColors (Lcom/aardarch/aardink/core/CodeDocument;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public fun documentSymbols (Lcom/aardarch/aardink/core/CodeDocument;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public fun format (Lcom/aardarch/aardink/core/CodeDocument;Lcom/aardarch/aardink/core/FormattingOptions;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public fun getTriggerCharacters ()Ljava/util/Set;
-	public fun smartIndent (Lcom/aardarch/aardink/core/CodeDocument;ILcom/aardarch/aardink/core/FormattingOptions;)Ljava/lang/String;
-}
-
-public final class com/aardarch/aardink/languages/internal/toml/TomlTokenizer : com/aardarch/aardink/languages/internal/RegexTokenizer {
-	public static final field $stable I
-	public static final field INSTANCE Lcom/aardarch/aardink/languages/internal/toml/TomlTokenizer;
-	public fun getCommentSyntax ()Lcom/aardarch/aardink/core/CommentSyntax;
-	public fun keyboardToolbarChars ()Ljava/util/List;
-}
-
-public final class com/aardarch/aardink/languages/internal/typescript/TypeScriptTokenizer : com/aardarch/aardink/languages/internal/RegexTokenizer {
-	public static final field $stable I
-	public static final field INSTANCE Lcom/aardarch/aardink/languages/internal/typescript/TypeScriptTokenizer;
-	public fun getCommentSyntax ()Lcom/aardarch/aardink/core/CommentSyntax;
-	public fun keyboardToolbarChars ()Ljava/util/List;
-}
-
-public final class com/aardarch/aardink/languages/internal/xml/HtmlLanguageService : com/aardarch/aardink/languages/internal/xml/TagValidator {
-	public static final field $stable I
-	public static final field INSTANCE Lcom/aardarch/aardink/languages/internal/xml/HtmlLanguageService;
-}
-
 public abstract class com/aardarch/aardink/languages/internal/xml/TagValidator : com/aardarch/aardink/languages/internal/BaseLanguageService {
 	public static final field $stable I
 	public fun <init> (ZLjava/lang/String;)V
@@ -551,21 +567,5 @@ public abstract class com/aardarch/aardink/languages/internal/xml/TagValidator :
 	public fun getTriggerCharacters ()Ljava/util/Set;
 	public fun linkedEditingRanges (Lcom/aardarch/aardink/core/CodeDocument;ILkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun smartIndent (Lcom/aardarch/aardink/core/CodeDocument;ILcom/aardarch/aardink/core/FormattingOptions;)Ljava/lang/String;
-}
-
-public final class com/aardarch/aardink/languages/internal/xml/XmlLanguageService : com/aardarch/aardink/languages/internal/xml/TagValidator {
-	public static final field $stable I
-	public static final field INSTANCE Lcom/aardarch/aardink/languages/internal/xml/XmlLanguageService;
-}
-
-public final class com/aardarch/aardink/languages/internal/xml/XmlTokenizer : com/aardarch/aardink/core/IncrementalTokenizer {
-	public static final field $stable I
-	public static final field INSTANCE Lcom/aardarch/aardink/languages/internal/xml/XmlTokenizer;
-	public fun canSpanLines (ILjava/util/List;)Z
-	public fun getCommentSyntax ()Lcom/aardarch/aardink/core/CommentSyntax;
-	public fun keyboardToolbarChars ()Ljava/util/List;
-	public fun tokenizeFull (Ljava/lang/String;)Ljava/util/List;
-	public fun tokenizeFullCooperative (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public fun tokenizeLines (Ljava/lang/String;Lkotlin/ranges/IntRange;Ljava/util/List;)Ljava/util/List;
 }
 

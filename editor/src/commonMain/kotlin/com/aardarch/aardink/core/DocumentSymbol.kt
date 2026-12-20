@@ -24,6 +24,8 @@ import com.aardarch.aardink.core.text.DocumentChange
  * as a tree, and the editor uses them for Go to Symbol (Ctrl+Shift+O), the breadcrumbs row and
  * sticky scroll; [CodeEditorState.symbolPathAt] maps the caret to the symbols around it.
  *
+ * Construct it, and call `copy`, with named arguments: their order is not covered (`docs/API_STABILITY.md`).
+ *
  * @property name What the symbol is called, as the picker and the breadcrumbs show it.
  * @property kind What sort of symbol it is; it picks the icon.
  * @property range The whole symbol, from its first character to its last (inclusive), as document
@@ -34,7 +36,7 @@ import com.aardarch.aardink.core.text.DocumentChange
  * @property children The symbols inside it, in document order.
  */
 @Immutable
-data class DocumentSymbol(
+public data class DocumentSymbol(
     val name: String,
     val kind: SymbolKind,
     val range: IntRange,
@@ -43,8 +45,12 @@ data class DocumentSymbol(
     val children: List<DocumentSymbol> = emptyList(),
 )
 
-/** What sort of thing a [DocumentSymbol] is: LSP's `SymbolKind`, in its order. */
-enum class SymbolKind {
+/**
+ * What sort of thing a [DocumentSymbol] is: LSP's `SymbolKind`, in its order.
+ *
+ * Open: a minor version may add a member, so write an `else` in a `when` over it.
+ */
+public enum class SymbolKind {
     File,
     Module,
     Namespace,

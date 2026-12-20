@@ -117,6 +117,8 @@ export interface AardinkOptions {
   insertSpaces?: boolean;
   /** Monaco's `renderLineHighlight`: anything but `'none'` highlights each caret's line. */
   renderLineHighlight?: 'none' | 'line' | 'gutter' | 'all';
+  /** Highlights each caret's line. On by default. `renderLineHighlight` sets the same and wins over it. */
+  highlightCurrentLine?: boolean;
   /** Which spaces and tabs are drawn, as dots and arrows. `'selection'` by default. */
   renderWhitespace?: 'none' | 'boundary' | 'selection' | 'trailing' | 'all';
   /** Colours brackets by nesting depth. On by default. */
@@ -132,6 +134,8 @@ export interface AardinkOptions {
   quickSuggestions?: boolean | { other?: boolean | 'on' | 'off' | 'inline'; comments?: unknown; strings?: unknown };
   /** The overview ruler at the right edge, as Monaco's `overviewRulerLanes` above 0. Off by default. */
   overviewRulerLanes?: number;
+  /** The overview ruler, on or off. `overviewRulerLanes` sets the same, and this wins over it. */
+  overviewRuler?: boolean;
   /** Highlights the other occurrences of the symbol at the caret. Off by default. */
   occurrencesHighlight?: boolean | 'off' | 'singleFile';
   /** Typing a tag name changes its partner. Off by default. */
@@ -258,7 +262,11 @@ export interface AardinkSelectionChangeEvent {
   /** The primary selection. */
   selection: AardinkSelection;
   secondarySelections: AardinkSelection[];
-  /** Why they changed. */
+  /**
+   * Why they changed, as a word. Monaco's is a number, its `CursorChangeReason`.
+   *
+   * @experimental
+   */
   reason: 'keyboard' | 'pointer' | 'edit' | 'undo' | 'redo' | 'flush' | 'api';
   /** Monaco's source: `'model'` when an edit, an undo or a new text moved them. */
   source: 'keyboard' | 'mouse' | 'api' | 'model';
@@ -474,22 +482,46 @@ export interface AardinkEditor {
    */
   setModel(model: AardinkModel | null): void;
   /** Called after `setModel`, with the URIs of the model before and after (null for none). */
-  onDidChangeModel(listener: (event: { oldModelUrl: string | null; newModelUrl: string | null }) => void): { dispose(): void };
+  onDidChangeModel(listener: (event: AardinkModelChangedEvent) => void): { dispose(): void };
   /**
    * Where the reader is in the model shown, as Monaco's `saveViewState`: the selections, the scroll
    * and the folds. Null with no model. Keep one per model to switch between them.
+   *
+   * @experimental
    */
   saveViewState(): AardinkViewState | null;
-  /** Puts back a view state from `saveViewState`, after `setModel` too; `null` does nothing. */
+  /**
+   * Puts back a view state from `saveViewState`, after `setModel` too; `null` does nothing.
+   *
+   * @experimental
+   */
   restoreViewState(state: AardinkViewState | null): void;
   /** Stops the editor. Safe to call twice. Remove or reuse the container yourself. */
   dispose(): void;
+}
+
+/** Monaco's `IModelChangedEvent`: the URIs of the model before and after `setModel`, null for none. */
+export interface AardinkModelChangedEvent {
+  /**
+   * A string here, a `Uri` in Monaco.
+   *
+   * @experimental
+   */
+  oldModelUrl: string | null;
+  /**
+   * A string here, a `Uri` in Monaco.
+   *
+   * @experimental
+   */
+  newModelUrl: string | null;
 }
 
 /**
  * Monaco's `ICodeEditorViewState`, as far as Aardink keeps one: the selections, the first line in
  * view (1-based) and how far it is scrolled past, the horizontal scroll, and the folded lines (1-based).
  * Treat it as opaque: store it and give it back.
+ *
+ * @experimental
  */
 export interface AardinkViewState {
   cursorState: AardinkSelection[];
@@ -505,7 +537,12 @@ export interface AardinkViewState {
 export interface AardinkModel {
   /** A number Aardink gives it, as Monaco's `model.id`. */
   readonly id: string;
-  /** Its URI as a string: the one given to `createModel`, else `inmemory://model/N`. */
+  /**
+   * Its URI as a string: the one given to `createModel`, else `inmemory://model/N`. Monaco's is a
+   * `Uri`; write `String(model.uri)` and the code holds for both.
+   *
+   * @experimental
+   */
   readonly uri: string;
   getValue(): string;
   /** Replaces the text and clears the undo history, as the editor's `setValue`. */
@@ -1095,7 +1132,11 @@ export function registerTheme(name: string, theme: AardinkThemeData | object): P
  */
 export function connectLanguageServer(url: string | URL, languageId: string): Promise<{ dispose(): void }>;
 
-/** What `provideInlineCompletions` offers: Monaco's `InlineCompletions`, or just its `items`. */
+/**
+ * What `provideInlineCompletions` offers: Monaco's `InlineCompletions`, or just its `items`.
+ *
+ * @experimental
+ */
 export interface AardinkInlineCompletions {
   items: AardinkInlineCompletion[];
 }
@@ -1115,13 +1156,19 @@ export interface AardinkInlineCompletions {
  * and then puts the text in at the caret, so a provider that only knows what comes next can leave
  * `range` out. Text the document has already, from the caret on or from the word's start to the caret
  * or past it, shows nothing.
+ *
+ * @experimental
  */
 export interface AardinkInlineCompletion {
   insertText: string | { snippet: string };
   range?: AardinkRange;
 }
 
-/** Monaco's `InlineCompletionsProvider`, as far as the editor asks one anything. */
+/**
+ * Monaco's `InlineCompletionsProvider`, as far as the editor asks one anything.
+ *
+ * @experimental
+ */
 export interface AardinkInlineCompletionsProvider {
   /**
    * What might come next at a 1-based `line` and `column`, best first: the first shows, and Alt+] and
@@ -1146,6 +1193,8 @@ export interface AardinkInlineCompletionsProvider {
  * shows. Nothing shows in a read-only editor, with a selection or several carets, while filling in a
  * snippet, while an input method composes, or under an open completion list, which takes Tab.
  * `dispose()` ends it.
+ *
+ * @experimental
  */
 export function registerInlineCompletionsProvider(
   languageId: string,
@@ -1166,6 +1215,8 @@ export const defineTheme: typeof registerTheme;
  * and the editor's own language for that locale (or US English) for every key they leave out. Strings
  * registered again for a tag win until disposed; open editors change at once. Keys the editor does
  * not take are left out. Rejects when `strings` is not a JSON object; `dispose()` takes them away.
+ *
+ * @experimental
  */
 export function registerStrings(tag: string, strings: Record<string, unknown> | string): Promise<{ dispose(): void }>;
 
@@ -1206,19 +1257,28 @@ export function setModelMarkers(model: AardinkModel | string, owner: string, mar
 /** Called with each new model, as Monaco's `editor.onDidCreateModel`. */
 export function onDidCreateModel(listener: (model: AardinkModel) => void): Promise<{ dispose(): void }>;
 
+/** Monaco's `ICodeEditorOpener`, for `registerEditorOpener`. */
+export interface AardinkEditorOpener {
+  /**
+   * Opens `resource` and answers whether it did. `resource` is a string here and a `Uri` in Monaco,
+   * which is why the method is experimental: write `String(resource)` and the code holds for both.
+   *
+   * @experimental
+   */
+  openCodeEditor(
+    source: AardinkEditor | null,
+    resource: string,
+    selectionOrPosition?: AardinkRange | { lineNumber: number; column: number },
+  ): boolean | Promise<boolean>;
+}
+
 /**
  * Monaco's `editor.registerEditorOpener`: Go to Definition, a reference or a link that leads to a URI
  * other than the editor's model asks the openers, in the order they were registered, until one resolves true.
  * `source` is the editor it came from. Open the file, then `setModel` and reveal the place, in that
  * editor or another one. With no opener (or none that answers true) nothing happens.
  */
-export function registerEditorOpener(opener: {
-  openCodeEditor(
-    source: AardinkEditor | null,
-    resource: string,
-    selectionOrPosition?: AardinkRange | { lineNumber: number; column: number },
-  ): boolean | Promise<boolean>;
-}): Promise<{ dispose(): void }>;
+export function registerEditorOpener(opener: AardinkEditorOpener): Promise<{ dispose(): void }>;
 
 /** For debugging a grammar: the tokens of `text` in `languageId`, per line, as Monaco's `tokenize` gives them. */
 export function tokenize(text: string, languageId: string): Promise<{ offset: number; type: string }[][]>;
@@ -1243,6 +1303,8 @@ export const version: string;
  * `readOnly`, which makes the modified side read-only, and the rest), taken from the diff editor's own
  * options. `language` is both sides' to begin with; `getOriginalEditor().updateOptions({ language })`
  * changes one side's.
+ *
+ * @experimental
  */
 export interface AardinkDiffOptions extends Omit<AardinkOptions, 'value'> {
   /** The original text, on the left. Only read by `createDiffEditor`; see `setOriginalValue`. */
@@ -1271,7 +1333,11 @@ export interface AardinkDiffOptions extends Omit<AardinkOptions, 'value'> {
   enableSplitViewResizing?: boolean;
 }
 
-/** One character range of a change, as Monaco's `ICharChange`: 1-based positions, each end exclusive. */
+/**
+ * One character range of a change, as Monaco's `ICharChange`: 1-based positions, each end exclusive.
+ *
+ * @experimental
+ */
 export interface AardinkCharChange {
   originalStartLineNumber: number;
   originalStartColumn: number;
@@ -1288,6 +1354,8 @@ export interface AardinkCharChange {
  * A side with no lines (an insertion has none in the original, a deletion none in the modified text)
  * has `EndLineNumber` 0 and a `StartLineNumber` that is the line before the place they would be (0 at
  * the top), as Monaco's.
+ *
+ * @experimental
  */
 export interface AardinkLineChange {
   originalStartLineNumber: number;
@@ -1309,6 +1377,8 @@ export interface AardinkLineChange {
  * The commands `editor.action.accessibleDiffViewer.next` and `.prev`, `editor.action.diffReview.next` and
  * `.prev`, and `workbench.action.compareEditor.nextChange` and `.previousChange` can be run by `trigger`
  * on either side (F7 and Shift+F7 go to the next and previous change).
+ *
+ * @experimental
  */
 export interface AardinkDiffEditor {
   /** The left side. Disposing it does nothing: `dispose()` the diff editor. */
@@ -1353,5 +1423,7 @@ export interface AardinkDiffEditor {
  * is the one edited, on the right, or one above the other in a container narrower than
  * `renderSideBySideInlineBreakpoint`, with the lines and characters that differ marked. Loads the
  * WebAssembly module on first use (see `preloadAardink`).
+ *
+ * @experimental
  */
 export function createDiffEditor(container: HTMLElement, options?: AardinkDiffOptions): Promise<AardinkDiffEditor>;

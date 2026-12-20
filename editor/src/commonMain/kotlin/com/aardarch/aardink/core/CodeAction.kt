@@ -18,6 +18,8 @@ package com.aardarch.aardink.core
 /**
  * A quick fix or refactoring action produced by a [LanguageService].
  *
+ * Construct it, and call `copy`, with named arguments: their order is not covered (`docs/API_STABILITY.md`).
+ *
  * @param title Human-readable label shown in the quick fix menu.
  * @param kind Category of action (quick fix, refactoring, organise imports).
  * @param edits List of text edits to apply atomically to the document.
@@ -28,7 +30,7 @@ package com.aardarch.aardink.core
  *   action, not the editor. An action with no [edits] and no [onApply] does nothing. Null by
  *   default.
  */
-data class CodeAction(
+public data class CodeAction(
     val title: String,
     val kind: CodeActionKind = CodeActionKind.QuickFix,
     val edits: List<TextEdit> = emptyList(),
@@ -36,7 +38,12 @@ data class CodeAction(
     val onApply: (suspend () -> Unit)? = null,
 )
 
-enum class CodeActionKind {
+/**
+ * What sort of change a [CodeAction] makes.
+ *
+ * Open: a minor version may add a member, so write an `else` in a `when` over it.
+ */
+public enum class CodeActionKind {
     QuickFix,
     Refactor,
     SourceOrganizeImports,

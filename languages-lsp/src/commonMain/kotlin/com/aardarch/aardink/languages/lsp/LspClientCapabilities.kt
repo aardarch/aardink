@@ -40,8 +40,11 @@ import kotlinx.serialization.json.putJsonObject
  * `textDocument.diagnostic` is what makes a server with pull diagnostics offer them, and it may stop
  * pushing once it does: [LspLanguageService] pulls for its document, but a host driving [LspClient]
  * without one, and relying on [LspClient.addDiagnosticsListener], should leave that member out.
+ *
+ * What it holds grows with each minor version, as the editor learns to use more of a server, and is
+ * not covered by `docs/API_STABILITY.md`: a host that needs a fixed set passes its own.
  */
-val DefaultClientCapabilities: JsonObject = buildJsonObject {
+public val DefaultClientCapabilities: JsonObject = buildJsonObject {
     putJsonObject("general") {
         put("positionEncodings", strings("utf-16"))
     }

@@ -88,8 +88,11 @@ jobs:
       ANDROID: ${{ needs.changes.outputs.libs == 'true' || needs.changes.outputs.android == 'true' }}
 
     steps:
+      # With the history and its tags: the API is compared with the last release's.
       - name: Checkout
         uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
 
       - name: Set up JDK 21
         uses: actions/setup-java@v6
@@ -133,10 +136,18 @@ jobs:
         run: ./gradlew :sample:lintDebug
 
       # Fails on any public ABI change not reflected in the committed dumps under
-      # */api/. On the 0.6 line every change must be in docs/AARDINK_0.6_PLAN.md section 5.
+      # */api/. Every change must be in the version's ledger in docs/AARDINK_ROADMAP.md.
       - name: ABI check
         if: env.WEB == 'true'
         run: ./gradlew checkAbiAll
+
+      # Fails on a stable symbol gone or changed since the last release without its minor of
+      # deprecation (docs/API_STABILITY.md). Node is on the runner image.
+      - name: ABI check against the last release
+        if: env.WEB == 'true'
+        run: |
+          node --test tools/abi/check-release.test.mjs
+          node tools/abi/check-release.mjs
 
       # The four libraries' API docs, failing on an unresolved KDoc link.
       - name: API docs

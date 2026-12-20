@@ -36,6 +36,32 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- [`docs/API_STABILITY.md`](docs/API_STABILITY.md): what is stable from one version to the next, and how long a deprecated symbol stays.
+- `@ExperimentalAardinkApi` and `@InternalAardinkApi`, opt-in annotations for what is not covered by that promise.
+- Web: `highlightCurrentLine` and `overviewRuler` are in the typings; the editor already read them.
+
+### Changed
+
+- **Breaking:** the diff editor's API, `InlineCompletion` and `InlineCompletionProvider`'s method, `EditorViewState` with `saveViewState` and `restoreViewState`, and `EditorStrings.fromJson` with `JsonEditorStrings` are experimental: using them needs `@OptIn(ExperimentalAardinkApi::class)`. In the npm typings their counterparts are tagged `@experimental`.
+- **Breaking:** `EditorDispatchers`, `RegexTokenizer`, `BaseLanguageService`, `TagValidator` and the Kotlin API of `aardink-editor-web` are marked `@InternalAardinkApi`. A copy of the web export template needs the template's new opt-in line.
+- **Breaking:** `LspLanguageService.typeDefinition`, `implementation` and `declaration` are experimental too: a later version makes them members of `LanguageService`.
+- **Breaking:** also `@InternalAardinkApi`: `CodeEditorState`'s `pendingNavigation`, `clearNavigation`, `pendingRename`, `clearRename`, `externalEditVersion` and `scheduleTokenization`; `CodeDocument`'s `insert`, `delete` and `replaceAll`; `LspMessage` and `LspError`. [docs/MIGRATION_0.16.md](docs/MIGRATION_0.16.md) names what to use for each.
+- The built-in tokenizers, language services and folding providers are in `com.aardarch.aardink.languages.builtin`.
+- Web: the typings tag as `@experimental` each URI that is a string where Monaco's is a `Uri` (`model.uri`, `onDidChangeModel`'s event, an editor opener's `resource`) and the selection event's `reason`. Two inline types have names, `AardinkModelChangedEvent` and `AardinkEditorOpener`.
+- `checkAbiAgainstRelease` also fails on a member a host overrides that gains a parameter, on a stable symbol newly marked or deprecated as an error, and on an export or a member gone from the npm typings.
+
+### Deprecated
+
+- `HoverDocPopup`, `SignatureHelpPopup`, `CodeActionMenu` and `EditorAttributionBadge`, which the editor does not show. They are removed in 0.17.
+
+- The names of those types under `com.aardarch.aardink.languages.internal`. They are aliases for this version and are removed in 0.17.
+
+### Removed
+
+- `Diagnostic`'s constructor with a `lineNumber`, deprecated since 0.7. Use `Diagnostic(range, message, severity, source)`, and `lineIn(document)` for the line.
+
 ## [0.15.0] - 2026-12-15
 
 ### Added

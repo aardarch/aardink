@@ -15,6 +15,7 @@
  */
 package com.aardarch.aardink.core
 
+import com.aardarch.aardink.InternalAardinkApi
 import com.aardarch.aardink.core.text.DocumentChange
 import com.aardarch.aardink.core.text.DocumentChangeListener
 import com.aardarch.aardink.core.text.GapBuffer
@@ -34,7 +35,7 @@ import com.aardarch.aardink.core.text.LineIndex
  * when the request was made: they never change under a service running on another thread, and
  * editing one throws [IllegalStateException].
  */
-class CodeDocument(initialText: String = "") : CharSequence {
+public class CodeDocument(initialText: String = "") : CharSequence {
 
     // An editable document has a buffer and a line index; a snapshot has frozen text and line
     // starts instead. Exactly one pair is set.
@@ -56,7 +57,7 @@ class CodeDocument(initialText: String = "") : CharSequence {
      * The range of lines (0-based, inclusive) that were dirtied by the last edit, or null if the
      * document is clean. Cleared by the editor after a tokenization pass.
      */
-    var dirtyLines: IntRange? = null
+    public var dirtyLines: IntRange? = null
         internal set
 
     /** Bumped by every edit; a snapshot carries the version it was taken at. */
@@ -69,7 +70,7 @@ class CodeDocument(initialText: String = "") : CharSequence {
      * [EditorOptions.eol][com.aardarch.aardink.ui.EditorOptions.eol] says otherwise. Edits do not
      * change it.
      */
-    var eol: LineEnding = LineEnding.detect(initialText)
+    public var eol: LineEnding = LineEnding.detect(initialText)
         private set
 
     private var cachedText: String? = null
@@ -85,11 +86,11 @@ class CodeDocument(initialText: String = "") : CharSequence {
         }
 
     /** Full document text. Built once per edit and then shared, so repeated reads are free. */
-    val text: String
+    public val text: String
         get() = cachedText ?: buffer!!.toString().also { cachedText = it }
 
     /** Number of lines (always ≥ 1). */
-    val lineCount: Int
+    public val lineCount: Int
         get() {
             val frozen = frozenStarts
             return if (frozen != null) frozen.size else lines!!.lineCount
@@ -109,17 +110,17 @@ class CodeDocument(initialText: String = "") : CharSequence {
     override fun toString(): String = text
 
     /** Character offset of the first character on [line] (0-based). */
-    fun lineStart(line: Int): Int = rawLineStart(line.coerceIn(0, lineCount - 1))
+    public fun lineStart(line: Int): Int = rawLineStart(line.coerceIn(0, lineCount - 1))
 
     /** Character offset one past the last character on [line] (exclusive, points at \n or end). */
-    fun lineEnd(line: Int): Int {
+    public fun lineEnd(line: Int): Int {
         val clampedLine = line.coerceIn(0, lineCount - 1)
         // End is one before the \n that starts the next line
         return if (clampedLine + 1 < lineCount) rawLineStart(clampedLine + 1) - 1 else length
     }
 
     /** The text of a single line, without the trailing newline. */
-    fun lineText(line: Int): String {
+    public fun lineText(line: Int): String {
         val start = lineStart(line)
         val end = lineEnd(line)
         return if (start <= end) subSequence(start, end).toString() else ""
@@ -129,14 +130,14 @@ class CodeDocument(initialText: String = "") : CharSequence {
      * Converts a character [offset] to a (0-based line, 0-based column) pair.
      * Column is measured in UTF-16 code units (same as Compose's TextRange).
      */
-    fun offsetToLineCol(offset: Int): Pair<Int, Int> {
+    public fun offsetToLineCol(offset: Int): Pair<Int, Int> {
         val clamped = offset.coerceIn(0, length)
         val line = lineOfOffset(clamped)
         return Pair(line, clamped - rawLineStart(line))
     }
 
     /** Converts (0-based [line], 0-based [column]) to a character offset. */
-    fun lineColToOffset(line: Int, column: Int): Int {
+    public fun lineColToOffset(line: Int, column: Int): Int {
         val start = lineStart(line)
         val end = lineEnd(line)
         return (start + column).coerceIn(start, end)
@@ -148,8 +149,12 @@ class CodeDocument(initialText: String = "") : CharSequence {
      * Inserts [text] at character [offset].
      * Updates the dirty-line range to cover at minimum the line containing [offset] plus any
      * additional lines introduced by newlines in [text].
+     *
+     * Not for a host: an edit made here is in no undo step and reaches no token, selection or
+     * listener of the [CodeEditorState] that holds the document. Edit through the state.
      */
-    fun insert(offset: Int, text: String) {
+    @InternalAardinkApi
+    public fun insert(offset: Int, text: String) {
         val buffer = writableBuffer()
         if (text.isEmpty()) return
         val lines = lines!!
@@ -178,9 +183,11 @@ class CodeDocument(initialText: String = "") : CharSequence {
 
     /**
      * Deletes [length] characters starting at [offset].
-     * Expands the dirty range to cover lines that were collapsed by newline removal.
+     * Expands the dirty range to cover lines that were collapsed by newline removal. Not for a host,
+     * as [insert].
      */
-    fun delete(offset: Int, length: Int) {
+    @InternalAardinkApi
+    public fun delete(offset: Int, length: Int) {
         val buffer = writableBuffer()
         if (length <= 0) return
         val start = offset.coerceIn(0, buffer.length)
@@ -212,9 +219,11 @@ class CodeDocument(initialText: String = "") : CharSequence {
 
     /**
      * Replaces the entire document content with [newText].
-     * Marks all lines dirty.
+     * Marks all lines dirty. Not for a host, as [insert]: use [CodeEditorState.loadText] or
+     * [CodeEditorState.replaceText].
      */
-    fun replaceAll(newText: String) {
+    @InternalAardinkApi
+    public fun replaceAll(newText: String) {
         val buffer = writableBuffer()
         val oldLength = buffer.length
         val oldLineCount = lineCount
@@ -249,7 +258,7 @@ class CodeDocument(initialText: String = "") : CharSequence {
      * with [text], and the same snapshot is returned until the document changes. Editing it throws
      * [IllegalStateException]; a snapshot's snapshot is itself.
      */
-    fun snapshot(): CodeDocument {
+    public fun snapshot(): CodeDocument {
         if (buffer == null) return this
         cachedSnapshot?.let { if (it.version == version) return it }
         return CodeDocument(text, lines!!.toArray())

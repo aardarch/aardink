@@ -19,17 +19,24 @@ package com.aardarch.aardink.core
  * What the gutter's diff lane marks: the lines of `currentLines` that differ from `baseLines`. The
  * editor calls it on its compute dispatcher, 300 ms after typing stops.
  */
-fun interface DiffProvider {
-    fun diff(baseLines: List<String>, currentLines: List<String>): List<LineDiff>
+public fun interface DiffProvider {
+    public fun diff(baseLines: List<String>, currentLines: List<String>): List<LineDiff>
 }
 
 /**
  * Line [lineIndex] of the current text is [kind]. For [LineDiffKind.Deleted], lines were deleted
  * just above it, and a [lineIndex] equal to the current line count means after the last line.
+ *
+ * Construct it, and call `copy`, with named arguments: their order is not covered (`docs/API_STABILITY.md`).
  */
-data class LineDiff(val lineIndex: Int, val kind: LineDiffKind)
+public data class LineDiff(val lineIndex: Int, val kind: LineDiffKind)
 
-enum class LineDiffKind {
+/**
+ * How a line of the current text differs from the base.
+ *
+ * Open: a minor version may add a member, so write an `else` in a `when` over it.
+ */
+public enum class LineDiffKind {
     /** The line is new. */
     Added,
 

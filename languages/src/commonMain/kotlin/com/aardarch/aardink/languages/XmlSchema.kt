@@ -31,6 +31,8 @@ import kotlinx.serialization.json.contentOrNull
  * product describes its markup once (generated from its own model, say) and every editor that
  * shows it, Kotlin or web, offers the same help.
  *
+ * Construct it, and call `copy`, with named arguments: their order is not covered (`docs/API_STABILITY.md`).
+ *
  * @property elements Every element, by name.
  * @property roots The elements a document may start with; empty for any.
  * @property strict An element the schema does not have is reported. Off for a schema that only
@@ -38,7 +40,7 @@ import kotlinx.serialization.json.contentOrNull
  * @property dynamicValue Attribute values matching it are never checked against an attribute's
  *   [Attribute.values]: placeholders, expressions (`{clock:hour}`) and the like.
  */
-data class XmlSchema(
+public data class XmlSchema(
     val elements: Map<String, Element>,
     val roots: List<String> = emptyList(),
     val strict: Boolean = true,
@@ -56,7 +58,7 @@ data class XmlSchema(
      *   of the default: its name, its required attributes with tab stops, and its closing tag.
      * @property strictAttributes An attribute it does not have is reported (with [XmlSchema.strict]).
      */
-    data class Element(
+    public data class Element(
         val name: String,
         val documentation: String? = null,
         val attributes: Map<String, Attribute> = emptyMap(),
@@ -74,7 +76,7 @@ data class XmlSchema(
      * @property required Leaving it out is reported, and completing the element inserts it.
      * @property type What kind of value it holds, for features that care (`"color"`, `"number"`).
      */
-    data class Attribute(
+    public data class Attribute(
         val name: String,
         val documentation: String? = null,
         val values: List<Value> = emptyList(),
@@ -83,9 +85,9 @@ data class XmlSchema(
     )
 
     /** One of an [Attribute]'s values, with what it means, in Markdown as [Element.documentation]. */
-    data class Value(val value: String, val documentation: String? = null)
+    public data class Value(val value: String, val documentation: String? = null)
 
-    companion object {
+    public companion object {
         /**
          * Reads a schema from JSON:
          *
@@ -112,7 +114,7 @@ data class XmlSchema(
          * also takes `snippet` and `strictAttributes`, an attribute `type`. Throws
          * [IllegalArgumentException] saying where for JSON it cannot use.
          */
-        fun parse(json: String): XmlSchema {
+        public fun parse(json: String): XmlSchema {
             val root = try {
                 Json.parseToJsonElement(json)
             } catch (e: SerializationException) {

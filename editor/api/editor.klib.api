@@ -6,6 +6,14 @@
 // - Show declarations: true
 
 // Library unique name: <com.aardarch:editor>
+open annotation class com.aardarch.aardink/ExperimentalAardinkApi : kotlin/Annotation { // com.aardarch.aardink/ExperimentalAardinkApi|null[0]
+    constructor <init>() // com.aardarch.aardink/ExperimentalAardinkApi.<init>|<init>(){}[0]
+}
+
+open annotation class com.aardarch.aardink/InternalAardinkApi : kotlin/Annotation { // com.aardarch.aardink/InternalAardinkApi|null[0]
+    constructor <init>() // com.aardarch.aardink/InternalAardinkApi.<init>|<init>(){}[0]
+}
+
 final enum class com.aardarch.aardink.core/CodeActionKind : kotlin/Enum<com.aardarch.aardink.core/CodeActionKind> { // com.aardarch.aardink.core/CodeActionKind|null[0]
     enum entry QuickFix // com.aardarch.aardink.core/CodeActionKind.QuickFix|null[0]
     enum entry Refactor // com.aardarch.aardink.core/CodeActionKind.Refactor|null[0]
@@ -991,7 +999,6 @@ final class com.aardarch.aardink.core/DecorationStyle { // com.aardarch.aardink.
 }
 
 final class com.aardarch.aardink.core/Diagnostic { // com.aardarch.aardink.core/Diagnostic|null[0]
-    constructor <init>(kotlin.ranges/IntRange, kotlin/Int, kotlin/String, com.aardarch.aardink.core/DiagnosticSeverity, kotlin/String? = ...) // com.aardarch.aardink.core/Diagnostic.<init>|<init>(kotlin.ranges.IntRange;kotlin.Int;kotlin.String;com.aardarch.aardink.core.DiagnosticSeverity;kotlin.String?){}[0]
     constructor <init>(kotlin.ranges/IntRange, kotlin/String, com.aardarch.aardink.core/DiagnosticSeverity, kotlin/String? = ..., kotlin/String? = ..., com.aardarch.aardink.core/CodeDescription? = ..., kotlin.collections/Set<com.aardarch.aardink.core/DiagnosticTag> = ..., kotlin.collections/List<com.aardarch.aardink.core/DiagnosticRelatedInformation> = ...) // com.aardarch.aardink.core/Diagnostic.<init>|<init>(kotlin.ranges.IntRange;kotlin.String;com.aardarch.aardink.core.DiagnosticSeverity;kotlin.String?;kotlin.String?;com.aardarch.aardink.core.CodeDescription?;kotlin.collections.Set<com.aardarch.aardink.core.DiagnosticTag>;kotlin.collections.List<com.aardarch.aardink.core.DiagnosticRelatedInformation>){}[0]
 
     final val code // com.aardarch.aardink.core/Diagnostic.code|{}code[0]

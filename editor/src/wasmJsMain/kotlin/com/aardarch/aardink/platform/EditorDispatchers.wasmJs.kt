@@ -15,13 +15,15 @@
  */
 package com.aardarch.aardink.platform
 
+import com.aardarch.aardink.InternalAardinkApi
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 
-actual object EditorDispatchers {
+@InternalAardinkApi
+public actual object EditorDispatchers {
     // Dispatchers.IO does not exist on wasmJs, and Dispatchers.Default is the single JS event
     // loop there anyway — both collapse onto the same dispatcher.
-    actual val compute: CoroutineDispatcher = Dispatchers.Default
-    actual val io: CoroutineDispatcher = Dispatchers.Default
-    actual val computeIsMainThread: Boolean = true
+    public actual val compute: CoroutineDispatcher = Dispatchers.Default
+    public actual val io: CoroutineDispatcher = Dispatchers.Default
+    public actual val computeIsMainThread: Boolean = true
 }

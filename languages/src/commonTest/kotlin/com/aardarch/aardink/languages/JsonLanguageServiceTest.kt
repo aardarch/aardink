@@ -19,7 +19,7 @@ import com.aardarch.aardink.core.CodeDocument
 import com.aardarch.aardink.core.CompletionItem
 import com.aardarch.aardink.core.DiagnosticSeverity
 import com.aardarch.aardink.core.FormattingOptions
-import com.aardarch.aardink.languages.internal.json.JsonLanguageService
+import com.aardarch.aardink.languages.builtin.JsonLanguageService
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals

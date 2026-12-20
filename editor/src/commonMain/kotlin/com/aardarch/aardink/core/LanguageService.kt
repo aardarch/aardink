@@ -27,7 +27,7 @@ import androidx.compose.ui.graphics.Color
  *
  * External library consumers implement this interface for their own DSLs.
  */
-interface LanguageService {
+public interface LanguageService {
 
     /**
      * Returns completion items for the current cursor position.
@@ -38,7 +38,7 @@ interface LanguageService {
      * @param document The current document state.
      * @param cursorOffset Document-absolute offset of the cursor.
      */
-    suspend fun completions(document: CodeDocument, cursorOffset: Int): List<CompletionItem>
+    public suspend fun completions(document: CodeDocument, cursorOffset: Int): List<CompletionItem>
 
     /**
      * [item] with what it left out of the list for being slow to work out, its
@@ -51,7 +51,7 @@ interface LanguageService {
      * own, unless the text has moved on by then. On acceptance this runs on the UI thread up to its
      * first suspension, so it must not block.
      */
-    suspend fun resolveCompletion(item: CompletionItem): CompletionItem = item
+    public suspend fun resolveCompletion(item: CompletionItem): CompletionItem = item
 
     /**
      * Validates the entire document and returns diagnostics with precise character ranges.
@@ -59,7 +59,7 @@ interface LanguageService {
      * Called after each edit on a debounced schedule (typically 500ms after the last keystroke
      * to avoid redundant validation during fast typing).
      */
-    suspend fun diagnostics(document: CodeDocument): List<Diagnostic>
+    public suspend fun diagnostics(document: CodeDocument): List<Diagnostic>
 
     /**
      * Returns the text a newly inserted line starts with, or "" for none: its indentation, and
@@ -71,7 +71,7 @@ interface LanguageService {
      * [options] (for example `options.indentAfter(previousLine, levels = 1)`), so it is tabs or
      * spaces as the editor is set up.
      */
-    fun smartIndent(document: CodeDocument, lineIndex: Int, options: FormattingOptions = FormattingOptions()): String
+    public fun smartIndent(document: CodeDocument, lineIndex: Int, options: FormattingOptions = FormattingOptions()): String
 
     /**
      * Returns auto-close text to insert immediately after [charTyped], or null if no auto-close
@@ -82,7 +82,7 @@ interface LanguageService {
      *
      * @param offset Document-absolute offset of the typed character (points at [charTyped]).
      */
-    fun autoClose(document: CodeDocument, offset: Int, charTyped: Char): String?
+    public fun autoClose(document: CodeDocument, offset: Int, charTyped: Char): String?
 
     /**
      * What closes a selection when [typed] is typed over it, or null for [typed] to replace the
@@ -91,44 +91,44 @@ interface LanguageService {
      * or only blanks, or a quote is typed over a quote. Asked with a selection only, and not while
      * an input method is composing. The default is null.
      */
-    fun surroundingClose(typed: Char): String? = null
+    public fun surroundingClose(typed: Char): String? = null
 
     /**
      * Returns hover documentation for the token under [offset], or null if no doc is available.
      */
-    suspend fun hoverDoc(document: CodeDocument, offset: Int): HoverDoc?
+    public suspend fun hoverDoc(document: CodeDocument, offset: Int): HoverDoc?
 
     /**
      * Formats the entire document, indenting as [options] says, and returns the formatted string.
      * Returns the original text unchanged if formatting fails.
      */
-    suspend fun format(document: CodeDocument, options: FormattingOptions = FormattingOptions()): String
+    public suspend fun format(document: CodeDocument, options: FormattingOptions = FormattingOptions()): String
 
     /**
      * Returns available code actions / quick fixes for [range] in [document].
      */
-    suspend fun codeActions(document: CodeDocument, range: IntRange): List<CodeAction> = emptyList()
+    public suspend fun codeActions(document: CodeDocument, range: IntRange): List<CodeAction> = emptyList()
 
     /**
      * Returns the target location where the symbol at [offset] is defined.
      */
-    suspend fun definition(document: CodeDocument, offset: Int): Location? = null
+    public suspend fun definition(document: CodeDocument, offset: Int): Location? = null
 
     /**
      * Returns all references to the symbol at [offset].
      */
-    suspend fun references(document: CodeDocument, offset: Int): List<Location> = emptyList()
+    public suspend fun references(document: CodeDocument, offset: Int): List<Location> = emptyList()
 
     /**
      * Returns signature help for a function call at [offset].
      */
-    suspend fun signatureHelp(document: CodeDocument, offset: Int): SignatureHelp? = null
+    public suspend fun signatureHelp(document: CodeDocument, offset: Int): SignatureHelp? = null
 
     /**
      * Prepares for a symbol rename at [offset]. Returns the valid identifier range or null if
      * the symbol cannot be renamed.
      */
-    suspend fun prepareRename(document: CodeDocument, offset: Int): IntRange? = null
+    public suspend fun prepareRename(document: CodeDocument, offset: Int): IntRange? = null
 
     /**
      * Whether this service can actually rename a symbol.
@@ -138,19 +138,22 @@ interface LanguageService {
      * advance, and would otherwise present an action that silently does nothing; check this before
      * showing the affordance.
      */
-    val supportsRename: Boolean
+    public val supportsRename: Boolean
         get() = false
 
     /**
      * Performs a symbol rename at [offset] to [newName]. Returns text edits to apply.
      */
-    suspend fun rename(document: CodeDocument, offset: Int, newName: String): List<TextEdit> = emptyList()
+    public suspend fun rename(document: CodeDocument, offset: Int, newName: String): List<TextEdit> = emptyList()
 
     /**
      * Formats only the specified [range] of [document], indenting as [options] says.
      */
-    suspend fun formatRange(document: CodeDocument, range: IntRange, options: FormattingOptions = FormattingOptions()): List<TextEdit> =
-        emptyList()
+    public suspend fun formatRange(
+        document: CodeDocument,
+        range: IntRange,
+        options: FormattingOptions = FormattingOptions(),
+    ): List<TextEdit> = emptyList()
 
     /**
      * Edits that tidy the text around [offset] now that [typed], one of [formatOnTypeCharacters],
@@ -163,7 +166,7 @@ interface LanguageService {
      * off the typing path: the editor applies the answer as an undo step of its own, and drops it
      * if anything was typed while it was being worked out. The default is none.
      */
-    suspend fun formatOnType(
+    public suspend fun formatOnType(
         document: CodeDocument,
         offset: Int,
         typed: Char,
@@ -175,7 +178,7 @@ interface LanguageService {
      * `moreTriggerCharacter` together; `'\n'` for Enter. Read at each keystroke, so it must be
      * cheap. The default is none.
      */
-    val formatOnTypeCharacters: Set<Char>
+    public val formatOnTypeCharacters: Set<Char>
         get() = emptySet()
 
     /**
@@ -186,7 +189,7 @@ interface LanguageService {
      * filters that list by [CompletionItem.filterText] as the word grows. The editor reads this
      * after each answer, so it may change from one answer to the next.
      */
-    val completionsAreIncomplete: Boolean
+    public val completionsAreIncomplete: Boolean
         get() = true
 
     /**
@@ -196,21 +199,21 @@ interface LanguageService {
      * sticky scroll; [CodeEditorState.symbols] and [CodeEditorState.symbolPathAt] hand them to the
      * host. The default is none.
      */
-    suspend fun documentSymbols(document: CodeDocument): List<DocumentSymbol> = emptyList()
+    public suspend fun documentSymbols(document: CodeDocument): List<DocumentSymbol> = emptyList()
 
     /**
      * The occurrences of the symbol at [offset], for the editor to highlight while the caret rests
      * there ([com.aardarch.aardink.ui.EditorOptions.occurrencesHighlight]). The default is none:
      * the editor then highlights the other occurrences of the word at the caret itself.
      */
-    suspend fun documentHighlights(document: CodeDocument, offset: Int): List<DocumentHighlight> = emptyList()
+    public suspend fun documentHighlights(document: CodeDocument, offset: Int): List<DocumentHighlight> = emptyList()
 
     /**
      * For each of [offsets], the ranges the selection grows through from there (Shift+Alt+Right),
      * innermost first through [SelectionRange.parent]: the same number as [offsets], in order. The
      * default is none: the editor grows the selection by word, string, brackets and line itself.
      */
-    suspend fun selectionRanges(document: CodeDocument, offsets: List<Int>): List<SelectionRange> = emptyList()
+    public suspend fun selectionRanges(document: CodeDocument, offsets: List<Int>): List<SelectionRange> = emptyList()
 
     /**
      * The ranges linked to the one at [offset], which always hold the same text (an element's name
@@ -218,28 +221,28 @@ interface LanguageService {
      * [com.aardarch.aardink.ui.EditorOptions.linkedEditing] the editor makes an edit inside one in
      * all of them. The built-in XML and HTML services have them.
      */
-    suspend fun linkedEditingRanges(document: CodeDocument, offset: Int): LinkedEditingRanges? = null
+    public suspend fun linkedEditingRanges(document: CodeDocument, offset: Int): LinkedEditingRanges? = null
 
     /**
      * The links in [document] besides plain URLs, which the editor finds itself: references the
      * service can resolve, an `<include component="…">` say. Ctrl+click (Cmd+click) opens one
      * through [com.aardarch.aardink.ui.CodeEditorLayout]'s `onOpenLink`. The default is none.
      */
-    suspend fun documentLinks(document: CodeDocument): List<DocumentLink> = emptyList()
+    public suspend fun documentLinks(document: CodeDocument): List<DocumentLink> = emptyList()
 
     /**
      * The colours written in [document], for the editor to draw as swatches
      * ([com.aardarch.aardink.ui.EditorOptions.colorDecorators]). The built-in XML, JSON, TOML and
      * CSS services find hex colours. The default is none.
      */
-    suspend fun documentColors(document: CodeDocument): List<ColorInfo> = emptyList()
+    public suspend fun documentColors(document: CodeDocument): List<ColorInfo> = emptyList()
 
     /**
      * Ways to write [color] in place of [info], best first, for the colour picker to apply: the
      * editor applies the first. The default is none: the editor then writes a CSS hex colour,
      * `#rrggbb`, or `#rrggbbaa` when it is not opaque.
      */
-    suspend fun colorPresentations(document: CodeDocument, info: ColorInfo, color: Color): List<ColorPresentation> = emptyList()
+    public suspend fun colorPresentations(document: CodeDocument, info: ColorInfo, color: Color): List<ColorPresentation> = emptyList()
 
     /**
      * What is known about the tokens of [document] beyond its syntax (that a name is a parameter, a
@@ -249,7 +252,7 @@ interface LanguageService {
      * a character, the syntax colour stays. The editor asks after a pause in typing, and moves
      * the tokens with the text in between. The default is none.
      */
-    suspend fun semanticTokens(document: CodeDocument): List<Token> = emptyList()
+    public suspend fun semanticTokens(document: CodeDocument): List<Token> = emptyList()
 
     /**
      * The semantic tokens of [range] of [document] alone, for the editor to show on the lines on
@@ -259,7 +262,7 @@ interface LanguageService {
      * and the editor uses only what is on its lines. The default is null, for not supported: the
      * editor then waits for [semanticTokens]. An empty list is an answer: no tokens in [range].
      */
-    suspend fun semanticTokens(document: CodeDocument, range: IntRange): List<Token>? = null
+    public suspend fun semanticTokens(document: CodeDocument, range: IntRange): List<Token>? = null
 
     /**
      * Short labels the editor shows among the characters of [range] of [document], such as a
@@ -271,7 +274,7 @@ interface LanguageService {
      * answered. A long closed fold on screen makes that a few calls at once, one for the lines on
      * either side of it, so that the lines it hides are not asked about.
      */
-    suspend fun inlayHints(document: CodeDocument, range: IntRange): List<InlayHint> = emptyList()
+    public suspend fun inlayHints(document: CodeDocument, range: IntRange): List<InlayHint> = emptyList()
 
     /**
      * What the editor shows in a row above lines of [document], such as a reference count or a way
@@ -285,12 +288,12 @@ interface LanguageService {
      * an answer leaves fewer blank there. Those rows being up, it waits as long as that question
      * takes, and a service may take its time over the next title.
      */
-    suspend fun codeLenses(document: CodeDocument): List<CodeLens> = emptyList()
+    public suspend fun codeLenses(document: CodeDocument): List<CodeLens> = emptyList()
 
     /**
      * Characters that should trigger a completion request when typed.
      * The UI calls [completions] when the character just typed is in this set.
      */
-    val triggerCharacters: Set<Char>
+    public val triggerCharacters: Set<Char>
         get() = setOf('<', '{', ':', '|', '@', '=', '"', ' ')
 }

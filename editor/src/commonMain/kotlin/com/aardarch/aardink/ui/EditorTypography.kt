@@ -34,9 +34,11 @@ import androidx.compose.ui.unit.sp
  *
  * The defaults reproduce what the editor hardcoded previously, so providing nothing changes
  * nothing.
+ *
+ * Construct it, and call `copy`, with named arguments: their order is not covered (`docs/API_STABILITY.md`).
  */
 @Immutable
-data class EditorTypography(
+public data class EditorTypography(
     val fontFamily: FontFamily = FontFamily.Monospace,
     val fontSize: TextUnit = 14.sp,
     val lineHeight: TextUnit = 20.sp,
@@ -48,5 +50,5 @@ data class EditorTypography(
  * `static` because a font change should re-lay-out the whole editor rather than
  * invalidate individually — it is swapped rarely, if ever.
  */
-val LocalEditorTypography: ProvidableCompositionLocal<EditorTypography> =
+public val LocalEditorTypography: ProvidableCompositionLocal<EditorTypography> =
     staticCompositionLocalOf { EditorTypography() }

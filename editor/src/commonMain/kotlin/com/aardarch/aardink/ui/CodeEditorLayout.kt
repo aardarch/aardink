@@ -181,7 +181,7 @@ import kotlin.math.roundToInt
  *   null ends what is on offer.
  */
 @Composable
-fun CodeEditorLayout(
+public fun CodeEditorLayout(
     state: CodeEditorState,
     modifier: Modifier = Modifier,
     options: EditorOptions = EditorOptions(),

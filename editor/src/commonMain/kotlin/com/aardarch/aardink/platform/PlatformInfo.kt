@@ -23,16 +23,16 @@ import com.aardarch.aardink.ui.KeyboardToolbarPlacement
  * Kept here because `expect`/`actual` declarations live only under this package; UI code reads
  * these properties rather than testing for a platform itself.
  */
-expect object PlatformInfo {
+public expect object PlatformInfo {
     /**
      * True on macOS, where the primary shortcut modifier is Command rather than Control.
      * Always false where no hardware keyboard convention applies.
      */
-    val isMacOs: Boolean
+    public val isMacOs: Boolean
 
     /** True where text input normally comes from an on-screen keyboard that occludes the UI. */
-    val hasSoftKeyboard: Boolean
+    public val hasSoftKeyboard: Boolean
 
     /** The [KeyboardToolbarPlacement] that suits this platform's input model. */
-    val defaultToolbarPlacement: KeyboardToolbarPlacement
+    public val defaultToolbarPlacement: KeyboardToolbarPlacement
 }

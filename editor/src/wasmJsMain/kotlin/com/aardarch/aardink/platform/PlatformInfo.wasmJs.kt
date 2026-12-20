@@ -18,14 +18,14 @@ package com.aardarch.aardink.platform
 import com.aardarch.aardink.ui.KeyboardToolbarPlacement
 import kotlinx.browser.window
 
-actual object PlatformInfo {
-    actual val isMacOs: Boolean = detectMacOs()
+public actual object PlatformInfo {
+    public actual val isMacOs: Boolean = detectMacOs()
 
-    actual val hasSoftKeyboard: Boolean = maxTouchPoints() > 0
+    public actual val hasSoftKeyboard: Boolean = maxTouchPoints() > 0
 
     // BottomHover tracks WindowInsets.ime, which is always zero on web, so the toolbar would
     // never appear. Touch devices get a permanently visible one instead.
-    actual val defaultToolbarPlacement: KeyboardToolbarPlacement =
+    public actual val defaultToolbarPlacement: KeyboardToolbarPlacement =
         if (hasSoftKeyboard) KeyboardToolbarPlacement.BottomFixed else KeyboardToolbarPlacement.Hidden
 }
 

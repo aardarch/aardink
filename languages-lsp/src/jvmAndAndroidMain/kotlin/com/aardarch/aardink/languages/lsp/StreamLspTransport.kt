@@ -39,7 +39,7 @@ import kotlin.concurrent.thread
  * process ending frees it. [close] does not wait for that, so a host that started a process should
  * destroy it after stopping the client, or those threads stay blocked until the process exits.
  */
-class StreamLspTransport(private val inputStream: InputStream, private val outputStream: OutputStream) : LspTransport {
+public class StreamLspTransport(private val inputStream: InputStream, private val outputStream: OutputStream) : LspTransport {
 
     // One client serves many coroutines (requests, notifications and replies from the receive loop).
     // Frames must reach the server whole: a half-written header interleaved with another payload

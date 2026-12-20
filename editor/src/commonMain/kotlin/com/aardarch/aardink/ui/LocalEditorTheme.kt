@@ -29,5 +29,5 @@ import com.aardarch.aardink.core.EditorTheme
  * }
  * ```
  */
-val LocalEditorTheme: ProvidableCompositionLocal<EditorTheme> =
+public val LocalEditorTheme: ProvidableCompositionLocal<EditorTheme> =
     compositionLocalOf { EditorThemes.VsCodeDark }

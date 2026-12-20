@@ -51,7 +51,12 @@ import com.aardarch.aardink.core.CompletionKind
  * it stays visible while the keyboard is up. Its colours follow the active [LocalEditorTheme].
  */
 @Composable
-fun CompletionDropdown(items: List<CompletionItem>, visible: Boolean, onAccept: (CompletionItem) -> Unit, modifier: Modifier = Modifier) {
+public fun CompletionDropdown(
+    items: List<CompletionItem>,
+    visible: Boolean,
+    onAccept: (CompletionItem) -> Unit,
+    modifier: Modifier = Modifier,
+) {
     AnimatedVisibility(
         visible = visible && items.isNotEmpty(),
         enter = slideInVertically { it },

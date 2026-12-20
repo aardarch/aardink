@@ -19,6 +19,7 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.aardarch.aardink.ExperimentalAardinkApi
 import com.aardarch.aardink.core.edit.TextNavigator
 import com.aardarch.aardink.core.edit.TypingRules
 import com.aardarch.aardink.core.text.DocumentChange
@@ -48,8 +49,9 @@ import kotlin.math.min
  *   accepting it replaces the whole range with the snippet, as Monaco does, so Tab then steps
  *   through its tab stops.
  */
+@ExperimentalAardinkApi
 @Immutable
-data class InlineCompletion(val text: String, val range: IntRange? = null, val isSnippet: Boolean = false)
+public data class InlineCompletion(val text: String, val range: IntRange? = null, val isSnippet: Boolean = false)
 
 /**
  * Offers what might come next at the caret, as Monaco's `provideInlineCompletions`. Where the
@@ -61,13 +63,14 @@ data class InlineCompletion(val text: String, val range: IntRange? = null, val i
  * caret moves on is cancelled, which is Monaco's cancellation token, and if it answers all the same
  * the answer is dropped. While one shows, typing what it says asks nothing.
  */
-fun interface InlineCompletionProvider {
+public fun interface InlineCompletionProvider {
     /**
      * What to offer at [cursorOffset] in [document], a read-only snapshot, best first: the first is
      * shown, and [EditorCommand.CycleInlineCompletion] goes through the others. Empty for nothing.
      * It runs on [CodeEditorState.computeDispatcher]; what it throws counts as nothing.
      */
-    suspend fun provideInlineCompletions(document: CodeDocument, cursorOffset: Int): List<InlineCompletion>
+    @ExperimentalAardinkApi
+    public suspend fun provideInlineCompletions(document: CodeDocument, cursorOffset: Int): List<InlineCompletion>
 }
 
 /** [text] shown in front of the character at [offset]. Line breaks are LF. */

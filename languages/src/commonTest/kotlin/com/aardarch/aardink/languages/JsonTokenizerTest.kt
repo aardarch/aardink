@@ -15,7 +15,7 @@
  */
 package com.aardarch.aardink.languages
 
-import com.aardarch.aardink.languages.internal.json.JsonTokenizer
+import com.aardarch.aardink.languages.builtin.JsonTokenizer
 import kotlin.test.Test
 import kotlin.test.assertEquals
 

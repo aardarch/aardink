@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.aardarch.aardink.languages.internal.kotlin
+package com.aardarch.aardink.languages.builtin
 
 import com.aardarch.aardink.core.CodeDocument
 import com.aardarch.aardink.core.CompletionItem
@@ -27,6 +27,7 @@ import com.aardarch.aardink.core.SignatureHelp
 import com.aardarch.aardink.core.SymbolKind
 import com.aardarch.aardink.languages.internal.BaseLanguageService
 import com.aardarch.aardink.languages.internal.diagnosticsPacer
+import com.aardarch.aardink.languages.internal.kotlin.KotlinCatalogue
 
 /**
  * In-process language service for Kotlin.
@@ -34,7 +35,7 @@ import com.aardarch.aardink.languages.internal.diagnosticsPacer
  * syntax error diagnostics, auto-closing, smart indentation, and formatting, and hover and
  * signature help for what [KotlinCatalogue] knows of the standard library.
  */
-object KotlinLanguageService : BaseLanguageService() {
+public object KotlinLanguageService : BaseLanguageService() {
 
     override val triggerCharacters: Set<Char> = setOf('.', '(', ':', '@', '<', ' ', '"')
 

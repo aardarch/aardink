@@ -21,6 +21,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
+import com.aardarch.aardink.InternalAardinkApi
 import com.aardarch.aardink.core.CodeEditorState
 import com.aardarch.aardink.core.ContentChange
 import com.aardarch.aardink.core.Diagnostic
@@ -48,9 +49,10 @@ import kotlinx.coroutines.cancel
  *   `inmemory://model/N`, as Monaco names one created without.
  * @property id Monaco's `model.id`, `$model1` and on, never used again.
  */
-class AardinkModelHandle internal constructor(
-    val uri: String,
-    val id: String,
+@InternalAardinkApi
+public class AardinkModelHandle internal constructor(
+    public val uri: String,
+    public val id: String,
     internal val registry: LanguageRegistry,
     initialText: String,
     initialLanguageId: String,

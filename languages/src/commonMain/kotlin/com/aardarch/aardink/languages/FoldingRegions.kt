@@ -24,20 +24,25 @@ import com.aardarch.aardink.core.FoldingProvider
  * A language's folding region markers, as VS Code's `folding.markers` in a language
  * configuration: a line matching [start] opens a region and the next line matching [end] closes
  * it, nested. Each is matched against the whole line, so anchor it to the comment syntax.
+ *
+ * Construct it, and call `copy`, with named arguments: their order is not covered (`docs/API_STABILITY.md`).
  */
-data class FoldingRegionMarkers(val start: Regex, val end: Regex) {
-    companion object {
+public data class FoldingRegionMarkers(val start: Regex, val end: Regex) {
+    public companion object {
         /** `// #region` and `// #endregion`, VS Code's markers for the C-like languages. */
-        val LineComment = FoldingRegionMarkers(Regex("""^\s*//\s*#?region\b"""), Regex("""^\s*//\s*#?endregion\b"""))
+        public val LineComment: FoldingRegionMarkers =
+            FoldingRegionMarkers(Regex("""^\s*//\s*#?region\b"""), Regex("""^\s*//\s*#?endregion\b"""))
 
         /** `<!-- #region -->` and `<!-- #endregion -->`, for XML, HTML and Markdown. */
-        val XmlComment = FoldingRegionMarkers(Regex("""^\s*<!--\s*#?region\b"""), Regex("""^\s*<!--\s*#?endregion\b"""))
+        public val XmlComment: FoldingRegionMarkers =
+            FoldingRegionMarkers(Regex("""^\s*<!--\s*#?region\b"""), Regex("""^\s*<!--\s*#?endregion\b"""))
 
         /** `/* #region */` and `/* #endregion */`, for CSS. */
-        val BlockComment = FoldingRegionMarkers(Regex("""^\s*/\*\s*#?region\b"""), Regex("""^\s*/\*\s*#?endregion\b"""))
+        public val BlockComment: FoldingRegionMarkers =
+            FoldingRegionMarkers(Regex("""^\s*/\*\s*#?region\b"""), Regex("""^\s*/\*\s*#?endregion\b"""))
 
         /** `# region` and `# endregion`, for TOML and the other `#`-comment languages. */
-        val HashComment = FoldingRegionMarkers(Regex("""^\s*#\s*region\b"""), Regex("""^\s*#\s*endregion\b"""))
+        public val HashComment: FoldingRegionMarkers = FoldingRegionMarkers(Regex("""^\s*#\s*region\b"""), Regex("""^\s*#\s*endregion\b"""))
     }
 }
 
@@ -45,7 +50,7 @@ data class FoldingRegionMarkers(val start: Regex, val end: Regex) {
  * This provider's ranges and the regions between [markers], each region a [FoldKind.Region] range
  * from its start marker's line to its end marker's.
  */
-fun FoldingProvider.withRegionMarkers(markers: FoldingRegionMarkers): FoldingProvider {
+public fun FoldingProvider.withRegionMarkers(markers: FoldingRegionMarkers): FoldingProvider {
     val base = this
     return object : FoldingProvider {
         override fun foldableRanges(document: CodeDocument) = withRegions(base.foldableRanges(document), document)
@@ -80,7 +85,7 @@ internal fun regionRanges(document: CodeDocument, markers: FoldingRegionMarkers)
  * the lines after it that are indented further, blank lines among them included, up to the last
  * of those. [tabSize] is how many columns a tab counts as.
  */
-class IndentationFoldingProvider(private val tabSize: Int = 4) : FoldingProvider {
+public class IndentationFoldingProvider(private val tabSize: Int = 4) : FoldingProvider {
 
     override fun foldableRanges(document: CodeDocument): List<FoldRange> {
         val lineCount = document.lineCount

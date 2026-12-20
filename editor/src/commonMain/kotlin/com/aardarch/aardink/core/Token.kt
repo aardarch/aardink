@@ -20,8 +20,10 @@ package com.aardarch.aardink.core
  *
  * [start] and [end] are character offsets into the full document text (not line-relative).
  * [end] is exclusive — the token covers `text[start, end)`.
+ *
+ * Construct it, and call `copy`, with named arguments: their order is not covered (`docs/API_STABILITY.md`).
  */
-data class Token(val start: Int, val end: Int, val type: TokenType) {
+public data class Token(val start: Int, val end: Int, val type: TokenType) {
     init {
         require(start >= 0) { "Token start must be ≥ 0, got $start" }
         require(end >= start) { "Token end must be ≥ start, got end=$end start=$start" }

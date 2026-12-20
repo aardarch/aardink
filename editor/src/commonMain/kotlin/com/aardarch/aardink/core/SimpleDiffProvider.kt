@@ -21,7 +21,7 @@ package com.aardarch.aardink.core
  * the rest [LineDiffKind.Added]. One that only deletes marks the line below it [LineDiffKind.Deleted].
  * Whitespace counts: the lane is about what saving would change.
  */
-object SimpleDiffProvider : DiffProvider {
+public object SimpleDiffProvider : DiffProvider {
 
     private val options = TextDiffOptions(ignoreTrimWhitespace = false, computeCharChanges = false)
 

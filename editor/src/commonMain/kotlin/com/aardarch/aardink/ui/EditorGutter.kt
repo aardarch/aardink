@@ -116,8 +116,10 @@ internal fun rememberGutterWidth(
  * [com.aardarch.aardink.core.EditorTheme.errorColor], [com.aardarch.aardink.core.EditorTheme.warningColor]
  * or [com.aardarch.aardink.core.EditorTheme.infoColor], as it does the squiggles; [color] is a fixed
  * palette for hosts drawing their own.
+ *
+ * Closed: no member is added without a deprecation cycle.
  */
-enum class GutterAnnotationKind(val color: Color) {
+public enum class GutterAnnotationKind(public val color: Color) {
     Error(Color(0xFFFF6B6B)),
     Warning(Color(0xFFFFD93D)),
     Info(Color(0xFF6BCB77)),

@@ -19,8 +19,10 @@ import com.aardarch.aardink.platform.PlatformInfo
 
 /**
  * Where [KeyboardToolbarRow] is rendered within [CodeEditorLayout].
+ *
+ * Closed: no member is added without a deprecation cycle.
  */
-enum class KeyboardToolbarPlacement {
+public enum class KeyboardToolbarPlacement {
     /** Anchored just above the IME — slides in/out as the keyboard shows/hides. Default. */
     BottomHover,
 
@@ -34,7 +36,7 @@ enum class KeyboardToolbarPlacement {
     Hidden,
     ;
 
-    companion object {
+    public companion object {
         /**
          * The placement suited to the host platform: [BottomHover] on Android, [Hidden] on
          * desktop, and on web [BottomFixed] for touch devices or [Hidden] otherwise.
@@ -43,7 +45,7 @@ enum class KeyboardToolbarPlacement {
          * binary compatibility — hosts that want the platform-appropriate value pass this
          * explicitly.
          */
-        val platformDefault: KeyboardToolbarPlacement
+        public val platformDefault: KeyboardToolbarPlacement
             get() = PlatformInfo.defaultToolbarPlacement
     }
 }

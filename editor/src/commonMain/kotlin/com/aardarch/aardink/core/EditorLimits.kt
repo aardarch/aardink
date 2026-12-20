@@ -28,25 +28,25 @@ import com.aardarch.aardink.platform.EditorDispatchers
  * Read on every tokenization and folding pass; set them once at startup, before any editor is
  * created, rather than while editors are live.
  */
-object EditorLimits {
+public object EditorLimits {
     /**
      * Above this many characters, tokenization runs through
      * [IncrementalTokenizer.tokenizeFullCooperative], which suspends between chunks so the host
      * keeps painting and handling input while a large document is highlighted.
      */
-    var cooperativeTokenizeThresholdChars: Int = 64 * 1024
+    public var cooperativeTokenizeThresholdChars: Int = 64 * 1024
 
     /**
      * Above this many characters, tokenization and folding are skipped entirely and the document
      * renders in the plain text colour. Highlighting comes back once the document shrinks below
      * the limit again.
      */
-    var plainTextFallbackChars: Int = 2 * 1024 * 1024
+    public var plainTextFallbackChars: Int = 2 * 1024 * 1024
 
     /**
      * The most matches the find panel collects; it shows "10000+" beyond that. A search for a
      * common character in a large document would otherwise build a match list, and a highlight
      * per match, far beyond what anyone steps through. Applies on every platform.
      */
-    var maxFindMatches: Int = 10_000
+    public var maxFindMatches: Int = 10_000
 }

@@ -6,8 +6,9 @@
   "description": "Proves the @aardarch/aardink-web npm package works in a real Vite app. Not published.",
   "scripts": {
     "build": "vite build",
-    "smoke": "node --test --test-timeout=60000 loader.test.mjs && vite build && node smoke.mjs",
+    "smoke": "node --test --test-timeout=60000 loader.test.mjs types.test.mjs && vite build && node smoke.mjs",
     "test:loader": "node --test loader.test.mjs",
+    "test:types": "node --test types.test.mjs",
     "checklist": "vite build && node checklist.mjs",
     "perf": "vite build && node perf.mjs"
   },
@@ -16,6 +17,7 @@
   },
   "devDependencies": {
     "puppeteer-core": "26.3.0",
+    "typescript": "7.1.2",
     "vite": "8.4.4",
     "ws": "8.23.4"
   }

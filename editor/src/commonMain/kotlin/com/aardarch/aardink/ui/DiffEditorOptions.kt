@@ -18,6 +18,7 @@ package com.aardarch.aardink.ui
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.aardarch.aardink.ExperimentalAardinkApi
 
 /**
  * How [CodeDiffEditorLayout] shows the difference between two texts, with the names and defaults of
@@ -48,8 +49,9 @@ import androidx.compose.ui.unit.dp
  * @property splitRatio How much of the width the original takes when the layout first shows the two
  *   sides: 0.5 is half. A changed value moves the divider.
  */
+@ExperimentalAardinkApi
 @Immutable
-data class DiffEditorOptions(
+public data class DiffEditorOptions(
     val renderSideBySide: Boolean = true,
     val renderSideBySideInlineBreakpoint: Dp = 900.dp,
     val ignoreTrimWhitespace: Boolean = true,

@@ -18,9 +18,9 @@ package com.aardarch.aardink.languages
 import com.aardarch.aardink.core.IncrementalTokenizer
 import com.aardarch.aardink.core.Token
 import com.aardarch.aardink.core.TokenType
+import com.aardarch.aardink.languages.builtin.HtmlTokenizer
+import com.aardarch.aardink.languages.builtin.KotlinTokenizer
 import com.aardarch.aardink.languages.internal.EmbeddedScanCounter
-import com.aardarch.aardink.languages.internal.html.HtmlTokenizer
-import com.aardarch.aardink.languages.internal.kotlin.KotlinTokenizer
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals

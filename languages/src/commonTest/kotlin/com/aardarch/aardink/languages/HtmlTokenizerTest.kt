@@ -15,7 +15,7 @@
  */
 package com.aardarch.aardink.languages
 
-import com.aardarch.aardink.languages.internal.html.HtmlTokenizer
+import com.aardarch.aardink.languages.builtin.HtmlTokenizer
 import kotlin.test.Test
 import kotlin.test.assertEquals
 

@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.aardarch.aardink.languages.internal.folding
+package com.aardarch.aardink.languages.builtin
 
 import com.aardarch.aardink.core.CodeDocument
 import com.aardarch.aardink.core.FoldRange
@@ -25,7 +25,7 @@ import com.aardarch.aardink.core.FoldingProvider
  *   - Multiline strings (`"""..."""` or `'''...'''`).
  *   - Multiline inline tables `{...}` and inline arrays `[...]`.
  */
-object TomlFoldingProvider : FoldingProvider {
+public object TomlFoldingProvider : FoldingProvider {
 
     override fun foldableRanges(document: CodeDocument): List<FoldRange> {
         val lineCount = document.lineCount

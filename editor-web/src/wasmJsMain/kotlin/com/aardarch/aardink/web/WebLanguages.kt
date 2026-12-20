@@ -17,6 +17,7 @@ package com.aardarch.aardink.web
 
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.takeOrElse
+import com.aardarch.aardink.InternalAardinkApi
 import com.aardarch.aardink.core.ChromeColors
 import com.aardarch.aardink.core.CodeAction
 import com.aardarch.aardink.core.CodeActionKind
@@ -149,28 +150,29 @@ import kotlinx.serialization.json.put
  * definition's `inheritCompletions: false` leaves out the built-in completions altogether, and an
  * answer `{ suggestions, exclusive: true }` leaves them out for that request only.
  */
-class WebLanguageProviders(
-    val completions: (suspend (text: String, line: Int, column: Int) -> String?)? = null,
-    val hover: (suspend (text: String, line: Int, column: Int) -> String?)? = null,
-    val diagnostics: (suspend (text: String) -> String?)? = null,
-    val documentSymbols: (suspend (text: String) -> String?)? = null,
-    val documentColors: (suspend (text: String) -> String?)? = null,
-    val inlayHints: (suspend (text: String, rangeJson: String) -> String?)? = null,
-    val codeLenses: (suspend (text: String) -> String?)? = null,
-    val runCodeLensCommand: (suspend (id: String, argsJson: String) -> Unit)? = null,
-    val formatOnType: (suspend (text: String, line: Int, column: Int, ch: String, optionsJson: String) -> String?)? = null,
-    val definition: (suspend (text: String, line: Int, column: Int) -> String?)? = null,
-    val references: (suspend (text: String, line: Int, column: Int) -> String?)? = null,
-    val formatDocument: (suspend (text: String, optionsJson: String) -> String?)? = null,
-    val formatRange: (suspend (text: String, rangeJson: String, optionsJson: String) -> String?)? = null,
-    val signatureHelp: (suspend (text: String, line: Int, column: Int) -> String?)? = null,
-    val codeActions: (suspend (text: String, rangeJson: String, diagnosticsJson: String) -> String?)? = null,
-    val rename: (suspend (text: String, line: Int, column: Int, newName: String) -> String?)? = null,
-    val resolveRename: (suspend (text: String, line: Int, column: Int) -> String?)? = null,
-    val foldingRanges: (suspend (text: String) -> String?)? = null,
-    val semanticTokens: (suspend (text: String) -> String?)? = null,
-    val resolveCompletionItem: (suspend (itemJson: String) -> String?)? = null,
-    val resolveCodeLens: (suspend (text: String, lensJson: String) -> String?)? = null,
+@InternalAardinkApi
+public class WebLanguageProviders(
+    public val completions: (suspend (text: String, line: Int, column: Int) -> String?)? = null,
+    public val hover: (suspend (text: String, line: Int, column: Int) -> String?)? = null,
+    public val diagnostics: (suspend (text: String) -> String?)? = null,
+    public val documentSymbols: (suspend (text: String) -> String?)? = null,
+    public val documentColors: (suspend (text: String) -> String?)? = null,
+    public val inlayHints: (suspend (text: String, rangeJson: String) -> String?)? = null,
+    public val codeLenses: (suspend (text: String) -> String?)? = null,
+    public val runCodeLensCommand: (suspend (id: String, argsJson: String) -> Unit)? = null,
+    public val formatOnType: (suspend (text: String, line: Int, column: Int, ch: String, optionsJson: String) -> String?)? = null,
+    public val definition: (suspend (text: String, line: Int, column: Int) -> String?)? = null,
+    public val references: (suspend (text: String, line: Int, column: Int) -> String?)? = null,
+    public val formatDocument: (suspend (text: String, optionsJson: String) -> String?)? = null,
+    public val formatRange: (suspend (text: String, rangeJson: String, optionsJson: String) -> String?)? = null,
+    public val signatureHelp: (suspend (text: String, line: Int, column: Int) -> String?)? = null,
+    public val codeActions: (suspend (text: String, rangeJson: String, diagnosticsJson: String) -> String?)? = null,
+    public val rename: (suspend (text: String, line: Int, column: Int, newName: String) -> String?)? = null,
+    public val resolveRename: (suspend (text: String, line: Int, column: Int) -> String?)? = null,
+    public val foldingRanges: (suspend (text: String) -> String?)? = null,
+    public val semanticTokens: (suspend (text: String) -> String?)? = null,
+    public val resolveCompletionItem: (suspend (itemJson: String) -> String?)? = null,
+    public val resolveCodeLens: (suspend (text: String, lensJson: String) -> String?)? = null,
 ) {
     /**
      * The same providers asked about one model, by [AardinkWeb.registerLanguage]'s dispatcher, which

@@ -37,9 +37,9 @@ import com.aardarch.aardink.core.TokenType
  * Every token colour of the two high-contrast themes reaches 7:1 against their background
  * (WCAG AAA), and their cards have a border.
  */
-object EditorThemes {
+public object EditorThemes {
 
-    val VsCodeDark: EditorTheme = EditorTheme(
+    public val VsCodeDark: EditorTheme = EditorTheme(
         background = Color(0xFF1E1E1E),
         gutterBackground = Color(0xFF252526),
         gutterForeground = Color(0xFF858585),
@@ -71,7 +71,7 @@ object EditorThemes {
         infoColor = Color(0xFF75BEFF),
     )
 
-    val VsCodeLight: EditorTheme = EditorTheme(
+    public val VsCodeLight: EditorTheme = EditorTheme(
         background = Color(0xFFFFFFFF),
         gutterBackground = Color(0xFFF3F3F3),
         gutterForeground = Color(0xFF237893),
@@ -102,7 +102,7 @@ object EditorThemes {
         bracketPairColors = LightBracketPairColors,
     )
 
-    val MaterialDark: EditorTheme = EditorTheme(
+    public val MaterialDark: EditorTheme = EditorTheme(
         background = Color(0xFF1C1B1F),
         gutterBackground = Color(0xFF211F26),
         gutterForeground = Color(0xFF938F99),
@@ -129,7 +129,7 @@ object EditorThemes {
         infoColor = Color(0xFF89B4FA),
     )
 
-    val MaterialLight: EditorTheme = EditorTheme(
+    public val MaterialLight: EditorTheme = EditorTheme(
         background = Color(0xFFFEF7FF),
         gutterBackground = Color(0xFFF7F2FA),
         gutterForeground = Color(0xFF79747E),
@@ -158,7 +158,7 @@ object EditorThemes {
     )
 
     /** Deep navy + teal/cyan — the marketing screenshot theme. */
-    val MidnightOcean: EditorTheme = EditorTheme(
+    public val MidnightOcean: EditorTheme = EditorTheme(
         background = Color(0xFF0D1117),
         gutterBackground = Color(0xFF0D1117),
         gutterForeground = Color(0xFF484F58),
@@ -186,7 +186,7 @@ object EditorThemes {
     )
 
     /** Ethan Schoonover's classic Solarized Dark palette. */
-    val SolarizedDark: EditorTheme = EditorTheme(
+    public val SolarizedDark: EditorTheme = EditorTheme(
         background = Color(0xFF002B36),
         gutterBackground = Color(0xFF073642),
         gutterForeground = Color(0xFF586E75),
@@ -213,7 +213,7 @@ object EditorThemes {
         infoColor = Color(0xFF268BD2),
     )
 
-    val HighContrastDark: EditorTheme = EditorTheme(
+    public val HighContrastDark: EditorTheme = EditorTheme(
         background = Color(0xFF000000),
         gutterBackground = Color(0xFF000000),
         gutterForeground = Color(0xFFFFFFFF),
@@ -262,7 +262,7 @@ object EditorThemes {
         ),
     )
 
-    val HighContrastLight: EditorTheme = EditorTheme(
+    public val HighContrastLight: EditorTheme = EditorTheme(
         background = Color(0xFFFFFFFF),
         gutterBackground = Color(0xFFFFFFFF),
         gutterForeground = Color(0xFF292929),

@@ -40,7 +40,15 @@ import com.aardarch.aardink.core.CodeActionKind
  * Quick Fixes and Refactorings popup menu.
  */
 @Composable
-fun CodeActionMenu(actions: List<CodeAction>, onSelectAction: (CodeAction) -> Unit, onDismiss: () -> Unit, modifier: Modifier = Modifier) {
+@Deprecated(
+    "The editor shows a quick-fix menu of its own and does not call this one, which no longer matches it. It is removed in 0.17: copy it if you show one yourself.",
+)
+public fun CodeActionMenu(
+    actions: List<CodeAction>,
+    onSelectAction: (CodeAction) -> Unit,
+    onDismiss: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     if (actions.isEmpty()) return
     Popup(
         onDismissRequest = onDismiss,

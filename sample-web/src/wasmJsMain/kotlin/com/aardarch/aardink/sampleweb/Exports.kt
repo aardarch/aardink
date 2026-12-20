@@ -13,13 +13,14 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-@file:OptIn(ExperimentalJsExport::class, ExperimentalWasmJsInterop::class)
+@file:OptIn(ExperimentalJsExport::class, ExperimentalWasmJsInterop::class, InternalAardinkApi::class)
 
 package com.aardarch.aardink.sampleweb
 
 // The running copy of the @JsExport template (editor-web/src/wasmJsTest/.../ExportsTemplate.kt)
 // that the npm package's index.js calls. Keep the two in step: a change to one belongs in both.
 
+import com.aardarch.aardink.InternalAardinkApi
 import com.aardarch.aardink.web.AardinkDiffHandle
 import com.aardarch.aardink.web.AardinkEditorHandle
 import com.aardarch.aardink.web.AardinkModelHandle

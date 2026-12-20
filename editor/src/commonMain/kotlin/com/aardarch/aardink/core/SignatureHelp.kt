@@ -18,20 +18,24 @@ package com.aardarch.aardink.core
 /**
  * Signature and parameter information shown in a signature help popover.
  *
+ * Construct it, and call `copy`, with named arguments: their order is not covered (`docs/API_STABILITY.md`).
+ *
  * @param signatures List of available function or method signatures.
  * @param activeSignature Index of the active signature in [signatures].
  * @param activeParameter Index of the active parameter in [signatures]'s parameter list.
  */
-data class SignatureHelp(val signatures: List<SignatureInformation>, val activeSignature: Int = 0, val activeParameter: Int = 0)
+public data class SignatureHelp(val signatures: List<SignatureInformation>, val activeSignature: Int = 0, val activeParameter: Int = 0)
 
 /**
  * One signature of a function or method.
+ *
+ * Construct it, and call `copy`, with named arguments: their order is not covered (`docs/API_STABILITY.md`).
  *
  * @param label The whole signature, e.g. `"foo(count: Int)"`.
  * @param documentation Optional Markdown, shown when the active parameter has none of its own.
  * @param parameters Its parameters, in order.
  */
-data class SignatureInformation(
+public data class SignatureInformation(
     val label: String,
     val documentation: String? = null,
     val parameters: List<ParameterInformation> = emptyList(),
@@ -39,6 +43,8 @@ data class SignatureInformation(
 
 /**
  * One parameter within a [SignatureInformation].
+ *
+ * Construct it, and call `copy`, with named arguments: their order is not covered (`docs/API_STABILITY.md`).
  *
  * @param label The parameter as it reads in the signature, e.g. `"count: Int"`.
  * @param documentation Optional Markdown describing the parameter.
@@ -48,4 +54,4 @@ data class SignatureInformation(
  *   range — LSP servers report one — says so here and the popup uses it verbatim. Null means "find
  *   it by matching", which stays correct whenever the parameter text is unique.
  */
-data class ParameterInformation(val label: String, val documentation: String? = null, val labelRange: IntRange? = null)
+public data class ParameterInformation(val label: String, val documentation: String? = null, val labelRange: IntRange? = null)

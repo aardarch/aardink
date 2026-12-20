@@ -29,15 +29,15 @@ package com.aardarch.aardink.languages
  *
  * Iteration order is insertion order (built-ins first, then anything the consumer added).
  */
-class LanguageRegistry {
+public class LanguageRegistry {
 
     private val definitions = LinkedHashMap<String, LanguageDefinition>()
 
     /** All registered languages, in insertion order. */
-    val all: List<LanguageDefinition> get() = definitions.values.toList()
+    public val all: List<LanguageDefinition> get() = definitions.values.toList()
 
     /** Adds (or replaces) a definition. Returns this registry for chaining. */
-    fun register(def: LanguageDefinition): LanguageRegistry {
+    public fun register(def: LanguageDefinition): LanguageRegistry {
         definitions[def.id] = def
         return this
     }
@@ -46,7 +46,7 @@ class LanguageRegistry {
      * Replaces an existing definition with the result of [transform]. Throws if [id] is unknown —
      * use [register] to add a new language.
      */
-    fun override(id: String, transform: (LanguageDefinition) -> LanguageDefinition): LanguageRegistry {
+    public fun override(id: String, transform: (LanguageDefinition) -> LanguageDefinition): LanguageRegistry {
         val existing = definitions[id]
             ?: error("LanguageRegistry has no language with id '$id' to override")
         definitions[id] = transform(existing)
@@ -54,15 +54,15 @@ class LanguageRegistry {
     }
 
     /** Removes the definition with [id]. Returns true if something was removed. */
-    fun unregister(id: String): Boolean = definitions.remove(id) != null
+    public fun unregister(id: String): Boolean = definitions.remove(id) != null
 
-    fun byId(id: String): LanguageDefinition? = definitions[id]
+    public fun byId(id: String): LanguageDefinition? = definitions[id]
 
     /**
      * Looks up a language by file extension. Accepts either `"kt"` or `".kt"` (case-insensitive).
      * Returns the first registered definition that lists the extension; null if none match.
      */
-    fun byExtension(ext: String): LanguageDefinition? {
+    public fun byExtension(ext: String): LanguageDefinition? {
         val normalized = ext.removePrefix(".").lowercase()
         if (normalized.isEmpty()) return null
         return definitions.values.firstOrNull { def ->
@@ -76,7 +76,7 @@ class LanguageRegistry {
      * dot. `"Dockerfile"`, `"docker/Dockerfile.dev"`, `"~/.bashrc"` and `"src\\Main.kt"` each find
      * theirs. Returns null if none matches.
      */
-    fun byFileName(fileName: String): LanguageDefinition? {
+    public fun byFileName(fileName: String): LanguageDefinition? {
         val name = fileName.substringAfterLast('/').substringAfterLast('\\')
         if (name.isEmpty()) return null
         definitions.values.firstOrNull { def -> def.fileNames.any { fileNameMatches(it, name) } }?.let { return it }
@@ -84,9 +84,9 @@ class LanguageRegistry {
         return if (dot < 0) null else byExtension(name.substring(dot + 1))
     }
 
-    companion object {
+    public companion object {
         /** Builds a registry pre-populated with every entry in [BuiltInLanguages.all]. */
-        fun withBuiltIns(): LanguageRegistry = LanguageRegistry().apply {
+        public fun withBuiltIns(): LanguageRegistry = LanguageRegistry().apply {
             BuiltInLanguages.all.forEach(::register)
         }
     }

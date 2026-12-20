@@ -33,8 +33,10 @@ import com.aardarch.aardink.languages.internal.diffTexts
  * for each line read in it, so it should be a lookup, not a parse; and a grammar it comes to know
  * later is found the next time the text is scanned. It can run on the tokenizer's own threads.
  */
-class DeclarativeTokenizer(private val grammar: DeclarativeGrammar, private val embedded: (String) -> DeclarativeGrammar? = { null }) :
-    IncrementalTokenizer {
+public class DeclarativeTokenizer(
+    private val grammar: DeclarativeGrammar,
+    private val embedded: (String) -> DeclarativeGrammar? = { null },
+) : IncrementalTokenizer {
 
     /**
      * The state stack at the start of a line, innermost state first. Shared, never changed.

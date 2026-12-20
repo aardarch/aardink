@@ -13,8 +13,11 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+@file:OptIn(InternalAardinkApi::class)
+
 package com.aardarch.aardink.sampleweb
 
+import com.aardarch.aardink.InternalAardinkApi
 import com.aardarch.aardink.languages.LanguageRegistry
 import com.aardarch.aardink.web.AardinkDiffHandle
 import com.aardarch.aardink.web.AardinkEditorHandle

@@ -15,6 +15,7 @@
  */
 package com.aardarch.aardink.platform
 
+import com.aardarch.aardink.InternalAardinkApi
 import kotlinx.coroutines.CoroutineDispatcher
 
 /**
@@ -23,13 +24,14 @@ import kotlinx.coroutines.CoroutineDispatcher
  * dispatcher without hardcoding an Android/JVM assumption should use this object instead of
  * referring to `kotlinx.coroutines.Dispatchers` members directly.
  */
-expect object EditorDispatchers {
+@InternalAardinkApi
+public expect object EditorDispatchers {
     /** Off-main background work (tokenization, folding, find, LSP JSON handling). */
-    val compute: CoroutineDispatcher
+    public val compute: CoroutineDispatcher
 
     /** Blocking I/O (LSP transports backed by streams or sockets). */
-    val io: CoroutineDispatcher
+    public val io: CoroutineDispatcher
 
     /** True when [compute] runs on the same thread as the UI — callers should chunk long work. */
-    val computeIsMainThread: Boolean
+    public val computeIsMainThread: Boolean
 }

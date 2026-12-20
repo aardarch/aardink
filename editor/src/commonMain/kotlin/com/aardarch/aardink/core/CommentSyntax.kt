@@ -22,8 +22,10 @@ package com.aardarch.aardink.core
  * wraps the selected lines in [blockStart] and [blockEnd]. Return it from
  * [IncrementalTokenizer.commentSyntax]; `null` there disables the command.
  *
+ * Construct it, and call `copy`, with named arguments: their order is not covered (`docs/API_STABILITY.md`).
+ *
  * @property line The line-comment prefix, such as `//` or `#`; null if the language has none.
  * @property blockStart The block-comment opener, such as `/*` or `<!--`; null if none.
  * @property blockEnd The block-comment closer, such as `*/` or `-->`; null if none.
  */
-data class CommentSyntax(val line: String? = null, val blockStart: String? = null, val blockEnd: String? = null)
+public data class CommentSyntax(val line: String? = null, val blockStart: String? = null, val blockEnd: String? = null)

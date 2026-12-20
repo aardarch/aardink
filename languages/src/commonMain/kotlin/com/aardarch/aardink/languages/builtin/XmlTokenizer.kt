@@ -13,18 +13,19 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.aardarch.aardink.languages.internal.xml
+package com.aardarch.aardink.languages.builtin
 
 import com.aardarch.aardink.core.CommentSyntax
 import com.aardarch.aardink.core.IncrementalTokenizer
 import com.aardarch.aardink.core.Token
+import com.aardarch.aardink.languages.internal.xml.MarkupTokenizer
 
 /**
  * XML tokenizer: [MarkupTokenizer]'s state machine, with no embedded languages. Tags, attributes,
  * comments, CDATA, declarations and entity references each have their token type; see
  * [MarkupTokenizer] for the mapping, and for how [tokenizeLines] rescans only around a change.
  */
-object XmlTokenizer : IncrementalTokenizer {
+public object XmlTokenizer : IncrementalTokenizer {
 
     private val markup = MarkupTokenizer()
 

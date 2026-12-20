@@ -23,13 +23,15 @@ import androidx.compose.ui.graphics.Color
  * changed, on the element under the mouse in a preview, on a search result. Set them with
  * [CodeEditorState.setDecorations]; their ranges follow the edits made after.
  *
+ * Construct it, and call `copy`, with named arguments: their order is not covered (`docs/API_STABILITY.md`).
+ *
  * @property range The characters it covers, as document offsets, first to last (inclusive). It may
  *   be empty (`at until at`) for a decoration of a whole line, the gutter or the rulers only; an
  *   edit that deletes all its text leaves it empty there.
  * @property style How it is drawn.
  */
 @Immutable
-data class Decoration(val range: IntRange, val style: DecorationStyle)
+public data class Decoration(val range: IntRange, val style: DecorationStyle)
 
 /**
  * How a [Decoration] is drawn. Every part is optional: [Color.Unspecified] (or null) draws
@@ -40,6 +42,8 @@ data class Decoration(val range: IntRange, val style: DecorationStyle)
  * when they change, and only those. Text from [before] and [after] is shown among the characters
  * and is not in the document, so a caret, a selection, find and the clipboard pass over it. It
  * stays with the range as the text is edited, and goes with it.
+ *
+ * Construct it, and call `copy`, with named arguments: their order is not covered (`docs/API_STABILITY.md`).
  *
  * @property background Behind the characters, as a selection is drawn; behind the whole width of
  *   the lines with [wholeLine].
@@ -62,7 +66,7 @@ data class Decoration(val range: IntRange, val style: DecorationStyle)
  *   [before] and [after], which are faint without it.
  */
 @Immutable
-data class DecorationStyle(
+public data class DecorationStyle(
     val background: Color = Color.Unspecified,
     val underline: Color = Color.Unspecified,
     val border: Color = Color.Unspecified,

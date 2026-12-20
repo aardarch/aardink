@@ -15,7 +15,7 @@
  */
 package com.aardarch.aardink.languages
 
-import com.aardarch.aardink.languages.internal.css.CssTokenizer
+import com.aardarch.aardink.languages.builtin.CssTokenizer
 import kotlin.test.Test
 import kotlin.test.assertEquals
 

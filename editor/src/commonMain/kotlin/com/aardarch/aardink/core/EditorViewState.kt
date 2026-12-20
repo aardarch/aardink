@@ -17,6 +17,7 @@ package com.aardarch.aardink.core
 
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.text.TextRange
+import com.aardarch.aardink.ExperimentalAardinkApi
 
 /**
  * Where a document was being looked at, as Monaco's `ICodeEditorViewState`: what
@@ -33,8 +34,9 @@ import androidx.compose.ui.text.TextRange
  * @param scrollLeft The horizontal scroll, in pixels.
  * @param foldedLines The first lines of the folded ranges, in order.
  */
+@ExperimentalAardinkApi
 @Immutable
-data class EditorViewState(
+public data class EditorViewState(
     val selections: List<TextRange>,
     val firstVisibleLine: Int = 0,
     val firstLineOffset: Float = 0f,

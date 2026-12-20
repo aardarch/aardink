@@ -15,11 +15,13 @@
  */
 package com.aardarch.aardink.platform
 
+import com.aardarch.aardink.InternalAardinkApi
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 
-actual object EditorDispatchers {
-    actual val compute: CoroutineDispatcher = Dispatchers.Default
-    actual val io: CoroutineDispatcher = Dispatchers.IO
-    actual val computeIsMainThread: Boolean = false
+@InternalAardinkApi
+public actual object EditorDispatchers {
+    public actual val compute: CoroutineDispatcher = Dispatchers.Default
+    public actual val io: CoroutineDispatcher = Dispatchers.IO
+    public actual val computeIsMainThread: Boolean = false
 }

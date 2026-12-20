@@ -22,6 +22,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import com.aardarch.aardink.ExperimentalAardinkApi
 import com.aardarch.aardink.ui.view.EditorView
 import kotlinx.coroutines.withContext
 
@@ -42,15 +43,16 @@ import kotlinx.coroutines.withContext
  * @property modified The text the changes lead to: the side that is edited, in a diff editor with
  *   default options.
  */
+@ExperimentalAardinkApi
 @Stable
-class DiffEditorState(val original: CodeEditorState, val modified: CodeEditorState) {
+public class DiffEditorState(public val original: CodeEditorState, public val modified: CodeEditorState) {
 
     /**
      * The changes from [original] to [modified] as of the last diff: line ranges on each side, and the
      * characters that changed inside them. Empty until the first diff, and when the texts are the same.
      * The text may have been edited since; the layout works the diff out again once typing pauses.
      */
-    var changes: List<LineChange> by mutableStateOf(emptyList())
+    public var changes: List<LineChange> by mutableStateOf(emptyList())
         private set
 
     /**
@@ -58,7 +60,7 @@ class DiffEditorState(val original: CodeEditorState, val modified: CodeEditorSta
      * changes are then still right, but a region the search did not finish is one change over all its
      * lines, where the full answer would have found less. The editor shows them as it shows any change.
      */
-    var hitTimeout: Boolean by mutableStateOf(false)
+    public var hitTimeout: Boolean by mutableStateOf(false)
         private set
 
     private var listeners: List<(TextDiffResult) -> Unit> = emptyList()
@@ -85,12 +87,12 @@ class DiffEditorState(val original: CodeEditorState, val modified: CodeEditorSta
      * Calls [listener] with each diff once it is worked out, on the thread that asked for it (the
      * main thread, for a layout). [removeDiffListener] stops it.
      */
-    fun addDiffListener(listener: (TextDiffResult) -> Unit) {
+    public fun addDiffListener(listener: (TextDiffResult) -> Unit) {
         listeners += listener
     }
 
     /** Stops calling [listener]. */
-    fun removeDiffListener(listener: (TextDiffResult) -> Unit) {
+    public fun removeDiffListener(listener: (TextDiffResult) -> Unit) {
         listeners -= listener
     }
 
@@ -100,7 +102,7 @@ class DiffEditorState(val original: CodeEditorState, val modified: CodeEditorSta
      * modified side: it is at the line after them (the last line, when they were the last).
      * [line] is 0-based.
      */
-    fun changeAt(line: Int, modifiedSide: Boolean = true): LineChange? {
+    public fun changeAt(line: Int, modifiedSide: Boolean = true): LineChange? {
         val lineCount = (if (modifiedSide) modified else original).document.lineCount
         return changes.firstOrNull { change ->
             val range = if (modifiedSide) change.modifiedLines else change.originalLines
@@ -114,7 +116,7 @@ class DiffEditorState(val original: CodeEditorState, val modified: CodeEditorSta
      * (a layout sets that from its options), or when [change] is not one of [changes]: the text has
      * been edited, and the diff worked out again, since it was taken.
      */
-    fun revert(change: LineChange) {
+    public fun revert(change: LineChange) {
         if (modified.readOnly || change !in changes) return
         replaceLines(modified, change.modifiedLines, original, change.originalLines)
     }
@@ -125,7 +127,7 @@ class DiffEditorState(val original: CodeEditorState, val modified: CodeEditorSta
      * is set, and while it shows the state, the original being read-only makes this do nothing. As
      * with [revert], a [change] that is not one of [changes] does nothing.
      */
-    fun accept(change: LineChange) {
+    public fun accept(change: LineChange) {
         if (original.readOnly || change !in changes) return
         replaceLines(original, change.originalLines, modified, change.modifiedLines)
     }
@@ -193,6 +195,7 @@ class DiffEditorState(val original: CodeEditorState, val modified: CodeEditorSta
  * Remembers a [DiffEditorState] for [original] and [modified]: a new one when either state is
  * another.
  */
+@ExperimentalAardinkApi
 @Composable
-fun rememberDiffEditorState(original: CodeEditorState, modified: CodeEditorState): DiffEditorState =
+public fun rememberDiffEditorState(original: CodeEditorState, modified: CodeEditorState): DiffEditorState =
     remember(original, modified) { DiffEditorState(original, modified) }

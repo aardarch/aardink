@@ -77,7 +77,7 @@ import androidx.compose.ui.unit.dp
  * @param onAction Called when the user taps one of [items]' actions.
  */
 @Composable
-fun KeyboardToolbarRow(
+public fun KeyboardToolbarRow(
     quickChars: List<Char>,
     canUndo: Boolean,
     canRedo: Boolean,

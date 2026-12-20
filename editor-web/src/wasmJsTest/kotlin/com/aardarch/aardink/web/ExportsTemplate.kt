@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-@file:OptIn(ExperimentalJsExport::class, ExperimentalWasmJsInterop::class)
+@file:OptIn(ExperimentalJsExport::class, ExperimentalWasmJsInterop::class, InternalAardinkApi::class)
 
 package com.aardarch.aardink.web
 
@@ -30,6 +30,7 @@ package com.aardarch.aardink.web
 // with your module's own exports.
 // ─────────────────────────────────────────────────────────────────────────────────────────────
 
+import com.aardarch.aardink.InternalAardinkApi
 import kotlinx.coroutines.DisposableHandle
 import kotlinx.coroutines.await
 import org.khronos.webgl.Int8Array

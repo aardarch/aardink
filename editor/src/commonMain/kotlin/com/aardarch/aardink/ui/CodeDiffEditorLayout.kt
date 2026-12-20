@@ -40,6 +40,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.unit.dp
+import com.aardarch.aardink.ExperimentalAardinkApi
 import com.aardarch.aardink.core.CodeEditorState
 import com.aardarch.aardink.core.Decoration
 import com.aardarch.aardink.core.DecorationStyle
@@ -112,8 +113,9 @@ import com.aardarch.aardink.core.diff.LineChange as Block
  * @param languageService What the modified editor asks for completions, diagnostics, hover and the rest.
  * @param originalLanguageService The same for the original editor; the one for the modified editor by default.
  */
+@ExperimentalAardinkApi
 @Composable
-fun CodeDiffEditorLayout(
+public fun CodeDiffEditorLayout(
     state: DiffEditorState,
     modifier: Modifier = Modifier,
     options: DiffEditorOptions = DiffEditorOptions(),

@@ -42,7 +42,7 @@ import com.aardarch.aardink.core.DiagnosticSeverity
  * severity's colour from the active [LocalEditorTheme].
  */
 @Composable
-fun AnnotationTooltip(
+public fun AnnotationTooltip(
     message: String,
     severity: DiagnosticSeverity,
     onDismiss: () -> Unit,

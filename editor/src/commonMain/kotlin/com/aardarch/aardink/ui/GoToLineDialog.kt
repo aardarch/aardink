@@ -41,7 +41,7 @@ import androidx.compose.ui.unit.dp
  * @param totalLines Total document line count, used to validate the input.
  */
 @Composable
-fun GoToLineDialog(totalLines: Int, onConfirm: (Int) -> Unit, onDismiss: () -> Unit) {
+public fun GoToLineDialog(totalLines: Int, onConfirm: (Int) -> Unit, onDismiss: () -> Unit) {
     val strings = LocalEditorStrings.current
     var input by remember { mutableStateOf("") }
     val parsed = input.toIntOrNull()

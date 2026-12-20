@@ -25,11 +25,13 @@ package com.aardarch.aardink.core
  * works out how many columns a line should be indented and turns that into whitespace with
  * [indentOf], so the same code produces spaces or tabs as the editor is set up.
  *
+ * Construct it, and call `copy`, with named arguments: their order is not covered (`docs/API_STABILITY.md`).
+ *
  * @property tabSize Columns a tab and one indentation level are wide, 1 to 16.
  * @property insertSpaces Indentation is spaces; without it, tabs (and spaces for a remainder that
  *   is not a whole tab).
  */
-data class FormattingOptions(val tabSize: Int = 4, val insertSpaces: Boolean = true) {
+public data class FormattingOptions(val tabSize: Int = 4, val insertSpaces: Boolean = true) {
     init {
         require(tabSize in 1..16) { "tabSize must be 1..16, was $tabSize" }
     }
@@ -39,14 +41,14 @@ data class FormattingOptions(val tabSize: Int = 4, val insertSpaces: Boolean = t
         get() = if (insertSpaces) " ".repeat(tabSize) else "\t"
 
     /** Whitespace [columns] wide: spaces, or as many tabs as fit and spaces for the rest. */
-    fun indentOf(columns: Int): String {
+    public fun indentOf(columns: Int): String {
         if (columns <= 0) return ""
         if (insertSpaces) return " ".repeat(columns)
         return "\t".repeat(columns / tabSize) + " ".repeat(columns % tabSize)
     }
 
     /** How many columns the spaces and tabs at the start of [line] are wide. */
-    fun indentWidth(line: CharSequence): Int {
+    public fun indentWidth(line: CharSequence): Int {
         var width = 0
         for (c in line) {
             when (c) {
@@ -62,5 +64,5 @@ data class FormattingOptions(val tabSize: Int = 4, val insertSpaces: Boolean = t
      * The indentation of [line] changed by [levels] levels (negative to outdent, never below
      * none), as whitespace: what a line after or below [line] starts with.
      */
-    fun indentAfter(line: CharSequence, levels: Int = 0): String = indentOf((indentWidth(line) + levels * tabSize).coerceAtLeast(0))
+    public fun indentAfter(line: CharSequence, levels: Int = 0): String = indentOf((indentWidth(line) + levels * tabSize).coerceAtLeast(0))
 }

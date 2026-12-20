@@ -85,6 +85,13 @@ tasks.register("checkAbiAll") {
     dependsOn(publishedLibraries.map { "$it:checkKotlinAbi" })
 }
 
+// The committed dumps against the last release's tag, which checkAbiAll cannot see. Needs node and the tags.
+tasks.register<Exec>("checkAbiAgainstRelease") {
+    group = "verification"
+    description = "Fails on a stable public symbol that is gone or changed since the last release without a deprecation."
+    commandLine("node", "tools/abi/check-release.mjs")
+}
+
 tasks.register("updateAbiAll") {
     group = "verification"
     description = "Rewrites the committed public ABI dumps for all published modules."

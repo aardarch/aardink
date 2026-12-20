@@ -35,7 +35,9 @@ languages/       # Built-in language support -- published as com.aardarch:aardin
     LanguageDefinition.kt / LanguageRegistry.kt / BuiltInLanguages.kt
     DeclarativeGrammar.kt / DeclarativeTokenizer.kt   # Monarch grammars as data, embedding by id (also behind the web's registerLanguage)
     LanguageConfiguration.kt   # VS Code's language-configuration.json: closing pairs, surround, Enter rules
-    internal/    # Per-language tokenizers + folding providers + services (Kotlin, XML, JSON, TOML, etc.)
+    builtin/     # The tokenizers, folding providers and services a host can name (Kotlin, XML, JSON, TOML, etc.)
+    internal/    # What they are built from: the abstract bases (@InternalAardinkApi), scanners, grammars;
+                 #   and deprecated aliases at the names builtin/ had before 0.16, to remove in 0.17
 
 languages-lsp/   # External Language Server Protocol bridge -- published as com.aardarch:aardink-languages-lsp
   src/commonMain/kotlin/com/aardarch/aardink/languages/lsp/
@@ -64,7 +66,8 @@ sample-web/      # wasmJs executable: browser harness + builds the @aardarch/aar
   src/npm/       # index.js / index.d.ts / package.json template for the npm package
 
 tools/consumer-smoke/   # Android app depending on the PUBLISHED coordinates, not project(...)
-tools/vite-smoke/       # Vite app consuming the built npm package; `pnpm smoke` tests its loader in Node, then drives it in headless Chrome; perf.mjs and bundle-size.mjs are the web gates
+tools/vite-smoke/       # Vite app consuming the built npm package; `pnpm smoke` tests its loader and typings in Node, then drives it in headless Chrome; perf.mjs and bundle-size.mjs are the web gates
+tools/abi/              # check-release.mjs: the dumps and the npm typings against the last release's tag, and its tests
 tools/android-perf/     # run.sh and compare.mjs for CI's android-perf job (main against the change on one emulator)
 screenshots/     # Committed Roborazzi baselines -- verifyRoborazziDebug compares against these
 ```
@@ -93,6 +96,7 @@ All commands run from the repo root.
 ./gradlew :editor:allTests                      # Every target for one module
 ./gradlew checkAbiAll                           # Public ABI vs the committed dumps
 ./gradlew updateAbiAll                          # Rewrite the dumps after an intentional API change
+./gradlew checkAbiAgainstRelease                # Fails on a stable symbol gone or changed since the last release (needs node and the tags)
 ./gradlew :sample:lintDebug                     # Lint (see the note below)
 ./gradlew :editor:spotlessCheck :languages:spotlessCheck :languages-lsp:spotlessCheck :editor-web:spotlessCheck :sample:spotlessCheck :sample-web:spotlessCheck :sample-benchmark:spotlessCheck   # Formatting check
 ./gradlew :editor:spotlessApply :languages:spotlessApply :languages-lsp:spotlessApply :editor-web:spotlessApply :sample:spotlessApply :sample-web:spotlessApply :sample-benchmark:spotlessApply   # Auto-format
@@ -106,6 +110,7 @@ All commands run from the repo root.
 ./gradlew :sample-web:wasmJsBrowserDevelopmentRun   # Browser harness, with reload
 ./gradlew :sample-web:npmPackage                # Build the npm package into sample-web/build/npm
 cd tools/vite-smoke; pnpm install --force; pnpm smoke   # npm package in a real Vite app (after npmPackage)
+cd tools/vite-smoke; pnpm test:types   # index.d.ts against index.js and the export template (no Gradle build)
 cd tools/vite-smoke; pnpm build; node checklist.mjs     # Measure web checklist items W-1/3/7/8/10
 cd tools/vite-smoke; pnpm build; node perf.mjs --gate --keys 20   # The web performance gate (CI runs it)
 cd tools/vite-smoke; pnpm build; node perf.mjs --hints --gate     # ... with inlay hints and code lenses; --semantic: a server's semantic tokens
@@ -170,7 +175,12 @@ the comment there says when to turn it on.
   must be in the current version's API ledger, [docs/AARDINK_ROADMAP.md](docs/AARDINK_ROADMAP.md)
   §21 for 0.16 (0.15's is §20, 0.14's is §19, 0.13's is §18, 0.12's is §17, 0.10's is §16, 0.9's is §15, 0.8's is §14, 0.7's is §11; the 0.6 ledger is [docs/AARDINK_0.6_PLAN.md](docs/AARDINK_0.6_PLAN.md) §5), and,
   if it breaks consumers, in that version's `docs/MIGRATION_0.x.md`. Nothing public is added
-  without that.
+  without that. Each symbol has a tier: stable (no mark), `@ExperimentalAardinkApi` or
+  `@InternalAardinkApi`; [docs/API_STABILITY.md](docs/API_STABILITY.md) says what each promises. Never
+  mark a type that a stable function takes or returns: the compiler then asks every caller to opt in.
+- **Explicit API mode** in the four libraries: a public declaration says `public` and its type. Each
+  public type has KDoc; a data class's says its order is not covered, and an enum's or a sealed
+  class's says "Open:" or "Closed:" (`check-release.mjs` reads "Closed:").
 - **License:** Apache 2.0 — all new files must include the Apache 2.0 header
 - Formatting: Spotless + ktlint (function naming and wildcard imports disabled, see `editor/build.gradle.kts`)
 - Tests: `kotlin.test` (`@Test` from `kotlin.test`) in `commonTest`; `runTest` rather than
@@ -270,7 +280,8 @@ The `editor` module is intentionally language-agnostic:
 ## Versioning
 
 SemVer, and versions stay 0.x (there is no 1.0): each release raises the minor (0.x → 0.x+1)
-and may break the API; a patch, kept for a fix that cannot wait, never does. Don't
+and may break the API, but a stable symbol only after one minor of `@Deprecated`
+([docs/API_STABILITY.md](docs/API_STABILITY.md)); a patch, kept for a fix that cannot wait, never does. Don't
 introduce breaking changes lightly. After any intentional public API change, run
 `./gradlew updateAbiAll` and commit the updated dumps under `*/api/`.
 

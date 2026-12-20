@@ -179,6 +179,14 @@ try {
         if ($LASTEXITCODE -ne 0) { throw 'Public ABI differs from the committed dumps - run `gradlew updateAbiAll` and review the diff' }
     }
 
+    # Needs node and the release tags; the tags come with a full clone or `git fetch --tags`.
+    Invoke-Check 'ABI check against the last release' {
+        node --test tools/abi/check-release.test.mjs 2>&1 | Out-Host
+        if ($LASTEXITCODE -ne 0) { throw 'The release check itself fails its tests' }
+        node tools/abi/check-release.mjs 2>&1 | Out-Host
+        if ($LASTEXITCODE -ne 0) { throw 'A stable symbol changed without a minor of deprecation - see docs/API_STABILITY.md' }
+    }
+
     Invoke-Check 'API docs (Dokka)' {
         & $Gradlew 'dokkaAll' --quiet 2>&1 | Out-Host
         if ($LASTEXITCODE -ne 0) { throw 'Dokka failed - an unresolved KDoc link is an error' }

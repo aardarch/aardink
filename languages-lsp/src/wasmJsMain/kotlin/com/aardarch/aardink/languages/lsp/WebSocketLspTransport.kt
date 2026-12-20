@@ -34,7 +34,7 @@ import org.w3c.dom.WebSocket
  * Obtain one with [connect]; the constructor is private because a socket that is not open yet
  * cannot send.
  */
-class WebSocketLspTransport private constructor(private val socket: WebSocket) : LspTransport {
+public class WebSocketLspTransport private constructor(private val socket: WebSocket) : LspTransport {
 
     private val incoming = Channel<String>(Channel.UNLIMITED)
 
@@ -89,7 +89,7 @@ class WebSocketLspTransport private constructor(private val socket: WebSocket) :
         incoming.close()
     }
 
-    companion object {
+    public companion object {
         /** `WebSocket.OPEN`, the only readyState in which a frame can be sent. */
         private const val OPEN: Short = 1
 
@@ -100,7 +100,7 @@ class WebSocketLspTransport private constructor(private val socket: WebSocket) :
          *
          * @throws LspTransportException if the socket errors or closes before opening.
          */
-        suspend fun connect(url: String): WebSocketLspTransport {
+        public suspend fun connect(url: String): WebSocketLspTransport {
             val transport = WebSocketLspTransport(WebSocket(url))
             try {
                 transport.opened.await()
@@ -116,4 +116,4 @@ class WebSocketLspTransport private constructor(private val socket: WebSocket) :
 }
 
 /** Raised by [WebSocketLspTransport] for any transport-level failure. */
-class LspTransportException(message: String) : RuntimeException(message)
+public class LspTransportException(message: String) : RuntimeException(message)
