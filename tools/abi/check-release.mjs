@@ -233,20 +233,26 @@ function callable(text) {
 const withoutDefault = (parameter) => parameter.replace(/ = \.\.\.$/, '');
 const modifiers = (text) => text.replace(/\bfinal\b/g, 'open');
 
-/** What became of [old] among [candidates], the new dump's symbols at its path: `same`, `grown`, `overridable` (grown, and a host may override it) or null. */
+/**
+ * What became of [old] among [candidates], the new dump's symbols at its path: `{ how, symbol }`, or
+ * null. `how` is `same`, `grown` or `overridable` (grown, and a host may override it).
+ */
 function successor(old, candidates, hasDefaults) {
   const was = callable(old.text);
-  if (!was) return candidates.some((c) => c.text === old.text || (old.text.includes('final ') && modifiers(c.text) === modifiers(old.text))) ? 'same' : null;
+  if (!was) {
+    const symbol = candidates.find((c) => c.text === old.text || (old.text.includes('final ') && modifiers(c.text) === modifiers(old.text)));
+    return symbol ? { how: 'same', symbol } : null;
+  }
   for (const c of candidates) {
     const is = callable(c.text);
     if (!is || is.after !== was.after || (is.before !== was.before && !(was.before.includes('final ') && modifiers(is.before) === modifiers(was.before)))) continue;
     const kept = was.parameters.every((p, i) => is.parameters[i] === p || withoutDefault(is.parameters[i] ?? '') === p);
     if (!kept) continue;
     const added = is.parameters.slice(was.parameters.length);
-    if (added.length === 0) return 'same';
+    if (added.length === 0) return { how: 'same', symbol: c };
     // A host that overrides it no longer does: such a member grows by a new member with a body.
-    if (old.within && /^(?:open|abstract) /.test(old.text)) return 'overridable';
-    if (is.composable ? hasDefaults(c.path, added.length) : added.every((p) => p.endsWith(' = ...'))) return 'grown';
+    if (old.within && /^(?:open|abstract) /.test(old.text)) return { how: 'overridable', symbol: c };
+    if (is.composable ? hasDefaults(c.path, added.length) : added.every((p) => p.endsWith(' = ...'))) return { how: 'grown', symbol: c };
   }
   return null;
 }
@@ -290,9 +296,13 @@ const literal = (text) => text.replace(/[.*+?^${}()|[\]\\/-]/g, '\\$&');
 export function compareKlib(before, after, { patch = false, tiers = false, hasDefaults = () => false } = {}) {
   const failures = [];
   const notes = [];
+  // Where a class went since the tag. An alias the tag had already was no class there: its name is in
+  // no dump, and a mark at it is the alias's own, not its target's.
+  const had = before.declared ?? before.aliases ?? new Map();
+  const moves = [...after.aliases].filter(([from]) => !had.has(from));
   const renamed = (text) => {
     let out = text;
-    for (const [from, to] of after.aliases) {
+    for (const [from, to] of moves) {
       const at = new RegExp(`${literal(from)}(?![\\w])|${literal(from.replace('/', '.'))}(?![\\w])`, 'g');
       out = out.replace(at, (m) => (m.includes('/') ? to : to.replace('/', '.')));
     }
@@ -317,10 +327,14 @@ export function compareKlib(before, after, { patch = false, tiers = false, hasDe
 
   const demoted = new Set();
   for (const symbol of old.values()) {
+    const unchanged = now.get(symbol.id)?.text === symbol.text;
+    const became = unchanged ? { how: 'same', symbol: now.get(symbol.id) } : successor(symbol, byPath.get(symbol.path) ?? [], hasDefaults);
+    // What a host's call reaches now: the symbol itself, or the one that grew from it under a new id.
+    const next = now.get(symbol.id) ?? became?.symbol;
     // Still there, and stable at the tag: marking it now takes the promise back with no warning.
-    if (tiers && now.has(symbol.id) && !markOf(symbol, marks)) {
-      const mark = markOf(symbol, marksNow);
-      const key = klibSymbol(symbol);
+    if (tiers && next && !markOf(symbol, marks)) {
+      const mark = markOf(next, marksNow);
+      const key = klibSymbol(next);
       const what = DEMOTIONS.includes(mark) ? mark : hardNow.has(key) ? 'Deprecated as an error' : undefined;
       // Said once, for the class or the member that carries the mark.
       const carrier = marksNow.has(key) ? key : [...marksNow.keys()].filter((path) => symbol.path === path || symbol.path.startsWith(`${path}.`)).sort((a, b) => a.length - b.length)[0];
@@ -329,7 +343,7 @@ export function compareKlib(before, after, { patch = false, tiers = false, hasDe
         failures.push(`newly ${what}, and stable in the last release: ${carrier}`);
       }
     }
-    if (now.get(symbol.id)?.text === symbol.text) continue;
+    if (unchanged) continue;
     const mark = markOf(symbol, marks);
     if (patch ? mark === 'InternalAardinkApi' : mark) {
       notes.push(`${mark}: ${symbol.text}`);
@@ -337,10 +351,9 @@ export function compareKlib(before, after, { patch = false, tiers = false, hasDe
     }
     // Its class is gone and said so already.
     if (symbol.within && !byPath.has(symbol.within.path)) continue;
-    const became = successor(symbol, byPath.get(symbol.path) ?? [], hasDefaults);
-    if (became === 'same' && !patch) continue;
-    if (became === 'grown' && !patch) notes.push(`recompile: ${symbol.path} has a new parameter with a default`);
-    else if (became === 'overridable') failures.push(`a new parameter on a member a host overrides: ${symbol.text}`);
+    if (became?.how === 'same' && !patch) continue;
+    if (became?.how === 'grown' && !patch) notes.push(`recompile: ${symbol.path} has a new parameter with a default`);
+    else if (became?.how === 'overridable') failures.push(`a new parameter on a member a host overrides: ${symbol.text}`);
     else failures.push(`${byPath.has(symbol.path) ? 'changed' : 'gone'}: ${symbol.text}`);
   }
   const oldPaths = new Set([...old.values()].map((s) => s.path));

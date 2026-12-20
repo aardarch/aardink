@@ -204,6 +204,12 @@ test('a stable symbol that is newly marked fails, once the last release had the 
   const member = `${CORE}/Diagnostic.lineIn(CodeDocument)`;
   assert.deepEqual(compare(editor, { marksNow: [[member, 'Deprecated']], tiers: true }).failures, []);
   assert.equal(compare(editor, { marksNow: [[member, 'Deprecated']], hardNow: [member], tiers: true }).failures.length, 1);
+  // Growing by a parameter gives it a new id, and it is the same function to a host that calls it.
+  const grown = edited(LINE, (line) => line.replace(/\)(?=: )/, ', kotlin/Int = ...)'));
+  const wider = `${CORE}/Diagnostic.lineIn(CodeDocument,Int)`;
+  assert.deepEqual(compare(grown, { tiers: true }).failures, []);
+  assert.deepEqual(compare(grown, { marksNow: [[wider, 'ExperimentalAardinkApi']], tiers: true }).failures, [`newly ExperimentalAardinkApi, and stable in the last release: ${wider}`]);
+  assert.equal(compare(grown, { marksNow: [[wider, 'Deprecated']], hardNow: [wider], tiers: true }).failures.length, 1);
 });
 
 test('a type that was closed at the tag stays closed, for a subclass declared anywhere', () => {
@@ -220,6 +226,17 @@ test('an alias that is gone fails unless it was deprecated', () => {
   assert.equal(compare(editor, { oldAliases, aliases: [[`${CORE}/Old`, 'a.b/Other']] }).failures.length, 1);
   assert.deepEqual(compare(editor, { oldAliases, aliases: oldAliases }).failures, []);
   assert.deepEqual(compare(editor, { oldAliases, marks: [[`${CORE}/Old`, 'Deprecated']] }).failures, []);
+});
+
+test('a deprecated alias the tag had already does not excuse the class it names', () => {
+  const kept = [[`${CORE}/Old`, `${CORE}/Diagnostic`]];
+  const marks = [[`${CORE}/Old`, 'Deprecated']];
+  const after = edited(LINE, '');
+  assert.equal(compare(after, { oldAliases: kept, aliases: kept, marks }).failures.length, 1);
+  // The alias is new: the class was at that name at the tag, and its mark there moves with it.
+  assert.deepEqual(compare(after, { aliases: kept, marks }).failures, []);
+  // And the alias itself may go, as what was deprecated.
+  assert.deepEqual(compare(editor, { oldAliases: kept, marks }).failures, []);
 });
 
 test('an alias for a function type is an alias too, and a closed type is under its outer type\'s name', () => {
