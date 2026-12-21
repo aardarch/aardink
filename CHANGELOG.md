@@ -36,6 +36,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.16.0] - 2026-12-21
+
 ### Added
 
 - [`docs/API_STABILITY.md`](docs/API_STABILITY.md): what is stable from one version to the next, and how long a deprecated symbol stays.

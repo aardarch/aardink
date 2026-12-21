@@ -16,9 +16,9 @@
       "brotli": 926
     },
     "aardink-web.wasm": {
-      "raw": 5999751,
-      "gzip": 1885079,
-      "brotli": 1375126
+      "raw": 5999472,
+      "gzip": 1885139,
+      "brotli": 1375854
     },
     "js-skiko-reexport-symbols.mjs": {
       "raw": 116199,
@@ -37,8 +37,8 @@
     }
   },
   "totals": {
-    "raw": 14247652,
-    "gzip": 5052405,
-    "brotli": 3862804
+    "raw": 14247373,
+    "gzip": 5052465,
+    "brotli": 3863532
   }
 }
