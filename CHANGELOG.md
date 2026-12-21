@@ -55,7 +55,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Deprecated
 
 - `HoverDocPopup`, `SignatureHelpPopup`, `CodeActionMenu` and `EditorAttributionBadge`, which the editor does not show. They are removed in 0.17.
-
 - The names of those types under `com.aardarch.aardink.languages.internal`. They are aliases for this version and are removed in 0.17.
 
 ### Removed
