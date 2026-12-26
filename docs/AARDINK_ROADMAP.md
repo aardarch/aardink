@@ -16,10 +16,10 @@
 
 # Aardink roadmap
 
-Status: **in progress**, drafted 2026-10-22; the table below is current as of 2026-12-17. Continues
+Status: **in progress**, drafted 2026-10-22; the table below is current as of 2026-12-26. Continues
 [`AARDINK_0.6_PLAN.md`](AARDINK_0.6_PLAN.md), which stays as the record of 0.6. In §1 to §8, facts
 about the code are as of `v0.6.2` (commit `3fbaef6`); §9.1 to §9.4 are as of `v0.11.0`; §9.5 and
-§9.7 onward, and §21, are as of `v0.15.0`. There is no 1.0: each release raises the minor (§9).
+§9.7 onward, and §21, are as of `v0.15.0`; §22 is as of `v0.16.0`. There is no 1.0: each release raises the minor (§9).
 
 ## Progress
 
@@ -35,8 +35,8 @@ about the code are as of `v0.6.2` (commit `3fbaef6`); §9.1 to §9.4 are as of `
 | 0.13 | Built on branch `feat/0.13`; ledger approved as a whole 2026-12-13 (§18), with a model refused in a second editor and a server opening every model of its language; as built in §18.1, migration in `docs/MIGRATION_0.13.md`. Released 2026-12-13 | §9.2: models and view state. |
 | 0.14 | Released 2026-12-14. Built on branch `feat/0.14` 2026-12-13, merged in #71. Ledger approved as a whole 2026-12-13 (§19), with the differences in §19.1, migration in `docs/MIGRATION_0.14.md`. The web spike is half done (`docs/spikes/0.14-web-accessibility.md`): what a headless browser shows is recorded, what a reader says is not. The checks by hand (`docs/ACCESSIBILITY.md`) have not been run | §9.3: accessibility, and the string table 0.15 was to bring, so that what a screen reader says is never a literal. The table only, in US English: no other language ships in 0.14. |
 | 0.15 | Released 2026-12-15. Built on branch `feat/0.15` 2026-12-14, merged in #75. Ledger approved as a whole 2026-12-17 (§20), after the build and the release, with the differences in §20.1; migration in `docs/MIGRATION_0.15.md` | §9.4: i18n on 0.14's string table: `forLanguageTag`, British English, Brazilian Portuguese (#57's text) and Swedish, CLDR plural rules, the JSON form, the web's `locale` and `registerStrings`, right-to-left chrome. |
-| 0.16 | Planned, next. Ledger drafted and approved 2026-12-17 (§21); built on `feat/0.16`, not released; the review of the symbols approved 2026-12-20, and what differs, in §21.1 | §9.5: the API stability policy: three tiers (stable, `@ExperimentalAardinkApi`, `@InternalAardinkApi`), a deprecation rule, explicit API mode, the dumps checked against the last release, the key table and `index.d.ts` declared stable. No feature. |
-| 0.17 | Planned. Feature set accepted 2026-12-17; no ledger yet | §9.8: host surfaces: view zones, content and overlay widgets, gutter glyphs and clicks, pointer and key events with a place, a command palette, one document in two layouts. A spike first. |
+| 0.16 | Released 2026-12-21. Built on branch `feat/0.16`, merged in #92. Ledger approved as a whole 2026-12-17 (§21), before the build; the two reviews of the symbols, approved 2026-12-20 and 2026-12-21, and what differs, in §21.1; migration in `docs/MIGRATION_0.16.md` | §9.5: the API stability policy: three tiers (stable, `@ExperimentalAardinkApi`, `@InternalAardinkApi`), a deprecation rule, explicit API mode, the dumps checked against the last release, the key table and `index.d.ts` declared stable. No feature. |
+| 0.17 | Planned, next. Feature set accepted 2026-12-17; ledger drafted 2026-12-26 (§22), not approved: the spike answers first | §9.8: host surfaces: view zones, content and overlay widgets, gutter glyphs and clicks, pointer and key events with a place, a command palette, one document in two layouts. A spike first. |
 | 0.18 | Planned. Feature set accepted 2026-12-17; no ledger yet | §9.9: Monaco's shape on the web: namespaces, `Range` and the other helpers, `registerXxxProvider`, the model's and the editor's missing methods, a base URL for assets. Added beside what is there. |
 | 0.19 | Planned. Feature set accepted 2026-12-17; no ledger yet | §9.10: languages: eighteen more grammars, JavaScript and JSX, JSON with comments, a JSON Schema service, words and snippets as completions, the tokenizer fixes of §9.6. |
 | 0.20 | Planned. Feature set accepted 2026-12-17; no ledger yet | §9.11: navigation and the rest of LSP: type definition, implementation and declaration, peek definition, workspace symbols, call and type hierarchy, lazy resolves, workspace configuration and folders. |
@@ -602,8 +602,8 @@ from the ledger is §20.1. Released 2026-12-15; the ledger was approved as a who
 
 ### 9.5 0.16: API stability policy (all modules)
 
-Revised 2026-12-17, after 0.15. The ledger is in §21, approved 2026-12-17. What the code has today
-is in §21, "What §9.5 found in the code"; in short, nothing in it says which symbols a host can
+Revised 2026-12-17, after 0.15. The ledger is in §21, approved 2026-12-17. Released 2026-12-21; what
+differs from the ledger is §21.1. What the code had before it is in §21, "What §9.5 found in the code"; in short, nothing in it says which symbols a host can
 lean on: no annotation, no explicit visibility, one `@Deprecated` left from 0.7, and a README that
 promised a major version for a break that every minor makes.
 
@@ -669,9 +669,8 @@ so; the rest are still in no version.
   says about 70 of their `androidx.compose.animation` classes and methods are not found. Harmless,
   and the sample only, but the profile covers less than it did. Record them again on an emulator
   with `:sample:generateBaselineProfile`.
-- `docs/WEB_INTEGRATION.md`'s size table is 0.10's and its notes on growth are 0.9's; the record in
-  `tools/vite-smoke/bundle-size.json` is the current one. Write the table again from the record, or
-  point at it.
+- ~~`docs/WEB_INTEGRATION.md`'s size table is 0.10's~~: written again from the record
+  (`tools/vite-smoke/bundle-size.json`) 2026-12-26, as 0.16.0's.
 - A language server on the web does not reconnect, and the page hears of its end only on the
   console; `showMessage`, `logMessage` and `$/progress` from a server go nowhere there
   (`docs/WEB_INTEGRATION.md`, "Known limitations"). Taken by 0.20 (§9.11).
@@ -715,6 +714,8 @@ that); bidirectional text inside a line of code, which the platform's layout doe
 
 ### 9.8 0.17: host surfaces (`:editor`, `:editor-web`)
 
+The ledger is drafted in §22 (2026-12-26), not approved.
+
 Theme: the host draws in the editor and hears from it. This is what a debugger, a review tool or
 an assistant's panel needs, and each is built by a host today with decorations and guesswork. It
 is the roadmap's second change to line layout after 0.9's, so a spike comes first.
@@ -747,6 +748,8 @@ is the roadmap's second change to line layout after 0.9's, so a spike comes firs
   with DOM nodes, which sit over the canvas at the places the editor reports;
   `onMouseDown`, `onMouseMove`, `onMouseLeave`, `onContextMenu`, `onKeyDown`, `onKeyUp` and
   `onDidPaste`; `getTargetAtClientPoint`; `editor.action.quickCommand`.
+- **The removals 0.16 announced:** `HoverDocPopup`, `SignatureHelpPopup`, `CodeActionMenu`,
+  `EditorAttributionBadge`, and the aliases under `languages.internal` (§21.1).
 - **Tests:** Roborazzi scenes for a zone, a widget and the palette; `perf.mjs --zones`, gated as the
   plain run is, since a zone is a row in every scroll.
 
@@ -2548,6 +2551,178 @@ and not this check; `create-release.ps1` runs it through `pre-push.ps1`.
 | `WebRange` | data class | Internal | | 0.6 plan §5 | |
 | `WebRelatedInformation` | data class | Internal | | §11 | |
 | `WebSelection` | data class | Internal | | 0.6 plan §5 | |
+
+## 22. API ledger for 0.17
+
+Drafted on 2026-12-26 from §9.8, against `main` at `v0.16.0`. **Not approved.** The spike below answers
+first, as 0.9's and 0.12's did; what it finds is written into this draft, and the ledger is then approved
+as a whole before any of it is built. Each symbol is named as it is proposed, not as it is. This is the
+first ledger held to the policy of §21 and [`API_STABILITY.md`](API_STABILITY.md): it says each new
+symbol's tier, and removes only what 0.16 deprecated.
+
+### What §9.8 found in the code
+
+| §9.8 item | As of `v0.16.0` |
+| --- | --- |
+| Rows between lines | `Injection.rowAbove` (`ui/view/OffsetMap.kt`) adds rows of text to a line's own layout, for code lenses and a diff's rows. Every row is one text line high: `VisualLineMap` counts rows, not pixels. Nothing holds a composable, and nothing has a height of its own |
+| Widgets | The editor's own popups are placed at an offset; a host has `contextMenuItems`, `touchMenuItems` and `keyboardToolbarItems`, and no slot for a composable |
+| The gutter | `DecorationStyle.gutterColor` draws a bar. `EditorGutterView` has one tap handler, which tells the diff arrow, the fold marker, the problem mark and the line number apart and acts on each itself; the host hears of none |
+| Pointer events | `EditorPointerHandler.press` works out what was hit (a pinned line, injected text, a fold's placeholder, an offset) and keeps it to itself. A right click moves the caret, then opens the menu |
+| Key events | `EditorController.handleKey`: a chord's second key, tab focus mode, an open popup, the host's `keyBindings`, then the editor's. `EditorKeyBinding` runs an `EditorCommand`; a host cannot see a key that has none |
+| Paste | Every paste ends in `EditorController.pasteText`. The host sees a content change of kind `Edit`, which any other edit is too |
+| Commands | `EditorCommand` has 59 members and no label. Moving, copying and deleting lines, deleting words, adding a caret above or below, the next occurrence, find next and previous, select all, indent and outdent are `KeyCommand`s in the internal `KeyTable`, so a host can neither run nor rebind them. The web keeps its own English labels by Monaco id (`WebKeybindings.kt`) |
+| A palette | None. F1 and Ctrl+Shift+P are unbound. `SymbolPickerCard` is the same list with a filter, for symbols |
+| One document, two layouts | `CodeEditorState` makes its own `CodeDocument` and holds, in one class, what belongs to the text (undo, tokens, decorations, hints, listeners) and what belongs to one view (selections, `viewport`, `isFocused`, `pendingNavigation`, `pendingRename`, the position host, the command handler, `readOnly`, ghost text). Diagnostics are on neither: each `CodeEditorLayout` keeps a `DiagnosticsTracker` and asks the language service itself. In Kotlin nothing refuses a second layout: it takes the first one's command handler, and clears it when it goes. The web refuses it (`setModel` throws) |
+| Placeholder, read-only message | Neither. A key in a read-only editor does nothing |
+
+### The spike (`docs/spikes/0.17-host-surfaces.md`)
+
+Before approval, internal to `:editor`, with nothing public added:
+
+1. **Height.** Can a row between lines have a height in pixels, the host's or measured, while
+   `VisualLineMap` keeps finding a line from a scroll position in the same time, on 100,000 lines with
+   5,000 zones?
+2. **Scrolling.** What do zones cost a frame, on the JVM and on the web? Only the zones on screen are
+   composed. What does a zone that is measured late do to the scroll position?
+3. **Focus.** With a text field inside a zone, do keys, the soft keyboard and the screen-reader node go
+   to the right one, and does focus come back to the text? The text has one input node, and a zone must
+   not be under it.
+4. **Two views.** Can `CodeEditorState` be split into what the document owns and what a view owns with no
+   change to its public members? Which view's selections does an undo restore?
+5. **The web.** Does a DOM node placed over the canvas stay on its line while scrolling, or trail it by a
+   frame? Do F1 and Ctrl+Shift+P reach the page in Chrome, Edge, Firefox and Safari?
+6. **The bundle.** What the spike's code adds to `aardink-web.wasm` (see "The bundle before 0.17").
+
+If 1 or 3 fails, zones take a height the host gives in whole rows, or hold no focusable content, and the
+ledger says which. If 4 fails, the split view leaves 0.17.
+
+### Choices behind the ledger
+
+| Choice | Proposed | Why |
+| --- | --- | --- |
+| How 0.17 lands | One `feat/0.17` branch, one PR, as 0.8 to 0.16. The removals are its first unit of work, the spike its second | The removals need no decision: 0.16 announced them |
+| Where zones and widgets live | In one holder in `ui/`, `EditorWidgets`, which a host remembers and gives to `CodeEditorLayout(widgets)`. Not on `CodeEditorState` | `core/` has no composables, and two layouts of one document may show different widgets |
+| Their place | An offset, moved with each `DocumentChange` as a decoration's is. A zone is on the line its offset is on; a zone or widget whose text is deleted stays where that text was | One rule for everything a host puts on the text |
+| A zone's height | The host's in dp, or measured when it gives none | §9.8. The spike decides whether measured stays |
+| What a zone costs | A zone off screen is not composed. Its state is the host's to keep, as a `LazyColumn` item's is | The rendering rules (`AGENTS.md`) |
+| The gutter's glyphs | A field of `DecorationStyle`, a painter with a tint and a description, in a lane that is there only while a decoration has one | A breakpoint moves with its line already, if it is a decoration |
+| Gutter clicks | One callback with the line and which part was hit. It returns whether the host took the click; if not, the editor does what it does today | A line number that sets a breakpoint must not also select the line |
+| Pointer events | One callback for press, move, leave and context menu, with a target. It returns whether the host took the event | One place to look. A sealed target, open, so that 0.18 can add to it |
+| What a move event costs | Hit testing for a move runs only when a host listens, and at most once a frame | The mouse moves more often than keys are pressed |
+| Key events | A callback with Compose's `KeyEvent`, before a chord, a popup or a binding; true takes the key. Text from a soft keyboard is not a key and does not come here | "A key event the host sees before the bindings and can take" (§9.8) |
+| Paste | A callback after the paste, with the text and the ranges it landed in, one for each caret. It cannot refuse or change the text | Monaco's `onDidPaste`. Changing what is pasted is another feature |
+| Commands that are keys only | They become `EditorCommand`s, and their keys move from `KeyTable` to `EditorKeyBindings.Default`, so a host can rebind them. Tab, Shift+Tab, Enter, Escape, the clipboard and caret movement stay fixed | Their keys do not change. Tab means too many things to be one binding |
+| Beyond §9.8's list | `AddNextOccurrence`, `FindNext` and `FindPrevious` become commands too | A palette without them would have gaps a user notices |
+| A command's label | `EditorStrings.commandLabel(command)`, over one property for each label. Null for a command that needs an argument a palette cannot ask for (`InsertSnippet`, `ScrollTo`, `Reveal`, `ScrollLines`, `FoldLevel`) | The JSON form and the languages work on properties. The web's labels come from the same table and stop being English only |
+| The palette | `EditorCommand.ShowCommandPalette`, on F1 and Ctrl/Cmd+Shift+P. It lists what can run now, with its key, filtered with `CompletionFilter` in a card like `SymbolPickerCard`. A host's own entries are `EditorMenuItem`s, as in the menus; on the web, the actions of `addAction` | The pieces exist |
+| The split view's shape | `CodeEditorState.createView()` gives another `CodeEditorState` over the same document. Text, undo history, tokens, decorations and content listeners are shared, and so are diagnostics, which move from the layout to the document so that two views do not ask the service twice; selections, viewport, focus, navigation, ghost text and view state are its own | `CodeEditorLayout(state)` and all that takes a state work on it unchanged. A new type would need a second layout function |
+| Undo in a split view | One history. Undo in either view undoes the last edit, wherever it was made, and places the selections in the view that asked | Monaco's |
+| A language server and a split view | `LspLanguageService` stays attached to one of the states, and follows edits made in either | One document is opened once |
+| `placeholder` | `EditorOptions.placeholder`, drawn over the empty text, not injected into it | It must not be selected, copied or read as the text |
+| A refused key | A message at the caret when typing, deleting or pasting is refused, from `EditorOptions.readOnlyMessage` or else `EditorStrings`. Announced in the screen-reader mode. Movement and copying show nothing | Monaco's `readOnlyMessage` |
+| Tiers | Experimental: what makes a zone or a widget, and `createView`. Everything else is stable | §9.9 builds on the first with DOM nodes, and `createView` has no user yet |
+| `EditorWidgets` itself | The type is not marked; its members are | A stable function must not take a marked type, or every caller of `CodeEditorLayout` has to opt in (§21.1, `InlineCompletionProvider`) |
+
+### `:editor`, new
+
+| Symbol | Tier | Item |
+| --- | --- | --- |
+| `class EditorWidgets`, `rememberEditorWidgets()` | Stable; the members below are not | §9.8 view zones |
+| `EditorWidgets.addViewZone(offset, above, height, content)`, `addContentWidget(offset, placement, content)`, `addOverlayWidget(corner, content)`, each returning a handle with `remove()` | Experimental | §9.8 view zones, widgets |
+| `CodeEditorLayout(widgets)`, a parameter at the end, null by default | Stable | §9.8 view zones |
+| `data class GutterGlyph(painter, tint, contentDescription)` and `DecorationStyle.gutterGlyph` | Stable | §9.8 gutter |
+| `enum class GutterPart { Glyph, LineNumber, FoldMarker, Annotation }`, open; `CodeEditorLayout(onGutterClick)` | Stable | §9.8 gutter |
+| `data class EditorPointerEvent(kind, target, position, …)`; `sealed class EditorPointerTarget` (`Text`, `Gutter`, `Decoration`, `Widget`, `None`), open; `CodeEditorLayout(onPointerEvent)` | Stable | §9.8 events |
+| `CodeEditorLayout(onEditorKeyEvent)` | Stable | §9.8 events |
+| `data class PasteEvent(text, ranges)`; `CodeEditorLayout(onPaste)` | Stable | §9.8 events |
+| `EditorCommand.MoveLines(down)`, `CopyLines(down)`, `DeleteLines`, `DeleteWord(forward)`, `AddCursor(below)`, `AddNextOccurrence`, `SelectAll`, `Indent`, `Outdent`, `FindNext`, `FindPrevious`, `ShowCommandPalette` | Stable | §9.8 palette |
+| `EditorStrings.commandLabel(command)`, a property for each label, the palette's own strings and the read-only message, in every language the editor ships and in `docs/i18n/en-US.json` | Stable | §9.8 palette |
+| `CodeEditorLayout(commandPaletteItems)` | Stable | §9.8 palette |
+| `CodeEditorState.createView()` | Experimental | §9.8 split view |
+| `EditorOptions.placeholder`, `EditorOptions.readOnlyMessage` | Stable | §9.8 empty and read-only |
+
+### `:languages` and `:languages-lsp`, new
+
+| Symbol | Item |
+| --- | --- |
+| No new symbol | |
+
+### `:editor-web` and the npm package, new
+
+The Kotlin side is `@InternalAardinkApi` (§21.1). In `index.d.ts`:
+
+| Symbol | Tier | Item |
+| --- | --- | --- |
+| `AardinkEditor.changeViewZones`, `addContentWidget`, `layoutContentWidget`, `removeContentWidget`, `addOverlayWidget`, `removeOverlayWidget` | `@experimental` | §9.8 web |
+| `addGlyphMarginWidget`, `removeGlyphMarginWidget`; the options `glyphMargin` and a decoration's `glyphMarginClassName` if a class name can mean anything over a canvas, which the spike finds | `@experimental` | §9.8 web |
+| `onMouseDown`, `onMouseMove`, `onMouseLeave`, `onContextMenu`, `onKeyDown`, `onKeyUp`, `onDidPaste`, each returning `{ dispose() }`; `getTargetAtClientPoint` | Stable | §9.8 web |
+| `trigger` ids: `editor.action.quickCommand`, and Monaco's for each new command | Stable | §9.8 web |
+| Options `placeholder`, `readOnlyMessage` | Stable | §9.8 web |
+| `setModel` and `createEditor` take a model that another editor shows | Stable | §9.8 split view |
+
+### Breaking
+
+| Symbol | Change | Item |
+| --- | --- | --- |
+| `HoverDocPopup`, `SignatureHelpPopup`, `CodeActionMenu`, `EditorAttributionBadge` | Removed, after their deprecation in 0.16. A host that shows one copies it | §21.1 second review |
+| The 17 aliases under `com.aardarch.aardink.languages.internal` | Removed, after their deprecation in 0.16. Import from `languages.builtin` | §21 |
+| F1, Ctrl/Cmd+Shift+P | Bound, where a host or the browser had them | §9.8 palette |
+| `EditorKeyBindings.Default` | Lists the keys that moved from the fixed table. No key changes what it does | §9.8 palette |
+| `setModel` on the web, with a model another editor shows | Shows it, where it threw | §9.8 split view |
+| A refused key in a read-only editor | Shows a message, where nothing happened | §9.8 empty and read-only |
+| Nothing else is meant to break | `CodeEditorLayout`, `EditorOptions` and `DecorationStyle` gain parameters with defaults, and `EditorCommand` gains members: growth the policy allows, listed in the migration guide | |
+
+### Not in 0.17
+
+- Monaco's classes and enums for the events' data (`KeyCode`, `MouseTargetType` as an enum, `Range`):
+  0.18 (§9.9).
+- Refusing or rewriting a paste, and drop events.
+- A palette over files or symbols, prefixes such as `>` and `@`, and a history of recent commands.
+- Zones and widgets in the diff editor, unless they work there with no work of their own.
+- Two views of one document in two windows or processes.
+- Peek views: 0.20 (§9.11), which may build on zones.
+
+### If the wave overruns
+
+In this order, each to the next minor: overlay widgets, the split view, the paste event. The removals,
+view zones, content widgets, the gutter, pointer and key events and the palette are the release.
+
+### Notes for the build
+
+- The removals take their tests with them: two in `MarkdownDocUiTest`, and the badge's mark in
+  `EditorStringsTest`'s list of allowed literals. `AGENTS.md`'s line on the aliases goes too.
+- `checkAbiAgainstRelease` compares with `v0.16.0`, the first release with tiers. It must accept the
+  removals because they were deprecated there, and nothing else as gone.
+- `EditorKeyBindingsTableTest` pins the key table: its diff is the list of keys that moved, plus the two
+  that are new.
+- A test fails when an `EditorCommand` has no label and is not on the short list of those without one.
+- New strings in Brazilian Portuguese and Swedish are translated in the branch, and the changelog says
+  which no native speaker has read.
+- Roborazzi scenes for a zone, a content widget, a glyph and the palette; `perf.mjs --zones --gate` in CI
+  at the plain run's limits, and zones in `:editor:jvmPerfTest`.
+- `:sample`, `:sample-desktop` and `:sample-web` each show a zone and a split view.
+- `docs/MIGRATION_0.17.md` is written as built, and README's "Upgrading?" note gains it. The ABI dumps,
+  `index.d.ts`, `ExportsTemplate.kt` and `:sample-web`'s `Exports.kt` stay in step.
+
+### The bundle before 0.17
+
+As `v0.16.0`'s release commit recorded it (`tools/vite-smoke/bundle-size.json`), against 0.15.0's:
+
+| File | Gzipped, 0.15.0 | Gzipped, 0.16.0 | Change | Gated |
+| --- | --- | --- | --- | --- |
+| `aardink-web.wasm` | 1,885,079 | 1,885,139 | +60 bytes | Yes; new ceiling 1,922,841 |
+| `skiko.wasm` | 3,063,455 | 3,063,455 | | Yes; ceiling 3,124,724 |
+| `skiko.mjs` | 82,030 | 82,030 | | No |
+| `aardink-web.import-object.mjs` | 10,890 | 10,890 | | No |
+| `js-skiko-reexport-symbols.mjs` | 9,248 | 9,248 | | No |
+| `aardink-web.mjs` | 1,096 | 1,096 | | No |
+| `aardink-web.js-builtins.mjs` | 607 | 607 | | No |
+| All | 5,052,405 | 5,052,465 | +60 bytes | |
+
+- 0.17 has 37,702 bytes gzipped before its gate fails, and may well need more: 0.9, the last version to
+  change line layout, added about 145 KB, the language server bridge among it. 0.15 needed 18,995.
+- So the size is measured after the spike and after each unit of work. Going over the ceiling is a decision
+  made with the approval of this ledger, with the number in it, and not a `--record` in passing.
 
 ## 13. Verification
 

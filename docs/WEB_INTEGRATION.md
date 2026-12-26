@@ -168,13 +168,14 @@ editor.dispose();
 ```
 
 `createEditor` is async: the first call loads the WebAssembly module, and `preloadAardink()` starts
-that early. As built for 0.10:
+that early. As recorded for 0.16.0 in
+`tools/vite-smoke/bundle-size.json`:
 
 | File | Raw | gzip | Brotli |
 | --- | --- | --- | --- |
-| `aardink-web.wasm` | 5.8 MB | 1.8 MB | 1.3 MB |
-| `skiko.wasm` | 8.6 MB | 3.4 MB | 2.6 MB |
-| Everything the package loads | 15.0 MB | 5.2 MB | 4.0 MB |
+| `aardink-web.wasm` | 6.0 MB | 1.9 MB | 1.4 MB |
+| `skiko.wasm` | 7.4 MB | 3.1 MB | 2.4 MB |
+| Everything the package loads | 14.2 MB | 5.1 MB | 3.9 MB |
 
 **Serve `.wasm` with Brotli** where the server or CDN can: it is 24% smaller than gzip for the
 whole bundle (1.2 MB less), and browsers take it as they take gzip. Skiko is a prebuilt binary
