@@ -173,7 +173,7 @@ the comment there says when to turn it on.
 - **Public API discipline** — run `./gradlew updateAbiAll` after any intentional API change
   and commit the updated dumps under `*/api/`. Every public symbol added, changed or removed
   must be in the current version's API ledger, [docs/AARDINK_ROADMAP.md](docs/AARDINK_ROADMAP.md)
-  §21 for 0.16 (0.15's is §20, 0.14's is §19, 0.13's is §18, 0.12's is §17, 0.10's is §16, 0.9's is §15, 0.8's is §14, 0.7's is §11; the 0.6 ledger is [docs/AARDINK_0.6_PLAN.md](docs/AARDINK_0.6_PLAN.md) §5), and,
+  §22 for 0.17 (0.16's is §21, 0.15's is §20, 0.14's is §19, 0.13's is §18, 0.12's is §17, 0.10's is §16, 0.9's is §15, 0.8's is §14, 0.7's is §11; the 0.6 ledger is [docs/AARDINK_0.6_PLAN.md](docs/AARDINK_0.6_PLAN.md) §5), and,
   if it breaks consumers, in that version's `docs/MIGRATION_0.x.md`. Nothing public is added
   without that. Each symbol has a tier: stable (no mark), `@ExperimentalAardinkApi` or
   `@InternalAardinkApi`; [docs/API_STABILITY.md](docs/API_STABILITY.md) says what each promises. Never
@@ -296,7 +296,7 @@ The single source of truth for the published version is `VERSION_NAME` in
 `gradle.properties`. `editor`, `languages`, `languages-lsp` and `editor-web` read it through the
 vanniktech Maven Publish plugin, and `:sample-web` stamps it into the npm package — never
 hardcode a version in `build.gradle.kts`. Between releases `VERSION_NAME` is the next version
-with a `-SNAPSHOT` suffix (now `0.16.0-SNAPSHOT`); `create-release.ps1` suggests the version
+with a `-SNAPSHOT` suffix (now `0.17.0-SNAPSHOT`); `create-release.ps1` suggests the version
 without the suffix, and the first commit after a release moves `VERSION_NAME` to the next
 `-SNAPSHOT`.
 
