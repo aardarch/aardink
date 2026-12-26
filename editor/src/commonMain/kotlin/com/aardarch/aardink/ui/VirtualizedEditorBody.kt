@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.derivedStateOf
@@ -88,9 +89,11 @@ import com.aardarch.aardink.ui.view.EditorMetrics
 import com.aardarch.aardink.ui.view.EditorSelectionHandles
 import com.aardarch.aardink.ui.view.EditorTouchMenu
 import com.aardarch.aardink.ui.view.EditorViewport
+import com.aardarch.aardink.ui.view.EditorZoneLayer
 import com.aardarch.aardink.ui.view.Guides
 import com.aardarch.aardink.ui.view.GutterContent
 import com.aardarch.aardink.ui.view.INDENT_GLYPH
+import com.aardarch.aardink.ui.view.LocalSpikeZones
 import com.aardarch.aardink.ui.view.MinimapView
 import com.aardarch.aardink.ui.view.OverviewRuler
 import com.aardarch.aardink.ui.view.RulerColors
@@ -403,9 +406,21 @@ internal fun VirtualizedEditorBody(
         }
     }
 
+    val hostZones = LocalSpikeZones.current
+    if (hostZones != null) {
+        DisposableEffect(view, hostZones) {
+            hostZones.attach(view)
+            onDispose { hostZones.detach(view) }
+        }
+    }
     EditorBody(
         view = view,
         modifier = modifier,
+        zones = if (hostZones == null) {
+            null
+        } else {
+            { ChromeDirection { EditorZoneLayer(view, onFocusLost = { controller.requestFocus() }) } }
+        },
         gutter = {
             if (gutter != null) {
                 EditorGutterView(

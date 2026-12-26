@@ -94,8 +94,11 @@ internal fun EditorBody(
     modifier: Modifier = Modifier,
     minimap: @Composable () -> Unit = {},
     overviewRuler: @Composable () -> Unit = {},
+    /** The view's zones ([EditorZoneLayer]), over the text and beside it in the tree; null without any. */
+    zones: (@Composable () -> Unit)? = null,
 ) {
-    Layout(contents = listOf(gutter, viewport, scrollbars, minimap, overviewRuler), modifier = modifier) { measurables, constraints ->
+    val contents = listOf(gutter, viewport, scrollbars, minimap, overviewRuler, zones ?: {})
+    Layout(contents = contents, modifier = modifier) { measurables, constraints ->
         val (gutterMeasurables, viewportMeasurables, scrollbarMeasurables, minimapMeasurables) = measurables
         val rulerMeasurables = measurables[4]
         val width = if (constraints.hasBoundedWidth) constraints.maxWidth else constraints.minWidth
@@ -114,8 +117,11 @@ internal fun EditorBody(
             view.prepare(viewportWidth, 0)
             view.scroll.contentHeight.toInt().coerceAtLeast(constraints.minHeight)
         }
-        view.prepare(viewportWidth, height)
         val fixed = Constraints.fixed(viewportWidth, height)
+        // With zones their layer prepares the view, as it measures those the lines on screen have; and
+        // then only it runs again for a scroll. First: everything else shows the frame it leaves.
+        val zoneLayers = measurables[5].map { it.measure(fixed) }
+        if (zoneLayers.isEmpty()) view.prepare(viewportWidth, height)
         val viewports = viewportMeasurables.map { it.measure(fixed) }
         // The vertical scrollbar at the far right, as in VS Code: over the minimap's edge when there is one.
         // Over the overview ruler too, as VS Code's scrollbar is drawn over its ruler.
@@ -126,6 +132,7 @@ internal fun EditorBody(
         layout(width, height) {
             gutters.forEach { it.place(0, 0) }
             viewports.forEach { it.place(gutterWidth, 0) }
+            zoneLayers.forEach { it.place(gutterWidth, 0) }
             minimaps.forEach { it.place(gutterWidth + viewportWidth, 0) }
             rulers.forEach { it.place(gutterWidth + viewportWidth + minimapWidth, 0) }
             bars.forEach { it.place(gutterWidth, 0) }

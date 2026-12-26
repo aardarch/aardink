@@ -168,7 +168,7 @@ internal fun OverviewRuler(
                     val totalRows = view.totalRows
                     if (totalRows == 0 || size.height == 0) return@detectTapGestures
                     val row = position.y / size.height * totalRows
-                    view.scroll.scrollToY(metrics.paddingTop + row * metrics.lineHeight - view.scroll.viewportHeight / 2f)
+                    view.scroll.scrollToY(view.rowTop(row.toInt(), metrics) - view.scroll.viewportHeight / 2f)
                 }
             }
             .drawBehind {
