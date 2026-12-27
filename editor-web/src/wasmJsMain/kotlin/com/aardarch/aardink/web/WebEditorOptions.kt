@@ -99,6 +99,11 @@ import kotlinx.serialization.Serializable
  *   `EditorStrings.forLanguageTag`, by the tag, then the tag without its last subtag. `null`, the
  *   default, is US English. The browser's language is not read: a page that wants it passes
  *   `navigator.language`. [ariaLabel] still names the editor.
+ * @property glyphMargin Keeps the gutter's lane for glyphs, as Monaco's `glyphMargin`. Off by default,
+ *   where Monaco's is on: the lane is then there while something is in it.
+ * @property placeholder Shown while the text is empty, as Monaco's `placeholder`.
+ * @property readOnlyMessage Shown at the caret when a key is refused in a read-only editor, as Monaco's
+ *   `readOnlyMessage`. Null is the editor's own message, and `""` none.
  */
 @InternalAardinkApi
 @Serializable
@@ -148,6 +153,9 @@ public data class WebEditorOptions(
     val tabFocusMode: Boolean = false,
     val ariaLabel: String? = null,
     val locale: String? = null,
+    val glyphMargin: Boolean = false,
+    val placeholder: String? = null,
+    val readOnlyMessage: String? = null,
 )
 
 /**

@@ -13,10 +13,11 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-@file:OptIn(ExperimentalTestApi::class)
+@file:OptIn(ExperimentalTestApi::class, ExperimentalAardinkApi::class)
 
 package com.aardarch.aardink.perf
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -30,6 +31,7 @@ import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.unit.dp
+import com.aardarch.aardink.ExperimentalAardinkApi
 import com.aardarch.aardink.core.CodeEditorState
 import com.aardarch.aardink.core.FindEngine
 import com.aardarch.aardink.languages.BuiltInLanguages
@@ -37,6 +39,7 @@ import com.aardarch.aardink.ui.AccessibilitySupport
 import com.aardarch.aardink.ui.CodeEditorLayout
 import com.aardarch.aardink.ui.EditorOptions
 import com.aardarch.aardink.ui.EditorTestTags
+import com.aardarch.aardink.ui.EditorWidgets
 import org.junit.jupiter.api.Tag
 import java.io.File
 import kotlin.test.Test
@@ -67,6 +70,9 @@ class EditorPerfTest {
         // The same keys with the screen-reader mode on (0.14), at the same limits.
         "a11yKeyToIdleP50Ms" to Limit(target = 16.0, gate = null),
         "a11yKeyToIdleP95Ms" to Limit(target = 33.0, gate = 50.0),
+        // The same keys with a view zone below every 20th line (0.17), at the same limits.
+        "zonesKeyToIdleP50Ms" to Limit(target = 16.0, gate = null),
+        "zonesKeyToIdleP95Ms" to Limit(target = 33.0, gate = 50.0),
     )
 
     @Test
@@ -76,9 +82,10 @@ class EditorPerfTest {
         var state by mutableStateOf(stateOf(text))
         var round by mutableStateOf(0)
         var options by mutableStateOf(EditorOptions())
+        val widgets = EditorWidgets()
         setContent {
             key(round) {
-                CodeEditorLayout(state = state, options = options, modifier = Modifier.size(1000.dp, 600.dp))
+                CodeEditorLayout(state = state, options = options, widgets = widgets, modifier = Modifier.size(1000.dp, 600.dp))
             }
         }
         waitForIdle()
@@ -106,6 +113,16 @@ class EditorPerfTest {
         val a11yKeys = typeKeys(state, KEYS).sorted()
         results["a11yKeyToIdleP50Ms"] = percentile(a11yKeys, 50)
         results["a11yKeyToIdleP95Ms"] = percentile(a11yKeys, 95)
+
+        options = EditorOptions()
+        for (line in 19 until LINES step 20) {
+            val _ = widgets.addViewZone(state.document.lineStart(line)) { Box(Modifier.size(300.dp, 45.dp)) }
+        }
+        waitForIdle()
+        typeKeys(state, WARM_UP_KEYS)
+        val zoneKeys = typeKeys(state, KEYS).sorted()
+        results["zonesKeyToIdleP50Ms"] = percentile(zoneKeys, 50)
+        results["zonesKeyToIdleP95Ms"] = percentile(zoneKeys, 95)
 
         results["findAllMs"] = medianMs(5) { FindEngine.findAll(text, "Point") }
         val tokenizer = BuiltInLanguages.Kotlin.tokenizer

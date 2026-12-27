@@ -357,7 +357,7 @@ internal fun MinimapView(
                         val row = start.rowAt(down.position.y)
                         val metrics = view.style?.metrics
                         if (metrics != null) {
-                            view.scroll.scrollToY(metrics.paddingTop + row * metrics.lineHeight - view.scroll.viewportHeight / 2f)
+                            view.scroll.scrollToY(view.rowTop(row, metrics) - view.scroll.viewportHeight / 2f)
                         }
                         start.sliderHeight / 2f
                     }

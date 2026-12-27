@@ -19,6 +19,7 @@ import androidx.compose.runtime.ProvidableCompositionLocal
 import androidx.compose.runtime.staticCompositionLocalOf
 import com.aardarch.aardink.ExperimentalAardinkApi
 import com.aardarch.aardink.core.DiagnosticSeverity
+import com.aardarch.aardink.core.EditorCommand
 import com.aardarch.aardink.core.SymbolKind
 
 /**
@@ -266,6 +267,226 @@ public open class EditorStrings {
     /** The row under an inline diff's deleted lines when more were deleted than it shows. */
     public open fun diffMoreDeletedLines(count: Int): String = if (count == 1) "1 more deleted line" else "$count more deleted lines"
 
+    // ── Commands, in the command palette ────────────────────────────────────────────────────────
+
+    /** What the command palette is called, and its field says while it is empty. */
+    public open val commandPalettePlaceholder: String = "Type a command"
+    public open val noMatchingCommands: String = "No matching commands"
+
+    public open val commandShowCommandPalette: String = "Command Palette"
+    public open val commandUndo: String = "Undo"
+    public open val commandRedo: String = "Redo"
+    public open val commandToggleComment: String = "Toggle Line Comment"
+    public open val commandAddLineComment: String = "Add Line Comment"
+    public open val commandRemoveLineComment: String = "Remove Line Comment"
+    public open val commandBlockComment: String = "Toggle Block Comment"
+    public open val commandTriggerSuggest: String = "Trigger Suggest"
+    public open val commandShowHover: String = "Show Hover"
+    public open val commandNextProblem: String = "Go to Next Problem"
+    public open val commandPreviousProblem: String = "Go to Previous Problem"
+    public open val commandFind: String = "Find"
+    public open val commandReplace: String = "Replace"
+    public open val commandFindNext: String = "Find Next"
+    public open val commandFindPrevious: String = "Find Previous"
+    public open val commandSearchWorkspace: String = "Find in Files"
+    public open val commandNextChange: String = "Go to Next Change"
+    public open val commandPreviousChange: String = "Go to Previous Change"
+    public open val commandRevertChange: String = "Revert Change"
+    public open val commandShowAccessibleDiffViewer: String = "Open Accessible Diff Viewer"
+    public open val commandGoToLine: String = "Go to Line…"
+    public open val commandGoToSymbol: String = "Go to Symbol…"
+    public open val commandJumpToBracket: String = "Go to Bracket"
+    public open val commandFoldAll: String = "Fold All"
+    public open val commandUnfoldAll: String = "Unfold All"
+    public open val commandFold: String = "Fold"
+    public open val commandUnfold: String = "Unfold"
+    public open val commandExpandSelection: String = "Expand Selection"
+    public open val commandShrinkSelection: String = "Shrink Selection"
+    public open val commandSelectLine: String = "Expand Line Selection"
+    public open val commandSelectAllOccurrences: String = "Select All Occurrences"
+    public open val commandAddNextOccurrence: String = "Add Selection to Next Occurrence"
+    public open val commandSkipOccurrence: String = "Move Last Selection to Next Occurrence"
+    public open val commandChangeAllOccurrences: String = "Change All Occurrences"
+    public open val commandCursorUndo: String = "Cursor Undo"
+    public open val commandCursorsAtLineEnds: String = "Add Cursors to Line Ends"
+    public open val commandAddCursorAbove: String = "Add Cursor Above"
+    public open val commandAddCursorBelow: String = "Add Cursor Below"
+    public open val commandMoveLinesUp: String = "Move Line Up"
+    public open val commandMoveLinesDown: String = "Move Line Down"
+    public open val commandCopyLinesUp: String = "Copy Line Up"
+    public open val commandCopyLinesDown: String = "Copy Line Down"
+    public open val commandDeleteLines: String = "Delete Line"
+    public open val commandDeleteWordLeft: String = "Delete Word Left"
+    public open val commandDeleteWordRight: String = "Delete Word Right"
+    public open val commandIndent: String = "Indent Line"
+    public open val commandOutdent: String = "Outdent Line"
+    public open val commandJoinLines: String = "Join Lines"
+    public open val commandSortLinesAscending: String = "Sort Lines Ascending"
+    public open val commandSortLinesDescending: String = "Sort Lines Descending"
+    public open val commandUpperCase: String = "Transform to Uppercase"
+    public open val commandLowerCase: String = "Transform to Lowercase"
+    public open val commandTrimTrailingWhitespace: String = "Trim Trailing Whitespace"
+    public open val commandInsertLineBelow: String = "Insert Line Below"
+    public open val commandInsertLineAbove: String = "Insert Line Above"
+    public open val commandShowColorPicker: String = "Show Color Picker"
+    public open val commandZoomIn: String = "Zoom In"
+    public open val commandZoomOut: String = "Zoom Out"
+    public open val commandZoomReset: String = "Reset Zoom"
+    public open val commandAcceptInlineCompletion: String = "Accept Inline Suggestion"
+    public open val commandNextInlineCompletion: String = "Show Next Inline Suggestion"
+    public open val commandPreviousInlineCompletion: String = "Show Previous Inline Suggestion"
+    public open val commandDismissInlineCompletion: String = "Hide Inline Suggestion"
+    public open val commandToggleTabFocusMode: String = "Toggle Tab Key Moves Focus"
+    public open val commandAnnounceLineStatus: String = "Announce Line Status"
+
+    /**
+     * What [command] is called in the command palette: one of the labels above, or a menu's own label for it.
+     * Null for a command that needs an argument no palette can ask for ([EditorCommand.InsertSnippet],
+     * [EditorCommand.FoldLevel], [EditorCommand.ScrollLines], [EditorCommand.ScrollTo], [EditorCommand.Reveal]).
+     * To change a label, override its property.
+     */
+    public fun commandLabel(command: EditorCommand): String? = when (command) {
+        EditorCommand.ShowCommandPalette -> commandShowCommandPalette
+
+        EditorCommand.Undo -> commandUndo
+
+        EditorCommand.Redo -> commandRedo
+
+        EditorCommand.ToggleComment -> commandToggleComment
+
+        EditorCommand.AddLineComment -> commandAddLineComment
+
+        EditorCommand.RemoveLineComment -> commandRemoveLineComment
+
+        EditorCommand.BlockComment -> commandBlockComment
+
+        EditorCommand.TriggerSuggest -> commandTriggerSuggest
+
+        EditorCommand.ShowHover -> commandShowHover
+
+        EditorCommand.NextProblem -> commandNextProblem
+
+        EditorCommand.PreviousProblem -> commandPreviousProblem
+
+        EditorCommand.ShowFind -> commandFind
+
+        EditorCommand.ShowReplace -> commandReplace
+
+        EditorCommand.FindNext -> commandFindNext
+
+        EditorCommand.FindPrevious -> commandFindPrevious
+
+        EditorCommand.SearchWorkspace -> commandSearchWorkspace
+
+        EditorCommand.NextChange -> commandNextChange
+
+        EditorCommand.PreviousChange -> commandPreviousChange
+
+        EditorCommand.RevertChange -> commandRevertChange
+
+        EditorCommand.ShowAccessibleDiffViewer -> commandShowAccessibleDiffViewer
+
+        EditorCommand.GoToLine -> commandGoToLine
+
+        EditorCommand.GoToSymbol -> commandGoToSymbol
+
+        EditorCommand.JumpToBracket -> commandJumpToBracket
+
+        EditorCommand.FoldAll -> commandFoldAll
+
+        EditorCommand.UnfoldAll -> commandUnfoldAll
+
+        EditorCommand.Fold -> commandFold
+
+        EditorCommand.Unfold -> commandUnfold
+
+        EditorCommand.ExpandSelection -> commandExpandSelection
+
+        EditorCommand.ShrinkSelection -> commandShrinkSelection
+
+        EditorCommand.SelectLine -> commandSelectLine
+
+        EditorCommand.SelectAllOccurrences -> commandSelectAllOccurrences
+
+        EditorCommand.AddNextOccurrence -> commandAddNextOccurrence
+
+        EditorCommand.SkipOccurrence -> commandSkipOccurrence
+
+        EditorCommand.ChangeAllOccurrences -> commandChangeAllOccurrences
+
+        EditorCommand.CursorUndo -> commandCursorUndo
+
+        EditorCommand.CursorsAtLineEnds -> commandCursorsAtLineEnds
+
+        EditorCommand.DeleteLines -> commandDeleteLines
+
+        EditorCommand.Indent -> commandIndent
+
+        EditorCommand.Outdent -> commandOutdent
+
+        EditorCommand.JoinLines -> commandJoinLines
+
+        EditorCommand.UpperCase -> commandUpperCase
+
+        EditorCommand.LowerCase -> commandLowerCase
+
+        EditorCommand.TrimTrailingWhitespace -> commandTrimTrailingWhitespace
+
+        EditorCommand.InsertLineBelow -> commandInsertLineBelow
+
+        EditorCommand.InsertLineAbove -> commandInsertLineAbove
+
+        EditorCommand.ShowColorPicker -> commandShowColorPicker
+
+        EditorCommand.ZoomIn -> commandZoomIn
+
+        EditorCommand.ZoomOut -> commandZoomOut
+
+        EditorCommand.ZoomReset -> commandZoomReset
+
+        EditorCommand.AcceptInlineCompletion -> commandAcceptInlineCompletion
+
+        EditorCommand.DismissInlineCompletion -> commandDismissInlineCompletion
+
+        EditorCommand.ToggleTabFocusMode -> commandToggleTabFocusMode
+
+        EditorCommand.AnnounceLineStatus -> commandAnnounceLineStatus
+
+        EditorCommand.SelectAll -> selectAll
+
+        EditorCommand.Format -> formatDocument
+
+        EditorCommand.FormatSelection -> formatSelection
+
+        EditorCommand.GoToDefinition -> goToDefinition
+
+        EditorCommand.FindReferences -> findReferences
+
+        EditorCommand.Rename -> renameSymbol
+
+        EditorCommand.ShowCodeActions -> quickFixMenu
+
+        is EditorCommand.AddCursor -> if (command.below) commandAddCursorBelow else commandAddCursorAbove
+
+        is EditorCommand.MoveLines -> if (command.down) commandMoveLinesDown else commandMoveLinesUp
+
+        is EditorCommand.CopyLines -> if (command.down) commandCopyLinesDown else commandCopyLinesUp
+
+        is EditorCommand.DeleteWord -> if (command.forward) commandDeleteWordRight else commandDeleteWordLeft
+
+        is EditorCommand.SortLines -> if (command.descending) commandSortLinesDescending else commandSortLinesAscending
+
+        is EditorCommand.CycleInlineCompletion -> if (command.forward) commandNextInlineCompletion else commandPreviousInlineCompletion
+
+        is EditorCommand.InsertSnippet, is EditorCommand.FoldLevel, is EditorCommand.ScrollLines, is EditorCommand.ScrollTo,
+        is EditorCommand.Reveal,
+        -> null
+    }
+
+    // ── A read-only editor ──────────────────────────────────────────────────────────────────────
+
+    /** Shown at the caret, and announced, when a key, a cut or a paste is refused because the editor is read-only. */
+    public open val readOnlyMessage: String = "Cannot edit in read-only editor"
     public companion object {
         /** US English: what [LocalEditorStrings] gives when nothing provides another. */
         public val Default: EditorStrings = EditorStrings()

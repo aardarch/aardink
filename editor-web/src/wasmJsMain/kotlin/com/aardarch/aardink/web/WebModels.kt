@@ -39,8 +39,8 @@ import kotlinx.coroutines.cancel
  * A document, as Monaco's `ITextModel`: its text, language, undo history, markers and decorations,
  * apart from any editor. [AardinkWeb.createModel] makes one that lives until
  * [AardinkWeb.disposeModel]; an editor mounted with a text makes one of its own, which goes with it.
- * An editor shows one model at a time ([AardinkWeb.setEditorModel]), and a model shows in one editor
- * at a time.
+ * An editor shows one model at a time ([AardinkWeb.setEditorModel]); a model shows in any number of
+ * editors, each with selections, a scroll position and folds of its own.
  *
  * Every function on the [AardinkWeb] object that takes an editor works on the model that editor
  * shows; those that take a model work on it whether or not an editor shows it.
@@ -99,8 +99,28 @@ public class AardinkModelHandle internal constructor(
     /** The language's own diagnostics, collected while owners' are shown (the layout then shows a list it is given). */
     internal val languageDiagnostics: MutableState<List<Diagnostic>> = mutableStateOf(emptyList())
 
-    /** The editor showing this model, if one does. */
-    internal var shownIn: AardinkEditorHandle? = null
+    /** The editors showing this model. */
+    internal val shownIn = ArrayList<AardinkEditorHandle>()
+
+    /** The one of [shownIn] that shows [state] itself; the others show views of it. */
+    private var shownItself: AardinkEditorHandle? = null
+
+    /** What [editor] is to show this model through, until [closeView]. */
+    internal fun openView(editor: AardinkEditorHandle): CodeEditorState {
+        shownIn += editor
+        if (shownItself != null) return state.createView()
+        shownItself = editor
+        return state
+    }
+
+    /** [editor] no longer shows this model, which it did through [view]. */
+    internal fun closeView(editor: AardinkEditorHandle, view: CodeEditorState) {
+        if (!shownIn.remove(editor)) return
+        if (shownItself === editor) shownItself = null else view.closeView()
+    }
+
+    /** The owners of decorations with a glyph in the gutter that is the page's own ([WebGlyph]). */
+    internal val glyphOwners = LinkedHashSet<String>()
 
     internal val disposed: MutableState<Boolean> = mutableStateOf(false)
 

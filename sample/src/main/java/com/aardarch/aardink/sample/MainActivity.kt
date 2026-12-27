@@ -40,11 +40,15 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -55,6 +59,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.aardarch.aardink.ExperimentalAardinkApi
 import com.aardarch.aardink.core.Diagnostic
 import com.aardarch.aardink.core.FindReplaceState
 import com.aardarch.aardink.core.FoldState
@@ -77,7 +82,9 @@ import com.aardarch.aardink.sample.ui.WelcomeCard
 import com.aardarch.aardink.ui.CodeEditorLayout
 import com.aardarch.aardink.ui.EditorOptions
 import com.aardarch.aardink.ui.EditorThemes
+import com.aardarch.aardink.ui.EditorWidget
 import com.aardarch.aardink.ui.KeyboardToolbarPlacement
+import com.aardarch.aardink.ui.rememberEditorWidgets
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
@@ -294,7 +301,7 @@ private fun StartScreen(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalAardinkApi::class)
 @Composable
 private fun EditorScreen(
     language: LanguageDefinition,
@@ -319,6 +326,7 @@ private fun EditorScreen(
     }
     val foldState = remember(language.id) { FoldState() }
     val findReplaceState = remember(language.id) { FindReplaceState() }
+    val widgets = rememberEditorWidgets()
 
     var toolbarPlacementName by rememberSaveable {
         mutableStateOf(KeyboardToolbarPlacement.BottomHover.name)
@@ -331,6 +339,7 @@ private fun EditorScreen(
     var showDiagnosticDots by rememberSaveable { mutableStateOf(true) }
     var showDiffMarkers by rememberSaveable { mutableStateOf(true) }
     var softWrap by rememberSaveable { mutableStateOf(false) }
+    var split by rememberSaveable { mutableStateOf(false) }
 
     var diagnostics by remember(language.id) { mutableStateOf<List<Diagnostic>>(emptyList()) }
     val service = language.languageService
@@ -416,32 +425,73 @@ private fun EditorScreen(
                         onSoftWrapChange = { softWrap = it },
                         canRenameSymbol = language.languageService?.supportsRename == true,
                         onRenameSymbol = { state.requestRename() },
+                        split = split,
+                        onSplitChange = { split = it },
+                        onComment = {
+                            var zone: EditorWidget? = null
+                            zone = widgets.addViewZone(state.selection.end) { CommentCard(onClose = { zone?.remove() }) }
+                        },
                     )
                 },
             )
         },
         modifier = Modifier.fillMaxSize(),
     ) { innerPadding ->
-        CodeEditorLayout(
-            state = state,
-            foldState = foldState,
-            findReplaceState = findReplaceState,
-            foldingProvider = language.foldingProvider,
-            languageService = language.languageService,
-            diagnostics = diagnostics,
-            keyboardToolbarPlacement = toolbarPlacement,
-            options = EditorOptions(
-                softWrap = softWrap,
-                showGutter = showGutter,
-                showLineNumbers = showLineNumbers,
-                showFoldMarkers = showFoldMarkers,
-                showDiagnosticAnnotations = showDiagnosticDots,
-                showDiffMarkers = showDiffMarkers,
-            ),
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding),
+        val options = EditorOptions(
+            softWrap = softWrap,
+            showGutter = showGutter,
+            showLineNumbers = showLineNumbers,
+            showFoldMarkers = showFoldMarkers,
+            showDiagnosticAnnotations = showDiagnosticDots,
+            showDiffMarkers = showDiffMarkers,
         )
+        Column(modifier = Modifier.fillMaxSize().padding(innerPadding)) {
+            CodeEditorLayout(
+                state = state,
+                foldState = foldState,
+                findReplaceState = findReplaceState,
+                foldingProvider = language.foldingProvider,
+                languageService = language.languageService,
+                diagnostics = diagnostics,
+                keyboardToolbarPlacement = toolbarPlacement,
+                options = options,
+                widgets = widgets,
+                modifier = Modifier.weight(1f).fillMaxWidth(),
+            )
+            if (split) {
+                // The same document again, with a selection, scroll position and folds of its own.
+                val view = remember(state) { state.createView() }
+                DisposableEffect(view) { onDispose { view.closeView() } }
+                HorizontalDivider()
+                CodeEditorLayout(
+                    state = view,
+                    foldState = remember(view) { FoldState() },
+                    foldingProvider = language.foldingProvider,
+                    languageService = language.languageService,
+                    diagnostics = diagnostics,
+                    keyboardToolbarPlacement = KeyboardToolbarPlacement.Hidden,
+                    options = options,
+                    modifier = Modifier.weight(1f).fillMaxWidth(),
+                )
+            }
+        }
+    }
+}
+
+/** What a view zone holds here: a comment thread, with a field to type in and a button that removes it. */
+@Composable
+private fun CommentCard(onClose: () -> Unit) {
+    var comment by remember { mutableStateOf("") }
+    Surface(tonalElevation = 2.dp, shape = MaterialTheme.shapes.small, modifier = Modifier.fillMaxWidth().padding(8.dp)) {
+        Column(modifier = Modifier.padding(8.dp)) {
+            OutlinedTextField(
+                value = comment,
+                onValueChange = { comment = it },
+                label = { Text("Comment on the line above") },
+                modifier = Modifier.fillMaxWidth(),
+            )
+            TextButton(onClick = onClose) { Text("Close") }
+        }
     }
 }
 
@@ -463,6 +513,9 @@ private fun SampleOptionsMenu(
     onSoftWrapChange: (Boolean) -> Unit,
     canRenameSymbol: Boolean,
     onRenameSymbol: () -> Unit,
+    split: Boolean,
+    onSplitChange: (Boolean) -> Unit,
+    onComment: () -> Unit,
 ) {
     var expanded by remember { mutableStateOf(false) }
     IconButton(onClick = { expanded = true }) {
@@ -526,6 +579,18 @@ private fun SampleOptionsMenu(
             label = "Soft wrap",
             checked = softWrap,
             onChange = onSoftWrapChange,
+        )
+        ToggleItem(
+            label = "Split view",
+            checked = split,
+            onChange = onSplitChange,
+        )
+        DropdownMenuItem(
+            text = { Text("Comment below the caret's line") },
+            onClick = {
+                expanded = false
+                onComment()
+            },
         )
 
         HorizontalDivider()

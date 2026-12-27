@@ -15,6 +15,8 @@
  */
 package com.aardarch.aardink.ui.view
 
+import kotlin.math.floor
+
 /**
  * How many rows each document line takes on screen: one, more when soft wrap breaks it, none when
  * it is hidden inside a fold. A Fenwick tree over those counts maps a row to its line and a line
@@ -130,5 +132,107 @@ internal class VisualLineMap {
         }
         tree = built
         totalRows = total
+    }
+
+    // Zones: pixels beside the rows
+
+    /** Pixels of zones above and below each line's rows; null while there are none, which then cost nothing. */
+    private var above: IntArray? = null
+    private var below: IntArray? = null
+
+    /** 1-based Fenwick tree over `above + below`, of the same shape as [tree], so that one descent reads both. */
+    private var extraTree = IntArray(0)
+
+    /** Pixels of every zone on a shown line. */
+    var totalExtra: Int = 0
+        private set
+
+    /**
+     * Takes the pixels every line's zones add, after [reset] or [splice]: [fill] is given a function
+     * to call with each line that has any. A hidden line's are left out, as its rows are.
+     */
+    fun resetExtra(hasZones: Boolean, fill: ((line: Int, above: Int, below: Int) -> Unit) -> Unit) {
+        totalExtra = 0
+        if (!hasZones) {
+            above = null
+            below = null
+            extraTree = IntArray(0)
+            return
+        }
+        val up = IntArray(lineCount)
+        val down = IntArray(lineCount)
+        fill { line, a, b ->
+            if (line in 0 until lineCount && rows[line] > 0) {
+                up[line] = a
+                down[line] = b
+            }
+        }
+        val built = IntArray(lineCount + 1)
+        for (i in 1..lineCount) {
+            val extra = up[i - 1] + down[i - 1]
+            built[i] += extra
+            totalExtra += extra
+            val parent = i + (i and -i)
+            if (parent <= lineCount) built[parent] += built[i]
+        }
+        above = up
+        below = down
+        extraTree = built
+    }
+
+    /** Sets the pixels [line]'s zones add, and returns how many that added (or removed). */
+    fun setExtra(line: Int, aboveLine: Int, belowLine: Int): Int {
+        val up = above ?: return 0
+        val down = below ?: return 0
+        val delta = aboveLine + belowLine - up[line] - down[line]
+        up[line] = aboveLine
+        down[line] = belowLine
+        if (delta == 0) return 0
+        var i = line + 1
+        while (i <= lineCount) {
+            extraTree[i] += delta
+            i += i and -i
+        }
+        totalExtra += delta
+        return delta
+    }
+
+    fun extraAbove(line: Int): Int = above?.get(line) ?: 0
+
+    /** Pixels of zones before [line]'s own rows: those of every line above it, and those above it. */
+    fun extraBefore(line: Int): Int {
+        val up = above ?: return 0
+        var sum = if (line < lineCount) up[line] else 0
+        var i = line.coerceIn(0, lineCount)
+        while (i > 0) {
+            sum += extraTree[i]
+            i -= i and -i
+        }
+        return sum
+    }
+
+    /**
+     * The line at [y] pixels below the top of the first, rows being [lineHeight] high: a zone belongs
+     * to its line. One descent over both trees, so as many steps as [lineAtRow].
+     */
+    fun lineAtY(y: Float, lineHeight: Float): Int {
+        if (above == null) return lineAtRow(floor(y / lineHeight).toInt())
+        if (lineCount == 0 || totalRows == 0) return 0
+        if (y >= totalRows * lineHeight + totalExtra) return lineAtRow(totalRows - 1)
+        val target = y.coerceAtLeast(0f)
+        var position = 0
+        var rowSum = 0
+        var extraSum = 0
+        var step = 1 shl (31 - lineCount.countLeadingZeroBits())
+        while (step > 0) {
+            val next = position + step
+            if (next <= lineCount && (rowSum + tree[next]) * lineHeight + (extraSum + extraTree[next]) <= target) {
+                position = next
+                rowSum += tree[next]
+                extraSum += extraTree[next]
+            }
+            step = step shr 1
+        }
+        return position.coerceAtMost(lineCount - 1)
     }
 }

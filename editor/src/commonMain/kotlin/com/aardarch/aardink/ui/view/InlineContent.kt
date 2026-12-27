@@ -21,6 +21,7 @@ import androidx.compose.ui.text.SpanStyle
 import com.aardarch.aardink.core.CodeDocument
 import com.aardarch.aardink.core.CodeEditorState
 import com.aardarch.aardink.core.CodeLens
+import com.aardarch.aardink.core.ColorInfo
 import com.aardarch.aardink.core.Decoration
 import com.aardarch.aardink.core.EarlyCodeLenses
 import com.aardarch.aardink.core.EarlyInlayHints
@@ -187,10 +188,25 @@ internal class InlineContent(private val state: CodeEditorState, private val onC
     fun onDocumentChange() {
         if (state.hasInlineContent || answer.lines.isNotEmpty() || answer.wide.isNotEmpty()) stale = true
         forgetLensLines()
-        val moved = state.codeLenses
+        val moved = lensesHere
         if (moved === lenses.all) return
         // Fewer: the edit took some with their text. Otherwise each is where it was in the list.
         lenses = if (moved.size == lenses.all.size) ShownLenses(moved, lenses.order) else ShownLenses(moved)
+    }
+
+    private var showLenses = true
+    private var showColors = true
+
+    // The document's may be there for another view alone.
+    private val lensesHere: List<CodeLens> get() = if (showLenses) state.codeLenses else emptyList()
+    private val colorsHere: List<ColorInfo> get() = if (showColors) state.documentColors else emptyList()
+
+    /** Whether this view shows the document's code lenses and colours, or leaves them to another. */
+    fun show(lenses: Boolean, colors: Boolean) {
+        if (lenses == showLenses && colors == showColors) return
+        showLenses = lenses
+        showColors = colors
+        changed()
     }
 
     /**
@@ -209,14 +225,14 @@ internal class InlineContent(private val state: CodeEditorState, private val onC
         val changed = HashSet<Int>()
         for ((line, shown) in after.lines) if (before.lines[line] != shown) changed += line
         for (line in before.lines.keys) if (line !in after.lines) changed += line
-        if (lensesRestyled || state.codeLenses !== lenses.all) changed += takeLenses(lensesRestyled)
+        if (lensesRestyled || lensesHere !== lenses.all) changed += takeLenses(lensesRestyled)
         if (changed.isNotEmpty() || before.wide != after.wide) onChanged(changed.sorted())
     }
 
     /** Shows the state's lenses, and says which lines that changes: all that have one, if [restyled]. */
     private fun takeLenses(restyled: Boolean): Set<Int> {
         val before = lenses.titlesByLine(document)
-        lenses = ShownLenses(state.codeLenses)
+        lenses = ShownLenses(lensesHere)
         val after = lenses.titlesByLine(document)
         if (restyled) return before.keys + after.keys
         return (before.keys + after.keys).filterTo(HashSet()) { before[it] != after[it] }
@@ -332,7 +348,7 @@ internal class InlineContent(private val state: CodeEditorState, private val onC
         state.forEachInlineDecoration { addDecoration(it, lines, wide) }
         for (hint in state.inlayHints) inject(lines, hint.offset, hint.label, hintStyle, caretAfter = false, tooltip = hint.tooltip)
         // Last at their column, so each is right before its colour's first character, where the view draws it.
-        for (color in state.documentColors) {
+        for (color in colorsHere) {
             if (!color.range.isEmpty()) inject(lines, color.range.first, SWATCH_ROOM, null, caretAfter = false, id = SwatchSlot)
         }
         return Answer(lines.mapValues { (_, line) -> LineInjections.of(line.items, line.colors) }, wide)

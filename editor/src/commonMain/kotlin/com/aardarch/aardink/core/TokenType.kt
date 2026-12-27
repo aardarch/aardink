@@ -122,6 +122,10 @@ internal val TokenType.isCommentOrString: Boolean
         else -> scope.isNotEmpty() && scope.split('.').any { it in COMMENT_OR_STRING_PARTS }
     }
 
+/** A comment, a documentation one included. */
+internal val TokenType.isComment: Boolean
+    get() = this == TokenType.Comment || "comment" in scope.split('.')
+
 /**
  * How a token's text is set besides its colour: Monaco's `fontStyle` (`"italic bold"`). [None]
  * is an explicit "none of them", which a theme gives to stop a more general entry's style.

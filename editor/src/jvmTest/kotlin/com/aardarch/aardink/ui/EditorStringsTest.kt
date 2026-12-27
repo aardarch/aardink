@@ -26,6 +26,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.v2.runComposeUiTest
 import com.aardarch.aardink.core.CodeEditorState
 import com.aardarch.aardink.core.DiagnosticSeverity
+import com.aardarch.aardink.core.EditorCommand
 import com.aardarch.aardink.core.SymbolKind
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
@@ -61,6 +62,7 @@ class EditorStringsTest {
             String::class.java -> "arg${index + 1}"
             SymbolKind::class.java -> SymbolKind.Class
             DiagnosticSeverity::class.java -> DiagnosticSeverity.Error
+            EditorCommand::class.java -> EditorCommand.ToggleComment
             else -> fail("No sample argument for ${method.name}'s ${type.simpleName}")
         }
     }
@@ -105,7 +107,7 @@ class EditorStringsTest {
                 val args = sampleArguments(method)
                 val text = method.invoke(strings, *args.toTypedArray()) as String
                 for (arg in args) {
-                    if (arg is SymbolKind || arg is DiagnosticSeverity) continue
+                    if (arg is SymbolKind || arg is DiagnosticSeverity || arg is EditorCommand) continue
                     assertTrue(arg.toString() in text, "$tag: ${method.name} leaves out $arg: \"$text\"")
                 }
             }
@@ -142,7 +144,7 @@ class EditorStringsTest {
     fun britishEnglishChangesOnlyTheColours() {
         val base = allStrings(EditorStrings.Default)
         val changed = allStrings(EditorStrings.forLanguageTag("en-GB")).filter { (name, value) -> base[name] != value }
-        assertEquals(setOf("getColor", "getPickColor", "getColorPickerName"), changed.keys)
+        assertEquals(setOf("getColor", "getPickColor", "getColorPickerName", "getCommandShowColorPicker"), changed.keys)
     }
 
     /** `docs/i18n/en-US.json`, the base in the JSON form. */
@@ -233,7 +235,6 @@ class EditorStringsTest {
     @Test
     fun theUiHasNoLiteralText() {
         val allowed = setOf(
-            "CE", // EditorAttributionBadge's mark
             "Aa", // the find panel's match-case chip
             "ab", // the find panel's whole-word chip
         )

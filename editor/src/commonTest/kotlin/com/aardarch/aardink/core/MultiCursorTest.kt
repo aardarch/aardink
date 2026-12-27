@@ -127,4 +127,16 @@ class MultiCursorTest {
         state.undo()
         assertEquals("1\n2\n3\n4", state.text)
     }
+
+    @Test
+    fun `a paste says the characters it became at each caret`() {
+        val state = CodeEditorState("one\ntwo\n")
+        state.setSelections(listOf(TextRange(0, 3), TextRange(4)))
+        assertEquals(listOf(0 until 1, 2 until 4), state.pasteRanges("a\nbc"))
+        assertEquals("a\nbctwo\n", state.text)
+        state.setSelections(listOf(TextRange(1)))
+        assertEquals(emptyList(), state.pasteRanges(""))
+        assertEquals(listOf(0 until 2), state.pasteRanges("x\r\n", wholeLines = true))
+        assertEquals("x\na\nbctwo\n", state.text)
+    }
 }

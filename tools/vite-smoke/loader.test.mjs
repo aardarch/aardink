@@ -45,6 +45,7 @@ const provideKotlin = () => {
       'export const aardinkDisposeInlineCompletionsProvider = (id) => { globalThis.inlineDisposed = id; };',
       'export const aardinkCreate = (container, value, options) => { globalThis.optionsSent.push(JSON.parse(options)); return 1; };',
       'export const aardinkUpdateOptions = (id, options) => globalThis.optionsSent.push(JSON.parse(options));',
+      'export const aardinkElement = () => new EventTarget();',
       ...['Content', 'Cursor', 'Selection', 'Focus', 'Diagnostics', 'Scroll'].map((kind) => `export const aardinkOn${kind}Change = () => {};`),
     ].join('\n'),
   );

@@ -95,6 +95,8 @@ internal data class ViewStyle(
     val cursorSurroundingLines: Int = 0,
     /** A reveal that moves the view by more than half a line animates, through [EditorView.smoothScroll]. */
     val smoothScrolling: Boolean = false,
+    /** The language service's colours show over the syntax's, when the document has any: another view may have asked for them. */
+    val semanticHighlighting: Boolean = true,
     /** Where a wrapped line's later rows start; only with [softWrap] and a monospaced font ([columnWidthEm] above 0). */
     val wrappingIndent: WrappingIndent = WrappingIndent.None,
     /** Wrap at this column, or the view's edge if that comes first; null for the edge. */
@@ -179,6 +181,8 @@ internal class ViewHit(
     val onFoldPlaceholder: Boolean,
     /** The injected text under the point; [offset] is then the column it is at. */
     val injection: Injection? = null,
+    /** Past the end of its row, or below the last line. */
+    val beyondText: Boolean = false,
 )
 
 /**
@@ -310,6 +314,9 @@ internal class EditorView(val state: CodeEditorState) : DocumentChangeListener {
     private val inlineSourceChanged: () -> Unit = inline::changed
     private val ghostChanged: (List<Int>) -> Unit = ::inlineChanged
 
+    /** The host's composables in rows of their own between lines; none costs nothing. */
+    val zones = ViewZones(::zonesChanged)
+
     /** A click on injected text with an [Injection.id], on a line. */
     var onInjectionClick: ((line: Int, injection: Injection) -> Unit)? = inline::clicked
 
@@ -345,7 +352,8 @@ internal class EditorView(val state: CodeEditorState) : DocumentChangeListener {
      */
     fun restoreTop(line: Int, offset: Float, scrollX: Float) {
         anchorLine = line.coerceAtLeast(0)
-        anchorOffset = offset.coerceAtLeast(0f)
+        // Negative inside a zone above the line.
+        anchorOffset = offset
         restoreAnchor = true
         restoredScrollX = scrollX.coerceAtLeast(0f)
         revealTarget = -1
@@ -391,12 +399,26 @@ internal class EditorView(val state: CodeEditorState) : DocumentChangeListener {
         injectionsChanged(lines)
     }
 
+    /** Zones came or went, and the row map has yet to count their pixels: once for them all, in the next layout pass. */
+    private var zonesDirty = false
+
+    private fun zonesChanged() {
+        zonesDirty = true
+    }
+
+    /** The zones' pixels by line, after the row map was rebuilt or spliced. */
+    private fun refillZones() {
+        zonesDirty = false
+        lineMap.resetExtra(!zones.isEmpty) { set -> zones.forEachLine(document, set) }
+    }
+
     /** The folds the view is showing, for the gutter. */
     val foldLayout: FoldLayout get() = folds
 
     override fun onDocumentChange(change: DocumentChange) {
         // First: the rows below are estimated from what it answers.
         inline.onDocumentChange()
+        zones.onDocumentChange(change)
         if (change.lineDelta != 0 && !change.isReset) {
             foldState?.onLinesChanged(change.startLine, change.removedLines, change.addedLines)
             folds = FoldLayout.of(foldState?.foldedRanges().orEmpty(), document.lineCount)
@@ -417,6 +439,7 @@ internal class EditorView(val state: CodeEditorState) : DocumentChangeListener {
             }
         } else {
             lineMap.splice(change.startLine, change.removedLines, change.addedLines) { estimateRows(it) }
+            if (!zones.isEmpty || zonesDirty) refillZones()
         }
         for (line in change.startLine..(change.startLine + change.addedLines).coerceAtMost(document.lineCount - 1)) {
             maxLineChars = max(maxLineChars, lineLength(line))
@@ -480,7 +503,7 @@ internal class EditorView(val state: CodeEditorState) : DocumentChangeListener {
      * [frame]. Runs in the layout pass; everything it reads that can change (text, tokens, folds,
      * scroll position) makes the pass run again.
      */
-    fun prepare(width: Int, height: Int) {
+    fun prepare(width: Int, height: Int, measureZone: ((ViewZone) -> Int)? = null) {
         val style = style ?: return
         val metrics = style.metrics
         val lineHeight = metrics.lineHeight
@@ -490,6 +513,7 @@ internal class EditorView(val state: CodeEditorState) : DocumentChangeListener {
         state.semanticVersion
         revealRequests
         injectionVersion
+        zones.version
         val folded = foldState?.foldedRanges().orEmpty()
         var scrollY = scroll.scrollY
         var scrollX = scroll.scrollX
@@ -521,9 +545,18 @@ internal class EditorView(val state: CodeEditorState) : DocumentChangeListener {
         if (structureDirty || lineMap.lineCount != lineCount) {
             if (!restoreAnchor) captureAnchor(scrollY, metrics)
             lineMap.reset(lineCount) { estimateRows(it) }
+            refillZones()
             maxLineChars = longestLine()
             structureDirty = false
             restoreAnchor = true
+        }
+        if (zonesDirty) {
+            // What is on screen stays where it is: from where it is now, before the map counts them. At the
+            // very top it is the top that stays, or a zone added above the first line would be out of sight.
+            val atTop = !restoreAnchor && scrollY <= 0f
+            if (!restoreAnchor) captureAnchor(scrollY, metrics)
+            refillZones()
+            restoreAnchor = !atTop
         }
         if (restoreAnchor) {
             scrollY = anchorY(metrics)
@@ -569,8 +602,18 @@ internal class EditorView(val state: CodeEditorState) : DocumentChangeListener {
 
         val visible = ArrayList<VisibleLine>()
         if (lineCount > 0 && lineMap.totalRows > 0) {
-            val firstRow = floor((scrollY - metrics.paddingTop) / lineHeight).toInt().coerceIn(0, lineMap.totalRows - 1)
-            var line = lineMap.lineAtRow(firstRow)
+            var line = lineMap.lineAtY(scrollY - metrics.paddingTop, lineHeight)
+            // A zone that turned out lower than counted leaves room above the first line laid out.
+            var reach = scrollY
+            // The line that was at the top, while it is still on screen: what a zone measured above it adds
+            // must not move it, also when a scroll brought the whole zone in at once.
+            val pinned = if (zones.isEmpty ||
+                scrollY <= 0f
+            ) {
+                -1
+            } else {
+                anchorLine.takeIf { contentTop(it, metrics) in scrollY..scrollY + height } ?: -1
+            }
             while (line < lineCount) {
                 if (lineMap.isHidden(line)) {
                     // Straight past the hidden run: the next row belongs to the next shown line.
@@ -579,8 +622,22 @@ internal class EditorView(val state: CodeEditorState) : DocumentChangeListener {
                     line = next
                     continue
                 }
+                // Where the zones above the line start; its own top without any.
+                val boxTop = contentTop(line, metrics) - lineMap.extraAbove(line)
+                if (boxTop > scrollY + height) break
+                if (!zones.isEmpty && measureZone != null) {
+                    scrollY += measureZones(line, boxTop, scrollY, height, pinned, measureZone, metrics)
+                    if (scrollY < reach) {
+                        reach = scrollY
+                        val first = lineMap.lineAtY(scrollY - metrics.paddingTop, lineHeight)
+                        if (first < line && visible.none { it.line == first }) {
+                            visible.clear()
+                            line = first
+                            continue
+                        }
+                    }
+                }
                 val top = contentTop(line, metrics)
-                if (top > scrollY + height) break
                 val text = lineText(line)
                 val layout = layoutFor(line, text)
                 if (style.softWrap || injections != null) {
@@ -627,6 +684,60 @@ internal class EditorView(val state: CodeEditorState) : DocumentChangeListener {
         frame = ViewFrame(visible, scrollX, scrollY, width, height, metrics, lineCount)
     }
 
+    /**
+     * Measures [line]'s zones, whose first starts at [boxTop], and returns how far the view must move
+     * for what is below them to stay where it was: a zone that starts above the view, or above the
+     * line [pinned] in place, and turned out higher or lower than it was counted.
+     */
+    private fun measureZones(
+        line: Int,
+        boxTop: Float,
+        scrollY: Float,
+        height: Int,
+        pinned: Int,
+        measure: (ViewZone) -> Int,
+        metrics: EditorMetrics,
+    ): Float {
+        val here = zones.on(line, document)
+        if (here.isEmpty()) return 0f
+        var shift = 0f
+        var above = 0
+        var below = 0
+        var top = boxTop
+        var rowsPassed = false
+        for (zone in here) {
+            if (!zone.above && !rowsPassed) {
+                rowsPassed = true
+                top += lineMap.rowsOf(line) * metrics.lineHeight
+            }
+            val before = zone.shownHeight
+            // Only what is on screen: a deleted block leaves all its zones on one line.
+            if (top + before >= scrollY + shift && top <= scrollY + shift + height) zone.measured = measure(zone)
+            val after = zone.shownHeight
+            if (top < scrollY + shift || line < pinned || (line == pinned && zone.above)) shift += after - before
+            top += after
+            if (zone.above) above += after else below += after
+        }
+        lineMap.setExtra(line, above, below)
+        return shift
+    }
+
+    /** Content y of [zone], one of [zones] on a shown line. */
+    fun zoneTop(zone: ViewZone, metrics: EditorMetrics = style?.metrics ?: EditorMetrics.Zero): Float {
+        val line = zone.line
+        var top = contentTop(line, metrics) - lineMap.extraAbove(line)
+        var rowsPassed = false
+        for (other in zones.on(line, document)) {
+            if (!other.above && !rowsPassed) {
+                rowsPassed = true
+                top = contentTop(line, metrics) + lineMap.rowsOf(line) * metrics.lineHeight
+            }
+            if (other === zone) break
+            top += other.shownHeight
+        }
+        return top
+    }
+
     /** Moves [textRowsVersion] on when the lines on screen whose text row is not the estimate change. */
     private fun noteMeasuredTextRows(visible: List<VisibleLine>) {
         val lookup = injections
@@ -656,8 +767,7 @@ internal class EditorView(val state: CodeEditorState) : DocumentChangeListener {
             anchorOffset = scrollY - metrics.paddingTop
             return
         }
-        val row = floor((scrollY - metrics.paddingTop) / metrics.lineHeight).toInt().coerceIn(0, lineMap.totalRows - 1)
-        anchorLine = lineMap.lineAtRow(row)
+        anchorLine = lineMap.lineAtY(scrollY - metrics.paddingTop, metrics.lineHeight)
         anchorOffset = scrollY - contentTop(anchorLine, metrics)
     }
 
@@ -670,7 +780,7 @@ internal class EditorView(val state: CodeEditorState) : DocumentChangeListener {
     /** The height of every row, with the padding around them. */
     private fun rowsHeight(metrics: EditorMetrics): Float {
         val beyond = if (style?.scrollBeyondLastLine == true) (scroll.viewportHeight - metrics.lineHeight).coerceAtLeast(0f) else 0f
-        return metrics.paddingTop + lineMap.totalRows * metrics.lineHeight + metrics.paddingBottom + beyond
+        return metrics.paddingTop + lineMap.totalRows * metrics.lineHeight + lineMap.totalExtra + metrics.paddingBottom + beyond
     }
 
     /** The last reveal that is to animate rather than jump: set in the layout pass, animated by the body. */
@@ -679,7 +789,14 @@ internal class EditorView(val state: CodeEditorState) : DocumentChangeListener {
 
     /** Content y of [line]'s first row. */
     fun contentTop(line: Int, metrics: EditorMetrics = style?.metrics ?: EditorMetrics.Zero): Float =
-        metrics.paddingTop + lineMap.firstRowOf(line) * metrics.lineHeight
+        metrics.paddingTop + lineMap.firstRowOf(line) * metrics.lineHeight + lineMap.extraBefore(line)
+
+    /** Content y of [row], a row on screen: where the minimap and the overview ruler scroll to. */
+    fun rowTop(row: Int, metrics: EditorMetrics = style?.metrics ?: EditorMetrics.Zero): Float {
+        if (lineMap.totalRows == 0) return metrics.paddingTop
+        val line = lineMap.lineAtRow(row)
+        return contentTop(line, metrics) + (row - lineMap.firstRowOf(line)) * metrics.lineHeight
+    }
 
     /** Content y of the first row of [line]'s text: below the rows injected above it. */
     fun textTop(line: Int, metrics: EditorMetrics = style?.metrics ?: EditorMetrics.Zero): Float {
@@ -749,7 +866,13 @@ internal class EditorView(val state: CodeEditorState) : DocumentChangeListener {
         val style = checkNotNull(style) { "layoutFor before the view has a style" }
         val tokens = if (state.exceedsAnalysisLimit) null else state.tokenStore.lineTokens(line)
         // Nothing here and no layer at all are the same layout: turning the layer on costs none.
-        val semantic = if (tokens == null) null else state.semanticStore?.lineTokens(line)?.takeIf { it.size > 0 }
+        val semantic = if (tokens == null ||
+            !style.semanticHighlighting
+        ) {
+            null
+        } else {
+            state.semanticStore?.lineTokens(line)?.takeIf { it.size > 0 }
+        }
         val fold = folds.startingAt(line)
         // Bracket colours depend on the depth the line starts at: part of what the layout shows.
         val bracketStyles = style.bracketStyles?.takeIf { tokens != null && it.isNotEmpty() }
@@ -1028,17 +1151,20 @@ internal class EditorView(val state: CodeEditorState) : DocumentChangeListener {
         val metrics = style?.metrics ?: return ViewHit(0, 0, false)
         if (document.lineCount == 0 || lineMap.totalRows == 0) return ViewHit(0, 0, false)
         val contentY = position.y + scroll.scrollY - metrics.paddingTop
-        val row = floor(contentY / metrics.lineHeight).toInt().coerceIn(0, lineMap.totalRows - 1)
-        val line = lineMap.lineAtRow(row)
+        val line = lineMap.lineAtY(contentY, metrics.lineHeight)
         val layout = layoutFor(line)
-        val rowInLine = (row - lineMap.firstRowOf(line)).coerceIn(0, layout.lineCount - 1)
+        // On a zone, the nearest row of its line.
+        val rowInLine = floor((contentY + metrics.paddingTop - contentTop(line, metrics)) / metrics.lineHeight).toInt()
+            .coerceIn(0, layout.lineCount - 1)
         val x = position.x + scroll.scrollX - metrics.paddingStart
         val y = (layout.getLineTop(rowInLine) + layout.getLineBottom(rowInLine)) / 2f
         val column = layout.columnAt(Offset(x, y))
         val shown = min(lineLength(line), MAX_RENDERED_LINE_CHARS)
         // Past the text of the line, in columns: the map keeps a placeholder past it.
         val onPlaceholder = folds.startingAt(line) != null && column > shown
-        return ViewHit(document.lineStart(line) + column.coerceAtMost(shown), line, onPlaceholder, layout.injectionAt(x, rowInLine))
+        val beyond = x > layout.getLineRight(rowInLine) ||
+            contentY >= lineMap.totalRows * metrics.lineHeight + lineMap.totalExtra
+        return ViewHit(document.lineStart(line) + column.coerceAtMost(shown), line, onPlaceholder, layout.injectionAt(x, rowInLine), beyond)
     }
 
     /** The caret at [offset], in content coordinates. */
@@ -1155,7 +1281,36 @@ internal class EditorView(val state: CodeEditorState) : DocumentChangeListener {
     fun rowAt(y: Float): Int {
         val metrics = style?.metrics ?: return 0
         if (lineMap.totalRows == 0) return 0
-        return floor((y + scroll.scrollY - metrics.paddingTop) / metrics.lineHeight).toInt().coerceIn(0, lineMap.totalRows - 1)
+        val line = lineMap.lineAtY(y + scroll.scrollY - metrics.paddingTop, metrics.lineHeight)
+        val rowInLine = floor((y + scroll.scrollY - contentTop(line, metrics)) / metrics.lineHeight).toInt()
+        return lineMap.firstRowOf(line) + rowInLine.coerceIn(0, (lineMap.rowsOf(line) - 1).coerceAtLeast(0))
+    }
+
+    /**
+     * Rows from the caret at [offset] to where it is a view further down, or up for a negative
+     * [direction]: a view's height less one row, which zones on the way take their part of.
+     */
+    fun pageRows(offset: Int, direction: Int): Int {
+        val rows = (visibleRows - 1).coerceAtLeast(1)
+        if (zones.isEmpty) return rows * direction
+        val caret = caretRect(offset)
+        val lineHeight = style?.metrics?.lineHeight ?: return rows * direction
+        val there = rowAt(caret.center.y + rows * lineHeight * direction) - rowAt(caret.center.y)
+        return if (direction < 0) there.coerceAtMost(-1) else there.coerceAtLeast(1)
+    }
+
+    /** The height of every row and zone, in pixels, for what maps the whole text onto its own height. */
+    val textHeight: Int get() = ((style?.metrics?.lineHeight ?: 0f) * lineMap.totalRows + lineMap.totalExtra).toInt()
+
+    /** [rowsOfLines] in pixels from the top of the first row, zones included. */
+    fun extentOfLines(firstLine: Int, lastLine: Int): Pair<Int, Int> {
+        val metrics = style?.metrics ?: return 0 to 0
+        val (_, end) = rowsOfLines(firstLine, lastLine)
+        val count = lineMap.lineCount
+        if (count == 0) return 0 to 0
+        val from = contentTop(lineMap.visibleLineAtOrBefore(firstLine.coerceIn(0, count - 1)), metrics) - metrics.paddingTop
+        val to = if (end >= lineMap.totalRows) textHeight.toFloat() else rowTop(end - 1, metrics) + metrics.lineHeight - metrics.paddingTop
+        return from.toInt() to max(from, to).toInt()
     }
 
     /** Viewport x [x] in text coordinates, as [caretX] and [verticalMove] take it. */

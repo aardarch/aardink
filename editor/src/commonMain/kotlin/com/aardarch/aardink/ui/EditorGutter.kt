@@ -63,6 +63,10 @@ internal val DIFF_ACTION_WIDTH = 12.dp
 internal val FOLD_LANE_WIDTH = 16.dp
 internal val ANNOTATION_LANE_WIDTH = 12.dp
 
+/** The glyphs' lane, and the most a glyph takes of it. */
+internal val GLYPH_LANE_WIDTH = 18.dp
+internal val GLYPH_SIZE = 14.dp
+
 /** Breathing room between the rightmost lane and the start of the line-number text. */
 private val LANE_TO_NUMBER_GAP = 2.dp
 
@@ -90,24 +94,27 @@ internal fun rememberGutterWidth(
     density: Density,
     textMeasurer: TextMeasurer,
     textStyle: TextStyle,
-): Dp = remember(lineCount, hasDiffLane, hasDiffActions, hasFoldLane, hasAnnotationLane, showLineNumbers, density, textStyle) {
-    val digits = lineCount.toString().length.coerceAtLeast(EditorDefaults.GUTTER_MIN_DIGITS)
-    with(density) {
-        val numbersWidth = if (showLineNumbers) {
-            textMeasurer.measure("0".repeat(digits), textStyle).size.width.toDp().value
-        } else {
-            0f
+    hasGlyphLane: Boolean = false,
+): Dp =
+    remember(lineCount, hasGlyphLane, hasDiffLane, hasDiffActions, hasFoldLane, hasAnnotationLane, showLineNumbers, density, textStyle) {
+        val digits = lineCount.toString().length.coerceAtLeast(EditorDefaults.GUTTER_MIN_DIGITS)
+        with(density) {
+            val numbersWidth = if (showLineNumbers) {
+                textMeasurer.measure("0".repeat(digits), textStyle).size.width.toDp().value
+            } else {
+                0f
+            }
+            val lanesExtra = (if (hasDiffLane) DIFF_LANE_WIDTH.value else 0f) +
+                (if (hasDiffLane && hasDiffActions) DIFF_ACTION_WIDTH.value else 0f) +
+                (if (hasFoldLane) FOLD_LANE_WIDTH.value else 0f) +
+                (if (hasAnnotationLane) ANNOTATION_LANE_WIDTH.value else 0f) +
+                (if (hasGlyphLane) GLYPH_LANE_WIDTH.value else 0f)
+            val hasAnyLane = hasGlyphLane || hasDiffLane || hasFoldLane || hasAnnotationLane
+            val laneToNumberGap = if (showLineNumbers && hasAnyLane) LANE_TO_NUMBER_GAP.value else 0f
+            val totalDp = numbersWidth + EditorDefaults.gutterPaddingHorizontal.value * 2 + lanesExtra + laneToNumberGap
+            totalDp.dp
         }
-        val lanesExtra = (if (hasDiffLane) DIFF_LANE_WIDTH.value else 0f) +
-            (if (hasDiffLane && hasDiffActions) DIFF_ACTION_WIDTH.value else 0f) +
-            (if (hasFoldLane) FOLD_LANE_WIDTH.value else 0f) +
-            (if (hasAnnotationLane) ANNOTATION_LANE_WIDTH.value else 0f)
-        val hasAnyLane = hasDiffLane || hasFoldLane || hasAnnotationLane
-        val laneToNumberGap = if (showLineNumbers && hasAnyLane) LANE_TO_NUMBER_GAP.value else 0f
-        val totalDp = numbersWidth + EditorDefaults.gutterPaddingHorizontal.value * 2 + lanesExtra + laneToNumberGap
-        totalDp.dp
     }
-}
 
 // ── Annotation kinds ──────────────────────────────────────────────────────────
 

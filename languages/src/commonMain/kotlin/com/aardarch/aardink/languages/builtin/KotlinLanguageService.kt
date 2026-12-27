@@ -37,7 +37,7 @@ import com.aardarch.aardink.languages.internal.kotlin.KotlinCatalogue
  */
 public object KotlinLanguageService : BaseLanguageService() {
 
-    override val triggerCharacters: Set<Char> = setOf('.', '(', ':', '@', '<', ' ', '"')
+    override val triggerCharacters: Set<Char> = setOf('.', '(', ':', '@', '<', '"')
 
     private val stdlibMethods = listOf(
         "map { }" to "Transforms elements in collection",
@@ -375,7 +375,9 @@ public object KotlinLanguageService : BaseLanguageService() {
     override suspend fun completions(document: CodeDocument, cursorOffset: Int): List<CompletionItem> {
         val text = document.text
         val clampedOffset = cursorOffset.coerceIn(0, text.length)
-        val textBefore = text.take(clampedOffset).trimEnd()
+        val written = text.take(clampedOffset)
+        if (endsInComment(written)) return emptyList()
+        val textBefore = written.trimEnd()
 
         // 1. Dot completions
         if (textBefore.endsWith(".")) {
@@ -668,6 +670,41 @@ public object KotlinLanguageService : BaseLanguageService() {
             }
         }
         return -1
+    }
+
+    /** Whether the end of [text] is inside a comment, one opened within a string not being one. */
+    private fun endsInComment(text: String): Boolean {
+        var i = 0
+        while (i < text.length) {
+            when {
+                text.startsWith("//", i) -> {
+                    i = text.indexOf('\n', i)
+                    if (i < 0) return true
+                }
+
+                text.startsWith("/*", i) -> {
+                    i = endOfBlockComment(text, i)
+                    if (i < 0) return true
+                }
+
+                text.startsWith(RAW_STRING_QUOTE, i) -> {
+                    val close = text.indexOf(RAW_STRING_QUOTE, i + RAW_STRING_QUOTE.length)
+                    if (close < 0) return false
+                    i = close + RAW_STRING_QUOTE.length
+                }
+
+                text[i] == '"' -> {
+                    i++
+                    while (i < text.length && text[i] != '"' && text[i] != '\n') i += if (text[i] == '\\') 2 else 1
+                    i++
+                }
+
+                text[i] == '\'' -> i = maxOf(endOfCharLiteral(text, i), i + 1)
+
+                else -> i++
+            }
+        }
+        return false
     }
 
     /** Index just past the single-line string or char literal opening at [start], or the line end. */

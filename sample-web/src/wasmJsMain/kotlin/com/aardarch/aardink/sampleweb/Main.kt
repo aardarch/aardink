@@ -58,6 +58,7 @@ private class Harness {
     private val status = element<HTMLElement>("status")
 
     private lateinit var editor: AardinkEditorHandle
+    private var second: AardinkEditorHandle? = null
     private var diff: AardinkDiffHandle? = null
 
     fun start() {
@@ -71,9 +72,14 @@ private class Harness {
         showStats(SAMPLE_KOTLIN)
 
         listOf(language, theme, wordWrap, showGutter, readOnly, structure).forEach { control ->
-            control.addEventListener("change", { AardinkWeb.updateOptions(editor, currentOptions()) })
+            control.addEventListener("change", {
+                AardinkWeb.updateOptions(editor, currentOptions())
+                second?.let { AardinkWeb.updateOptions(it, currentOptions()) }
+            })
         }
         element<HTMLButtonElement>("diff").addEventListener("click", { toggleDiff() })
+        element<HTMLButtonElement>("split").addEventListener("click", { toggleSplit() })
+        element<HTMLButtonElement>("comment").addEventListener("click", { addComment() })
         element<HTMLButtonElement>("load-large").addEventListener("click", { loadLargeFile() })
         element<HTMLButtonElement>("stress").addEventListener("click", { mountAndDispose(times = 50) })
     }
@@ -97,6 +103,7 @@ private class Harness {
      * button again goes back. Side by side while the page is wide enough, inline below 900 px.
      */
     private fun toggleDiff() {
+        if (second != null) toggleSplit()
         val shown = diff
         val editorBox = element<HTMLElement>("editor")
         val diffBox = element<HTMLElement>("diff-editor")
@@ -116,6 +123,36 @@ private class Harness {
         val handle = AardinkWeb.mountDiff("diff-editor", original, modified, options, registry)
         AardinkWeb.onDidUpdateDiff(handle) { status.textContent = "Diff worked out" }
         diff = handle
+    }
+
+    /** Shows the editor's model in a second editor below it: one text and undo history, two carets. The button again closes it. */
+    private fun toggleSplit() {
+        val box = element<HTMLElement>("split-editor")
+        val shown = second
+        if (shown != null) {
+            AardinkWeb.dispose(shown)
+            second = null
+            box.hidden = true
+            return
+        }
+        if (diff != null) return
+        box.hidden = false
+        second = AardinkWeb.mount("split-editor", AardinkWeb.editorModel(editor), currentOptions())
+    }
+
+    /** Puts a box of the page's own below the caret's line, as a review comment, in a view zone. */
+    private fun addComment() {
+        val box = document.createElement("div") as HTMLElement
+        box.style.cssText =
+            "display: flex; gap: 8px; align-items: center; height: 100%; padding: 0 8px; box-sizing: border-box; background: Canvas"
+        val field = document.createElement("input") as HTMLInputElement
+        field.placeholder = "Comment"
+        field.style.cssText = "flex: 1; min-width: 0"
+        val close = document.createElement("button") as HTMLButtonElement
+        close.textContent = "Close"
+        box.append(field, close)
+        val zone = AardinkWeb.addViewZone(editor, box, AardinkWeb.getPosition(editor).lineNumber, height = 48.0, lines = 1.0)
+        close.addEventListener("click", { AardinkWeb.removeViewZone(editor, zone) })
     }
 
     private fun showStats(text: String) {

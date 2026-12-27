@@ -108,6 +108,23 @@ CtrlCmd+M -> ToggleTabFocusMode
 Escape -> DismissInlineCompletion
 Alt+] -> CycleInlineCompletion(forward=true)
 Alt+[ -> CycleInlineCompletion(forward=false)
+Alt+Up -> MoveLines(down=false)
+Alt+Down -> MoveLines(down=true)
+Shift+Alt+Up -> CopyLines(down=false)
+Shift+Alt+Down -> CopyLines(down=true)
+CtrlCmd+Shift+K -> DeleteLines
+CtrlCmd+Backspace -> DeleteWord(forward=false)
+CtrlCmd+Delete -> DeleteWord(forward=true)
+CtrlCmd+Shift+Backspace -> DeleteWord(forward=false)
+CtrlCmd+Shift+Delete -> DeleteWord(forward=true)
+CtrlCmd+Alt+Up -> AddCursor(below=false)
+CtrlCmd+Alt+Down -> AddCursor(below=true)
+CtrlCmd+D -> AddNextOccurrence
+CtrlCmd+A -> SelectAll
+F3 -> FindNext
+Shift+F3 -> FindPrevious
+F1 -> ShowCommandPalette
+CtrlCmd+Shift+P -> ShowCommandPalette
 """
 
         val MAC = """
@@ -164,6 +181,23 @@ WinCtrl+Shift+M -> ToggleTabFocusMode
 Escape -> DismissInlineCompletion
 Alt+] -> CycleInlineCompletion(forward=true)
 Alt+[ -> CycleInlineCompletion(forward=false)
+Alt+Up -> MoveLines(down=false)
+Alt+Down -> MoveLines(down=true)
+Shift+Alt+Up -> CopyLines(down=false)
+Shift+Alt+Down -> CopyLines(down=true)
+CtrlCmd+Shift+K -> DeleteLines
+Alt+Backspace -> DeleteWord(forward=false)
+Alt+Delete -> DeleteWord(forward=true)
+Alt+Shift+Backspace -> DeleteWord(forward=false)
+Alt+Shift+Delete -> DeleteWord(forward=true)
+CtrlCmd+Alt+Up -> AddCursor(below=false)
+CtrlCmd+Alt+Down -> AddCursor(below=true)
+CtrlCmd+D -> AddNextOccurrence
+CtrlCmd+A -> SelectAll
+F3 -> FindNext
+Shift+F3 -> FindPrevious
+F1 -> ShowCommandPalette
+CtrlCmd+Shift+P -> ShowCommandPalette
 """
     }
 }

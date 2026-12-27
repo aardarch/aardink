@@ -158,6 +158,12 @@ import com.aardarch.aardink.core.LineEnding
  *   [EditorCommand.ToggleTabFocusMode] (Ctrl+M, Ctrl+Shift+M on macOS) switches it while the editor
  *   runs; this sets where it starts, and a new value given later replaces the switched one. Off by
  *   default.
+ * @property placeholder What an empty document shows in place of text, faintly, as Monaco's
+ *   `placeholder`: a hint of what to write. It is not text: nothing selects, copies or reads it.
+ *   Null, the default, shows nothing.
+ * @property readOnlyMessage What a read-only editor says at the caret when typing, deleting or pasting is
+ *   refused, as Monaco's `readOnlyMessage`. Null, the default, says
+ *   [EditorStrings.readOnlyMessage]; an empty one says nothing.
  */
 @Immutable
 public data class EditorOptions(
@@ -208,6 +214,8 @@ public data class EditorOptions(
     val hoverHidingDelayMs: Long = 300,
     val accessibilitySupport: AccessibilitySupport = AccessibilitySupport.Auto,
     val tabFocusMode: Boolean = false,
+    val placeholder: String? = null,
+    val readOnlyMessage: String? = null,
 ) {
     init {
         require(tabSize in 1..16) { "tabSize must be 1..16, was $tabSize" }

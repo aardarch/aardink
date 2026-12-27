@@ -21,7 +21,6 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -49,7 +48,7 @@ import com.aardarch.aardink.core.edit.applyChanges
 import com.aardarch.aardink.core.edit.mapOffset
 import com.aardarch.aardink.core.edit.reapply
 import com.aardarch.aardink.core.edit.revert
-import com.aardarch.aardink.core.text.DocumentChangeListener
+import com.aardarch.aardink.core.text.DocumentChange
 import com.aardarch.aardink.platform.EditorDispatchers
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -95,10 +94,27 @@ import kotlin.time.TimeSource
 public class CodeEditorState(
     initialText: String = "",
     tokenizer: IncrementalTokenizer = PlainTextTokenizer,
-    public val tokenizeDebounceMs: Long = 150L,
-    private val scope: CoroutineScope = CoroutineScope(Dispatchers.Main),
-    public val uri: String? = null,
+    tokenizeDebounceMs: Long = 150L,
+    scope: CoroutineScope = CoroutineScope(Dispatchers.Main),
+    uri: String? = null,
 ) {
+    /**
+     * What this state shares with the document's other views. It comes in through the scope for a view
+     * ([createView]): the public constructor has to stay the primary one, as only a primary constructor
+     * whose parameters all have defaults gets the no-argument constructor the JVM's ABI has.
+     */
+    internal val shared: SharedDocument = (scope as? ViewScope)?.shared
+        ?: SharedDocument(initialText, tokenizer, tokenizeDebounceMs, scope, uri)
+
+    /** Not a scope to launch in: how [createView] hands its document to the constructor. */
+    private class ViewScope(val shared: SharedDocument) : CoroutineScope by shared.scope
+
+    /** Delay (ms) after the last keystroke before incremental tokenization runs. */
+    public val tokenizeDebounceMs: Long get() = shared.tokenizeDebounceMs
+
+    /** The document's URI, or null for a document with no name. */
+    public val uri: String? get() = shared.uri
+
     /**
      * The tokenizer used for syntax highlighting. Defaults to [PlainTextTokenizer].
      *
@@ -106,23 +122,22 @@ public class CodeEditorState(
      * text, selection, and undo history. That is how a host switches the language of an open
      * document.
      */
-    public var tokenizer: IncrementalTokenizer = tokenizer
+    public var tokenizer: IncrementalTokenizer
+        get() = shared.tokenizer
         set(value) {
-            if (value === field) return
-            field = value
+            if (value === shared.tokenizer) return
+            shared.tokenizer = value
             lastTokenizerResult = null
             tokenizerIsIncremental = null
             slowPartialPasses = 0
             scheduleTokenization(debounce = false)
         }
 
-    public val document: CodeDocument = CodeDocument(initialText)
-    internal val tokenStore = TokenStore(document)
+    public val document: CodeDocument get() = shared.document
+    internal val tokenStore: TokenStore get() = shared.tokenStore
 
     /** Bracket depth per line, for bracket-pair colours; kept in step with edits and passes. */
-    internal val brackets = BracketIndex(document, tokenStore).also { index ->
-        tokenStore.onRetokenized = { lines -> if (lines == null) index.invalidateAll() else index.invalidate(lines.first, lines.last) }
-    }
+    internal val brackets: BracketIndex get() = shared.brackets
 
     /**
      * The language service's semantic tokens, a layer over [tokenStore] that a line's layout merges
@@ -130,15 +145,12 @@ public class CodeEditorState(
      * [EditorOptions.semanticHighlighting][com.aardarch.aardink.ui.EditorOptions] is off, so that
      * an edit then costs nothing more than it did without it.
      */
-    internal var semanticStore: TokenStore? = null
+    internal var semanticStore: TokenStore? by shared::semanticStore
         private set
 
     /** Bumped when [semanticStore] changes what any line shows, as [tokenVersion] is for [tokenStore]. */
-    internal var semanticVersion by mutableIntStateOf(0)
+    internal var semanticVersion by shared::semanticVersion
         private set
-
-    /** The language service whose answers [semanticStore] holds, set by the layout. */
-    internal var semanticSource: LanguageService? = null
 
     /**
      * Shows [tokens], the language service's answer about [snapshot], unless an edit overtakes them.
@@ -193,16 +205,16 @@ public class CodeEditorState(
     internal val lineEnding: LineEnding
         get() = lineEndingOverride ?: document.eol
 
-    private val history = UndoHistory()
+    private val history: UndoHistory get() = shared.history
 
     // ── Snapshot-backed observable state ──────────────────────────────────────
 
     /** Incremented every time the document text changes. Triggers recomposition of text-dependent UI. */
-    public var textVersion: Int by mutableIntStateOf(0)
+    public var textVersion: Int by shared::textVersion
         private set
 
     /** Incremented every time the token cache is updated. Triggers recomposition of the syntax overlay. */
-    public var tokenVersion: Int by mutableIntStateOf(0)
+    public var tokenVersion: Int by shared::tokenVersion
         private set
 
     /**
@@ -257,11 +269,11 @@ public class CodeEditorState(
     }
 
     /** Whether [undo] would change anything. Snapshot state: a toolbar button can observe it. */
-    public var canUndo: Boolean by mutableStateOf(false)
+    public var canUndo: Boolean by shared::canUndo
         private set
 
     /** Whether [redo] would change anything. */
-    public var canRedo: Boolean by mutableStateOf(false)
+    public var canRedo: Boolean by shared::canRedo
         private set
 
     /**
@@ -269,11 +281,11 @@ public class CodeEditorState(
      * value the document had at that point. Store it when saving; the document is unchanged since
      * the save exactly while it still equals the stored value, however it got there.
      */
-    public var alternativeVersionId: Long by mutableLongStateOf(0L)
+    public var alternativeVersionId: Long by shared::alternativeVersionId
         private set
 
     /** What the last change to the document was: an edit, an undo, a redo, or a whole new text. */
-    public var lastChangeKind: EditChangeKind by mutableStateOf(EditChangeKind.Flush)
+    public var lastChangeKind: EditChangeKind by shared::lastChangeKind
         private set
 
     /**
@@ -352,7 +364,7 @@ public class CodeEditorState(
     }
 
     /** Bumped by [revalidate]; [CodeEditorLayout][com.aardarch.aardink.ui.CodeEditorLayout] asks again on each. */
-    internal var revalidations by mutableIntStateOf(0)
+    internal var revalidations by shared::revalidations
         private set
 
     /**
@@ -366,7 +378,7 @@ public class CodeEditorState(
     }
 
     /** Bumped by [refreshLanguageFeatures]; the layout asks again for everything it shows from the service. */
-    internal var languageRefreshes by mutableIntStateOf(0)
+    internal var languageRefreshes by shared::languageRefreshes
         private set
 
     /**
@@ -395,35 +407,11 @@ public class CodeEditorState(
     /** Counts requests for the layout showing this state to take the focus; the layout answers each. */
     internal var focusRequests by mutableIntStateOf(0)
 
-    private var contentListeners: List<(List<ContentChange>) -> Unit> = emptyList()
+    private var contentListeners: List<(List<ContentChange>) -> Unit> by shared::contentListeners
     private var selectionListeners: List<(List<TextRange>, SelectionChangeReason) -> Unit> = emptyList()
 
     /** What the document reported since the last time the listeners were told, while any listen. */
-    private val pendingContentChanges = ArrayList<ContentChange>()
-
-    private val contentRecorder = DocumentChangeListener { change ->
-        if (contentListeners.isEmpty()) return@DocumentChangeListener
-        val inserted = if (change.isReset) {
-            document.text
-        } else {
-            document.subSequence(
-                change.offset,
-                change.offset + change.insertedLength,
-            ).toString()
-        }
-        pendingContentChanges += ContentChange(
-            offset = change.offset,
-            deletedLength = change.deletedLength,
-            insertedText = inserted,
-            startLine = change.startLine,
-            startColumn = change.startColumn,
-            oldEndLine = change.startLine + change.removedLines,
-            oldEndColumn = change.oldTailColumn,
-            version = change.version,
-            kind = EditChangeKind.Edit,
-            isReset = change.isReset,
-        )
-    }
+    private val pendingContentChanges: MutableList<ContentChange> get() = shared.pendingContentChanges
 
     /**
      * Calls [listener] after every change to the text with the [ContentChange]s that made it, in
@@ -583,7 +571,7 @@ public class CodeEditorState(
 
     // ── Document symbols ──────────────────────────────────────────────────────
 
-    private val symbolTracker = SymbolTracker()
+    private val symbolTracker: SymbolTracker get() = shared.symbolTracker
 
     /**
      * The document's structure, as the language service of the
@@ -611,10 +599,10 @@ public class CodeEditorState(
 
     // ── Decorations ───────────────────────────────────────────────────────────
 
-    private val decorationOwners = LinkedHashMap<String, DecorationTracker>()
+    private val decorationOwners: LinkedHashMap<String, DecorationTracker> get() = shared.decorationOwners
 
     /** Bumped when an owner is added or removed; each owner's list is snapshot state of its own. */
-    private var decorationOwnersVersion by mutableIntStateOf(0)
+    private var decorationOwnersVersion by shared::decorationOwnersVersion
 
     /**
      * Shows [decorations] for [owner] (a name of the host's choosing: `"assistant"`, `"preview"`),
@@ -657,16 +645,8 @@ public class CodeEditorState(
         if (tracker.hasInline) inlineChanged()
     }
 
-    /**
-     * Moves every owner's decorations with an edit. One listener, added before any view can be, so
-     * that what a view asks of [forEachInlineDecoration] while it splices its rows is already moved.
-     */
-    private val decorationMover = DocumentChangeListener { change ->
-        for (tracker in decorationOwners.values) tracker.onDocumentChange(change)
-    }
-
     /** Told when what is part of a line's layout changes, other than by an edit moving it. */
-    internal var inlineListeners: List<() -> Unit> = emptyList()
+    internal var inlineListeners: List<() -> Unit> by shared::inlineListeners
 
     private fun inlineChanged() = inlineListeners.forEach { it() }
 
@@ -695,10 +675,9 @@ public class CodeEditorState(
         inlineChanged()
     }
 
-    private val lensTracker = OffsetTracker<CodeLens>({ it.offset }, { lens, offset -> lens.copy(offset = offset) })
+    private val lensTracker: OffsetTracker<CodeLens> get() = shared.lensTracker
 
-    private val colorTracker =
-        TrackedRanges<ColorInfo>({ it.range }, { info, range -> info.copy(range = range) }, keepsOneCharacter = false)
+    private val colorTracker: TrackedRanges<ColorInfo> get() = shared.colorTracker
 
     /** The colours in the text the language service found, each shown with a swatch, moved along with the edits since. */
     internal val documentColors: List<ColorInfo> get() = colorTracker.items
@@ -730,7 +709,7 @@ public class CodeEditorState(
     internal val diffRows: Map<Int, List<com.aardarch.aardink.ui.view.Injection>> get() = rowTable
 
     /** [diffRows], changed in place: a patch or an edit within a line touches only its own lines. */
-    private var rowTable = HashMap<Int, List<com.aardarch.aardink.ui.view.Injection>>()
+    private var rowTable by shared::rowTable
 
     /**
      * What runs [EditorCommand.NextChange], [EditorCommand.PreviousChange] and
@@ -740,7 +719,7 @@ public class CodeEditorState(
     internal var diffCommands: ((EditorCommand) -> Boolean)? by mutableStateOf(null)
 
     /** Told which lines' [diffRows] changed, other than by an edit moving them. */
-    internal var diffListeners: List<(lines: List<Int>) -> Unit> = emptyList()
+    internal var diffListeners: List<(lines: List<Int>) -> Unit> by shared::diffListeners
 
     /** Shows [rows] in place of those before. */
     internal fun publishDiffRows(rows: Map<Int, List<com.aardarch.aardink.ui.view.Injection>>) {
@@ -772,38 +751,6 @@ public class CodeEditorState(
         diffListeners.forEach { it(changed) }
     }
 
-    private val diffRowMover = DocumentChangeListener { change ->
-        if (rowTable.isEmpty()) return@DocumentChangeListener
-        if (change.isReset) {
-            rowTable = HashMap()
-            return@DocumentChangeListener
-        }
-        if (change.lineDelta == 0 && change.removedLines == 0) {
-            // Typing within a line: only that line's rows can change, and no other line moves.
-            val rows = rowTable[change.startLine] ?: return@DocumentChangeListener
-            val kept = rows.filter { it.isRowAbove }
-            when {
-                kept.size == rows.size -> Unit
-                kept.isEmpty() -> rowTable.remove(change.startLine)
-                else -> rowTable[change.startLine] = kept
-            }
-            return@DocumentChangeListener
-        }
-        val replacedEnd = change.startLine + change.removedLines
-        val moved = HashMap<Int, List<com.aardarch.aardink.ui.view.Injection>>(diffRows.size)
-        for ((line, rows) in diffRows) {
-            when {
-                line < change.startLine -> moved[line] = rows
-
-                line > replacedEnd -> moved[line + change.lineDelta] = rows
-
-                // Rows above the first changed line stay with it; any others there went with the text.
-                line == change.startLine -> rows.filter { it.isRowAbove }.takeIf { it.isNotEmpty() }?.let { moved[line] = it }
-            }
-        }
-        rowTable = moved
-    }
-
     /** Told which lines' ghost text changed, other than by an edit moving it. */
     internal var ghostListeners: List<(lines: List<Int>) -> Unit> = emptyList()
 
@@ -821,11 +768,25 @@ public class CodeEditorState(
         return primary.end.takeIf { !readOnly && snippet == null && selections.isSingle && primary.collapsed }
     }
 
-    /** Every owner's decorations, in order of where they start: what the view draws. */
+    /** The other places of the symbol at this view's caret, highlighted in it alone. */
+    private val occurrenceTracker = DecorationTracker()
+
+    /** Highlights [decorations] in this view, in place of those before. */
+    internal fun showOccurrences(decorations: List<Decoration>) {
+        if (decorations.isNotEmpty() || occurrenceTracker.items.isNotEmpty()) occurrenceTracker.replace(decorations)
+    }
+
+    /** Every owner's decorations and this view's occurrences, in order of where they start: what the view draws. */
     internal val shownDecorations: List<Decoration> by derivedStateOf {
         decorationOwnersVersion
-        val all = decorationOwners.values.flatMap { it.items }
+        val all = decorationOwners.values.flatMap { it.items } + occurrenceTracker.items
         all.sortedBy { it.range.first }
+    }
+
+    /** [shownDecorations] without those the editor sets itself. */
+    internal val hostDecorations: List<Decoration> by derivedStateOf {
+        decorationOwnersVersion
+        decorationOwners.filterKeys { !it.startsWith(EDITOR_OWNER_PREFIX) }.values.flatMap { it.items }.sortedBy { it.range.first }
     }
 
     // ── Commands ──────────────────────────────────────────────────────────────
@@ -836,6 +797,18 @@ public class CodeEditorState(
     /** Runs the commands that need a layout; set by the layout showing this state, null while none does. */
     internal var uiCommandHandler: ((EditorCommand) -> Boolean)? = null
 
+    /** What [leaveByTab] asks: the layout showing this state, while there is one. */
+    internal var tabLeaveHandler: (() -> Boolean)? = null
+
+    /**
+     * Whether Tab moves focus out of the text now (`EditorOptions.tabFocusMode`, or as
+     * [EditorCommand.ToggleTabFocusMode] left it), for a host that has to move the focus itself: a web
+     * page, whose own Tab Compose keeps from it. When it does, the completion list closes, as the text
+     * is about to be left.
+     */
+    @InternalAardinkApi
+    public fun leaveByTab(): Boolean = tabLeaveHandler?.invoke() ?: false
+
     /** The layout's commands it can run now (its language service formats, its folds fold...); set by it. */
     internal var uiCommandsAvailable by mutableStateOf<Set<EditorCommand>>(emptySet())
 
@@ -843,8 +816,8 @@ public class CodeEditorState(
      * The commands without parameters that [execute] would run now, for a host's toolbar or menu to
      * enable its buttons by. Snapshot state: reading it in composition recomposes when it changes
      * (after an undo, when the language service changes). [EditorCommand.InsertSnippet],
-     * [EditorCommand.FoldLevel], [EditorCommand.CycleInlineCompletion] and [EditorCommand.Reveal] are
-     * not listed; ask [canExecute].
+     * [EditorCommand.FoldLevel], [EditorCommand.MoveLines] and the others with a parameter are not
+     * listed; ask [canExecute].
      */
     public val availableCommands: Set<EditorCommand>
         get() = buildSet {
@@ -856,9 +829,10 @@ public class CodeEditorState(
                 if (tokenizer.commentSyntax?.blockStart != null) add(EditorCommand.BlockComment)
                 addAll(listOf(EditorCommand.JoinLines, EditorCommand.UpperCase, EditorCommand.LowerCase))
                 addAll(listOf(EditorCommand.TrimTrailingWhitespace, EditorCommand.InsertLineBelow, EditorCommand.InsertLineAbove))
+                addAll(listOf(EditorCommand.DeleteLines, EditorCommand.Indent, EditorCommand.Outdent))
                 if (inlineCompletions.shown != null) add(EditorCommand.AcceptInlineCompletion)
             }
-            add(EditorCommand.SelectAllOccurrences)
+            addAll(listOf(EditorCommand.SelectAll, EditorCommand.SelectAllOccurrences, EditorCommand.AddNextOccurrence))
             add(EditorCommand.ExpandSelection)
             addAll(listOf(EditorCommand.SelectLine, EditorCommand.CursorsAtLineEnds, EditorCommand.SkipOccurrence))
             addAll(listOf(EditorCommand.ChangeAllOccurrences, EditorCommand.JumpToBracket))
@@ -872,7 +846,8 @@ public class CodeEditorState(
     public fun canExecute(command: EditorCommand): Boolean = when (command) {
         is EditorCommand.InsertSnippet -> !readOnly
         is EditorCommand.FoldLevel -> command.level >= 1 && EditorCommand.FoldAll in uiCommandsAvailable
-        is EditorCommand.SortLines -> !readOnly
+        is EditorCommand.SortLines, is EditorCommand.MoveLines, is EditorCommand.CopyLines, is EditorCommand.DeleteWord -> !readOnly
+        is EditorCommand.AddCursor -> uiCommandHandler != null
         is EditorCommand.ScrollLines -> uiCommandHandler != null
         is EditorCommand.ScrollTo -> uiCommandHandler != null
         is EditorCommand.Reveal -> uiCommandHandler != null
@@ -934,6 +909,28 @@ public class CodeEditorState(
             EditorCommand.InsertLineAbove -> insertLine(above = true)
 
             EditorCommand.SelectLine -> selectLine()
+
+            is EditorCommand.MoveLines -> moveLines(up = !command.down)
+
+            is EditorCommand.CopyLines -> copyLines(command.down)
+
+            EditorCommand.DeleteLines -> deleteLines()
+
+            is EditorCommand.DeleteWord -> if (command.forward) deleteRight(word = true) else deleteLeft(word = true)
+
+            EditorCommand.AddNextOccurrence -> addNextOccurrence()
+
+            EditorCommand.SelectAll -> true.also { selectAll() }
+
+            EditorCommand.Indent -> textVersion.let { before ->
+                indentSelection()
+                textVersion != before
+            }
+
+            EditorCommand.Outdent -> textVersion.let { before ->
+                outdentSelection()
+                textVersion != before
+            }
 
             EditorCommand.AcceptInlineCompletion -> acceptInlineCompletion()
 
@@ -1007,6 +1004,7 @@ public class CodeEditorState(
         // A new document, not an edit: highlight it with a full pass.
         lastTokenizerResult = null
         history.clear()
+        shared.moveOthers(this)
         val moved = placeSelections(SelectionSet.caret(0))
         lastChangeKind = EditChangeKind.Flush
         refreshHistoryState()
@@ -1110,6 +1108,7 @@ public class CodeEditorState(
     }
 
     private fun afterHistoryStep(selections: SelectionSet, kind: EditChangeKind) {
+        shared.moveOthers(this)
         endSnippet()
         val moved = placeSelections(selections.clampedTo(document.length))
         lastChangeKind = kind
@@ -1144,17 +1143,30 @@ public class CodeEditorState(
     }
 
     /** Whether [offset] is code rather than inside a string or a comment, as the tokens have it. */
-    internal fun isCode(offset: Int): Boolean {
+    internal fun isCode(offset: Int): Boolean = tokenTypeAt(offset)?.isCommentOrString != true
+
+    /** The type of the token over the character at [offset], as of the last pass; null for none. */
+    private fun tokenTypeAt(offset: Int): TokenType? {
         val (line, column) = document.offsetToLineCol(offset)
         val runs = tokenStore.lineTokens(line)
         for (i in 0 until runs.size) {
             if (runs.start(i) > column) break
-            if (column < runs.end(i)) {
-                val type = runs.types[i]
-                return !type.isCommentOrString
-            }
+            if (column < runs.end(i)) return runs.types[i]
         }
-        return true
+        return null
+    }
+
+    /**
+     * The type of the token a character just typed at [offset] is in. The tokens alone cannot say:
+     * they wait for a pause in typing, and until then a character at the end of a comment is outside
+     * it. So the waiting pass is run now, unless it would be a long one, as VS Code does.
+     */
+    internal suspend fun typedTokenType(offset: Int): TokenType? {
+        if (document.dirtyLines != null && !nextPassIsLong) {
+            scheduleTokenization(debounce = false)
+            tokenizationJob?.join()
+        }
+        return tokenTypeAt(offset)
     }
 
     /** The bracket pair the primary caret touches, or null. */
@@ -1324,6 +1336,7 @@ public class CodeEditorState(
                 after = moved
             }
         }
+        shared.editedBy(this)
         history.record(kind, applied, before, after)
         afterEdit(after, external)
         return true
@@ -1431,6 +1444,7 @@ public class CodeEditorState(
 
     /** What every edit ends with: the selections placed, history state and versions updated, tokenization scheduled. */
     private fun afterEdit(selections: SelectionSet, external: Boolean) {
+        shared.moveOthers(this)
         val moved = placeSelections(selections, external)
         lastChangeKind = EditChangeKind.Edit
         refreshHistoryState()
@@ -1644,6 +1658,7 @@ public class CodeEditorState(
         }
         val primaryChange = changes.firstOrNull { it.start <= primary.min && it.end >= primary.max } ?: changes.first()
         val kind = if (composing) EditKind.Composing else kindOfInput(primaryChange, before)
+        shared.editedBy(this)
         history.record(kind, applied, before, after)
         afterEdit(after, external = false)
         compositionMirror?.let {
@@ -1783,9 +1798,20 @@ public class CodeEditorState(
     }
 
     /** Pastes [text] at every selection; see [EditingCommands.paste] for [wholeLines] and spreading lines. */
-    internal fun paste(text: String, wholeLines: Boolean = false): Boolean {
-        val edit = EditingCommands.paste(document, currentSelections(), text, wholeLines, lineEnding) ?: return false
-        return applyChanges(edit.changes, EditKind.Other) { edit.selectionsAfter }.also { inlineCompletions.askAgain() }
+    internal fun paste(text: String, wholeLines: Boolean = false): Boolean = pasteRanges(text, wholeLines).isNotEmpty()
+
+    /** [paste], returning the characters each caret's paste became, in document order; none when nothing was pasted. */
+    internal fun pasteRanges(text: String, wholeLines: Boolean = false): List<IntRange> {
+        val edit = EditingCommands.paste(document, currentSelections(), text, wholeLines, lineEnding) ?: return emptyList()
+        val pasted = applyChanges(edit.changes, EditKind.Other) { edit.selectionsAfter }
+        inlineCompletions.askAgain()
+        if (!pasted) return emptyList()
+        var shift = 0
+        return edit.changes.map { change ->
+            val start = change.start + shift
+            shift += change.text.length - (change.end - change.start)
+            start until start + change.text.length
+        }
     }
 
     /** Ctrl+A. */
@@ -1813,14 +1839,14 @@ public class CodeEditorState(
      * the single event loop on wasmJs. Tests override it with a test dispatcher to keep work on
      * the test scheduler; hosts rarely need to.
      */
-    public var computeDispatcher: CoroutineDispatcher = EditorDispatchers.compute
+    public var computeDispatcher: CoroutineDispatcher by shared::computeDispatcher
 
     /**
      * Whether [computeDispatcher] shares a thread with the UI, which is what switches on the
      * [EditorLimits] guards. Mirrors [EditorDispatchers.computeIsMainThread]; tests flip it to
      * exercise the wasmJs paths on the JVM.
      */
-    internal var computeOnMainThread: Boolean = EditorDispatchers.computeIsMainThread
+    internal var computeOnMainThread: Boolean by shared::computeOnMainThread
 
     /**
      * True when the document is too large to tokenize or fold on this platform at all (see
@@ -1829,15 +1855,14 @@ public class CodeEditorState(
     internal val exceedsAnalysisLimit: Boolean
         get() = computeOnMainThread && document.length > EditorLimits.plainTextFallbackChars
 
-    private var tokenizationJob: Job? = null
-    private val tokenizationScope = scope
+    private var tokenizationJob: Job? by shared::tokenizationJob
 
     /**
      * The list the tokenizer returned from its last pass over this document, passed back to it as
      * `previousTokens`: the built-in tokenizers recognise their own result and rescan only what
      * changed since. Null until a pass completes, and after [loadText] or a new [tokenizer].
      */
-    private var lastTokenizerResult: List<Token>? = null
+    private var lastTokenizerResult: List<Token>? by shared::lastTokenizerResult
 
     /**
      * On a single-threaded host, whether [IncrementalTokenizer.tokenizeLines] is cheap for this
@@ -1847,29 +1872,25 @@ public class CodeEditorState(
      * One slow call is not enough: the first ones after a mount run while the browser is still
      * compiling the code, and a collection can land in any, and giving up is for the document's life.
      */
-    private var tokenizerIsIncremental: Boolean? = null
+    private var tokenizerIsIncremental: Boolean? by shared::tokenizerIsIncremental
 
     /** Partial passes in a row that took longer than [SLOW_PARTIAL_PASS_MS]. */
-    private var slowPartialPasses = 0
+    private var slowPartialPasses by shared::slowPartialPasses
 
     /**
      * The document lines on screen, reported by the layout. Highlighted first when a large
      * document is tokenized from scratch on a single-threaded host.
      */
-    internal var visibleLines: IntRange? = null
+    internal var visibleLines: IntRange? by shared::visibleLines
 
     init {
-        document.addChangeListener(contentRecorder)
-        document.addChangeListener(symbolTracker)
-        document.addChangeListener(decorationMover)
-        document.addChangeListener(diffRowMover)
         document.addChangeListener(hintTracker)
-        document.addChangeListener(lensTracker)
-        document.addChangeListener(colorTracker)
+        document.addChangeListener(occurrenceTracker)
         document.addChangeListener(inlineCompletions)
+        shared.views += this
         // Tokenize the initial document so consumers see syntax highlighting on first frame
         // without having to type a character first.
-        if (document.length > 0) scheduleTokenization(debounce = false)
+        if (shared.views.size == 1 && document.length > 0) scheduleTokenization(debounce = false)
     }
 
     /**
@@ -1888,11 +1909,16 @@ public class CodeEditorState(
      */
     private fun scheduleTokenization(debounce: Boolean) {
         tokenizationJob?.cancel()
-        tokenizationJob = tokenizationScope.launch {
+        tokenizationJob = shared.scope.launch {
             if (debounce && tokenizeDebounceMs > 0) delay(tokenizeDebounceMs)
             runTokenization()
         }
     }
+
+    /** Whether the next pass goes over a whole large document, in slices, on the UI's thread. */
+    private val nextPassIsLong: Boolean
+        get() = computeOnMainThread && document.length > EditorLimits.cooperativeTokenizeThresholdChars &&
+            (lastTokenizerResult == null || tokenizerIsIncremental == false)
 
     private suspend fun runTokenization() {
         if (exceedsAnalysisLimit) {
@@ -1968,6 +1994,62 @@ public class CodeEditorState(
         if (document.version != version) return
         tokenStore.merge(lines, provisional)
         tokenVersion++
+    }
+
+    // ── Views of one document ─────────────────────────────────────────────────
+
+    private val isView = scope is ViewScope
+
+    /**
+     * Another view of this state's document, for a split editor: give each its own
+     * [CodeEditorLayout][com.aardarch.aardink.ui.CodeEditorLayout], with a [FoldState] of its own.
+     *
+     * The text, its undo history, tokens, symbols, diagnostics, decorations and content listeners are the
+     * document's, so what one view does to them shows in the other. Selections, scroll, focus, navigation,
+     * snippets, inline completions and [saveViewState] are each view's. Undo in either view undoes the last
+     * edit, wherever it was made, and places the selections in the view that asked.
+     *
+     * Both layouts should have the same language service, which one of them then asks for both. A
+     * language server follows the document through any one of its views: attach it to one, once.
+     *
+     * The new view starts with this one's selections. The document keeps it until [closeView], so call that
+     * when its layout is gone.
+     */
+    @ExperimentalAardinkApi
+    public fun createView(): CodeEditorState = CodeEditorState(scope = ViewScope(shared)).also { it.applySelections(currentSelections()) }
+
+    /**
+     * Ends a view from [createView]: it follows no edit from then on, and is not to be shown again. The
+     * document and its other views go on. Does nothing on a state that [createView] did not make.
+     */
+    @ExperimentalAardinkApi
+    public fun closeView() {
+        if (!isView) return
+        endSnippet()
+        document.removeChangeListener(hintTracker)
+        document.removeChangeListener(occurrenceTracker)
+        document.removeChangeListener(inlineCompletions)
+        shared.views -= this
+        shared.lensesWaiting -= this
+    }
+
+    /** Another view made [changes]: this one's selections stay on their text, and what hangs on the old text goes. */
+    internal fun followOtherView(changes: List<DocumentChange>) {
+        val before = selectionSet
+        val moved = before.map { offset -> changes.fold(offset) { at, change -> change.moved(at) } }.clampedTo(document.length)
+        selectionSet = moved
+        cursorHistory = emptyList()
+        leaveSnippetIfOutside()
+        inlineCompletions.afterEdit(true)
+        externalEditVersion++
+        if (moved != before) emitSelectionChange(SelectionChangeReason.Edit)
+    }
+
+    private fun DocumentChange.moved(at: Int): Int = when {
+        isReset -> 0
+        at <= offset -> at
+        at < offset + deletedLength -> offset
+        else -> at + insertedLength - deletedLength
     }
 
     // ── Internal helpers ──────────────────────────────────────────────────────

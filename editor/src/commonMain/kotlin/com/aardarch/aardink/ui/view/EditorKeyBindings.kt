@@ -41,24 +41,13 @@ internal enum class KeyCommand {
     PageDown,
     DeleteLeft,
     DeleteRight,
-    DeleteWordLeft,
-    DeleteWordRight,
     DeleteToLineStart,
     Enter,
     Indent,
     Outdent,
-    SelectAll,
     Copy,
     Cut,
     Paste,
-    MoveLinesUp,
-    MoveLinesDown,
-    CopyLinesUp,
-    CopyLinesDown,
-    DeleteLines,
-    AddNextOccurrence,
-    AddCursorAbove,
-    AddCursorBelow,
     ColumnSelectLeft,
     ColumnSelectRight,
     ColumnSelectUp,
@@ -67,8 +56,6 @@ internal enum class KeyCommand {
     ColumnSelectPageDown,
     Escape,
     FormatDocument,
-    FindNext,
-    FindPrevious,
     SelectAllMatches,
 }
 
@@ -77,8 +64,7 @@ internal data class KeyBinding(val command: KeyCommand, val select: Boolean = fa
 
 /**
  * The editor's fixed keys, as a table: moving the caret and selecting, deleting, typing's own keys
- * (Enter, Tab, Escape), the clipboard, line moves and copies, and the find panel's keys, as VS
- * Code binds them, with Cmd for Ctrl on macOS and macOS's own movement keys (Option+arrows by word,
+ * (Enter, Tab, Escape), and the clipboard, as VS Code binds them, with Cmd for Ctrl on macOS and macOS's own movement keys (Option+arrows by word,
  * Cmd+arrows to line and document ends). The keys that run public commands are data instead:
  * [com.aardarch.aardink.ui.EditorKeyBindings], which a host overrides.
  *
@@ -131,17 +117,8 @@ internal object KeyTable {
             Key.DirectionUp, Key.DirectionDown -> {
                 val up = event.key == Key.DirectionUp
                 when {
-                    // Ctrl+Alt (Cmd+Option on macOS): a caret on the line above or below as well.
-                    primary && alt && !shift -> KeyBinding(if (up) KeyCommand.AddCursorAbove else KeyCommand.AddCursorBelow)
-
                     isMac && meta && !alt -> move(if (up) KeyCommand.DocumentStart else KeyCommand.DocumentEnd)
-
-                    alt && !primary && shift -> KeyBinding(if (up) KeyCommand.CopyLinesUp else KeyCommand.CopyLinesDown)
-
-                    alt && !primary -> KeyBinding(if (up) KeyCommand.MoveLinesUp else KeyCommand.MoveLinesDown)
-
                     plain -> move(if (up) KeyCommand.LineUp else KeyCommand.LineDown)
-
                     else -> null
                 }
             }
@@ -164,14 +141,12 @@ internal object KeyTable {
 
             Key.Backspace -> when {
                 isMac && meta -> KeyBinding(KeyCommand.DeleteToLineStart)
-                word -> KeyBinding(KeyCommand.DeleteWordLeft)
                 !alt && !primary -> KeyBinding(KeyCommand.DeleteLeft)
                 else -> null
             }
 
             Key.Delete -> when {
                 !isMac && shift && plain -> KeyBinding(KeyCommand.Cut)
-                word -> KeyBinding(KeyCommand.DeleteWordRight)
                 !alt && !primary -> KeyBinding(KeyCommand.DeleteRight)
                 else -> null
             }
@@ -196,12 +171,6 @@ internal object KeyTable {
 
             Key.Escape -> if (plain && !shift) KeyBinding(KeyCommand.Escape) else null
 
-            Key.F3 -> when {
-                shift && !alt && !primary -> KeyBinding(KeyCommand.FindPrevious)
-                plain && !shift -> KeyBinding(KeyCommand.FindNext)
-                else -> null
-            }
-
             Key.F -> when {
                 shift && alt && !primary -> KeyBinding(KeyCommand.FormatDocument)
                 else -> null
@@ -213,12 +182,9 @@ internal object KeyTable {
 
     /** Cmd/Ctrl chords on letters and punctuation. */
     private fun chord(key: Key, shift: Boolean): KeyBinding? = when (key) {
-        Key.A -> if (shift) null else KeyBinding(KeyCommand.SelectAll)
         Key.C -> if (shift) null else KeyBinding(KeyCommand.Copy)
         Key.X -> if (shift) null else KeyBinding(KeyCommand.Cut)
         Key.V -> if (shift) null else KeyBinding(KeyCommand.Paste)
-        Key.K -> if (shift) KeyBinding(KeyCommand.DeleteLines) else null
-        Key.D -> if (shift) null else KeyBinding(KeyCommand.AddNextOccurrence)
         else -> null
     }
 }

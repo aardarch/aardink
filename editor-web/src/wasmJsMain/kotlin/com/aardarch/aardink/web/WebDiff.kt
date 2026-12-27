@@ -26,9 +26,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.unit.dp
 import com.aardarch.aardink.InternalAardinkApi
 import com.aardarch.aardink.core.CodeDocument
@@ -134,13 +136,17 @@ internal fun DiffContent(diff: AardinkDiffHandle) {
 
     // A focus() made before the editor is on screen is kept until it is, for either side.
     val focusRequester = remember { FocusRequester() }
+    val focusManager = LocalFocusManager.current
     val shown = look.fontFamily != null
     for (side in listOf(original, modified)) {
         val requests = side.focusRequests.intValue
         LaunchedEffect(requests, shown) {
             if (!shown || requests <= side.focusesDone) return@LaunchedEffect
             withFrameNanos { }
-            if (runCatching { focusRequester.requestFocus() }.isSuccess) side.focusesDone = requests
+            if (side.state.value.isFocused || runCatching { focusRequester.requestFocus() }.isSuccess) side.focusesDone = requests
+            // That is the first side; the other is a Tab from it, except inline, which has one.
+            if (side === modified && original.state.value.isFocused) focusManager.moveFocus(FocusDirection.Next)
+            focusEditorElement(side)
         }
     }
 

@@ -19,7 +19,7 @@ editor/          # The library module -- the published artifact (com.aardarch:aa
     ui/          # Composables: CodeEditorLayout, EditorOptions, EditorKeyBindings, themes, find panel, popups,
                  #   dialogs, the Markdown renderer and the completion detail pane (internal)
       view/      # The renderer (internal): EditorView (VisualLineMap, LineLayoutCache, LineLayout, OffsetMap),
-                 #   InlineContent (hints, lenses, ghost text), EditorDrawing, EditorController + the fixed
+                 #   InlineContent (hints, lenses, ghost text), ViewZones + EditorZoneLayer (a host's composables), EditorDrawing, EditorController + the fixed
                  #   key table, pointer input, gutter, sticky scroll, minimap
       input/     # Text input (internal): EditorImeAdapter, ImeWindowBuffer
     platform/    # expect declarations -- the ONLY package where expect/actual may live
@@ -36,8 +36,7 @@ languages/       # Built-in language support -- published as com.aardarch:aardin
     DeclarativeGrammar.kt / DeclarativeTokenizer.kt   # Monarch grammars as data, embedding by id (also behind the web's registerLanguage)
     LanguageConfiguration.kt   # VS Code's language-configuration.json: closing pairs, surround, Enter rules
     builtin/     # The tokenizers, folding providers and services a host can name (Kotlin, XML, JSON, TOML, etc.)
-    internal/    # What they are built from: the abstract bases (@InternalAardinkApi), scanners, grammars;
-                 #   and deprecated aliases at the names builtin/ had before 0.16, to remove in 0.17
+    internal/    # What they are built from: the abstract bases (@InternalAardinkApi), scanners, grammars
 
 languages-lsp/   # External Language Server Protocol bridge -- published as com.aardarch:aardink-languages-lsp
   src/commonMain/kotlin/com/aardarch/aardink/languages/lsp/
@@ -113,7 +112,7 @@ cd tools/vite-smoke; pnpm install --force; pnpm smoke   # npm package in a real 
 cd tools/vite-smoke; pnpm test:types   # index.d.ts against index.js and the export template (no Gradle build)
 cd tools/vite-smoke; pnpm build; node checklist.mjs     # Measure web checklist items W-1/3/7/8/10
 cd tools/vite-smoke; pnpm build; node perf.mjs --gate --keys 20   # The web performance gate (CI runs it)
-cd tools/vite-smoke; pnpm build; node perf.mjs --hints --gate     # ... with inlay hints and code lenses; --semantic: a server's semantic tokens
+cd tools/vite-smoke; pnpm build; node perf.mjs --hints --gate     # ... with inlay hints and code lenses; --semantic: a server's semantic tokens; --zones: view zones
 cd tools/vite-smoke; node perf.mjs --hints --lines 60000 --profile   # A CPU profile of the keys (names need a development build)
 cd tools/vite-smoke; node bundle-size.mjs [--record]   # The wasm size ceiling: recorded gzipped size + 2% (after npmPackage)
 ./gradlew :editor:jvmPerfTest                   # The JVM performance gate; writes editor/build/perf-jvm.json
@@ -121,7 +120,7 @@ cd tools/vite-smoke; node bundle-size.mjs [--record]   # The wasm size ceiling: 
 ./gradlew :sample-benchmark:connectedBenchmarkReleaseAndroidTest -Pandroid.testInstrumentationRunnerArguments.androidx.benchmark.enabledRules=Macrobenchmark   # Startup and frame benchmarks, on a device or emulator
 ```
 
-The performance gates: CI runs `perf.mjs --gate` three times (plain, `--hints`, `--semantic`),
+The performance gates: CI runs `perf.mjs --gate` six times (plain, `--hints`, `--semantic`, `--a11y`, `--zones`, `--diff`),
 `bundle-size.mjs`, `:editor:jvmPerfTest`, and, on pull requests, the `android-perf` job, which
 benchmarks `main` and the change on one emulator and fails the change if `tools/android-perf/compare.mjs`
 finds it slower than its tolerance. Timings on a developer machine are informational; CI is the

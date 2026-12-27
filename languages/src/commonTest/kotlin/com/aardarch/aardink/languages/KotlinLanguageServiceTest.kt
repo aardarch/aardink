@@ -22,6 +22,7 @@ import com.aardarch.aardink.languages.builtin.KotlinLanguageService
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class KotlinLanguageServiceTest {
@@ -86,6 +87,23 @@ class KotlinLanguageServiceTest {
         val doc = CodeDocument("@")
         val items = KotlinLanguageService.completions(doc, 1)
         assertTrue(items.any { it.label == "Composable" })
+    }
+
+    @Test
+    fun `a space does not ask for completions`() {
+        assertFalse(' ' in KotlinLanguageService.triggerCharacters)
+    }
+
+    @Test
+    fun `nothing is offered in a comment`() = runTest {
+        for (src in listOf("// see list.", "val a = 1 // note ", "/* one\ntwo.", "/** @", "/* a /* b */ c.", "val c = '\"' // x.")) {
+            assertEquals(emptyList(), KotlinLanguageService.completions(CodeDocument(src), src.length).map { it.label }, src)
+        }
+        // The caret decides, not what follows it.
+        assertEquals(emptyList(), KotlinLanguageService.completions(CodeDocument("/* a. */ b"), 5).map { it.label })
+        for (src in listOf("// note\nlist.", "/* a /* b */ c */ list.", "val u = \"http://x\".", "val r = \"\"\"/* \"\"\".", "a / b.")) {
+            assertTrue(KotlinLanguageService.completions(CodeDocument(src), src.length).any { it.label == "map { }" }, src)
+        }
     }
 
     @Test

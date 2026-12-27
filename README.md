@@ -13,7 +13,7 @@ draws only the lines on screen, so a keystroke costs the same in a 5,000-line fi
 [![minSdk](https://img.shields.io/badge/minSdk-26-brightgreen.svg)](#requirements)
 [![Platforms](https://img.shields.io/badge/platforms-Android%20%7C%20JVM%20%7C%20Wasm-blue.svg)](#requirements)
 
-> **Upgrading?** From 0.15, [`docs/MIGRATION_0.16.md`](docs/MIGRATION_0.16.md); from 0.14,
+> **Upgrading?** From 0.16, [`docs/MIGRATION_0.17.md`](docs/MIGRATION_0.17.md); from 0.15, [`docs/MIGRATION_0.16.md`](docs/MIGRATION_0.16.md); from 0.14,
 > [`docs/MIGRATION_0.15.md`](docs/MIGRATION_0.15.md); from 0.13,
 > [`docs/MIGRATION_0.14.md`](docs/MIGRATION_0.14.md); from 0.12,
 > [`docs/MIGRATION_0.13.md`](docs/MIGRATION_0.13.md); from 0.10 or 0.11,
@@ -61,6 +61,9 @@ draws only the lines on screen, so a keystroke costs the same in a 5,000-line fi
 | Keybindings as data, with the host's overrides; Ctrl+K chords; region markers and indentation folding | ✓ | ✓ | ✓ |
 | Zoom: pinch, Ctrl+wheel, Ctrl+= and Ctrl+-; Material 3 colours from the app's scheme | ✓ | ✓ | ✓ |
 | Diff editor (`CodeDiffEditorLayout`, `createDiffEditor`): side by side or inline, aligned under soft wrap, F7 through the changes, revert and accept, unchanged regions folded | ✓ | ✓ | ✓ |
+| Your own content in the text: view zones between lines, widgets at a place or in a corner, icons in the gutter with clicks (experimental) | ✓ | ✓ | DOM elements |
+| A command palette (F1), with your own entries | with a keyboard | ✓ | ✓ |
+| Two editors on one document, for a split view (experimental) | ✓ | ✓ | `setModel`, `createEditor` |
 | Diff lane against a saved baseline, with deleted lines marked | ✓ | ✓ | ✓ |
 | `TextDiff`: the lines and characters that differ between two texts | ✓ | ✓ | ✓ |
 | VS Code's keyboard shortcuts (Cmd on macOS) | with a keyboard | ✓ | ✓ |
@@ -190,6 +193,24 @@ two sides aligned with filler rows, under soft wrap too. Narrower than 900 dp, o
 `renderSideBySide = false`, it is one editor with the deleted lines as rows above. F7 and Shift+F7
 go through the changes; the gutter's arrow and the context menu revert one. `diff.changes` holds
 the changes, and `TextDiff.compute(a, b)` works them out for any two texts.
+
+### Your own content in the editor
+
+A comment thread below a line, a card at a word, or a button in the corner is a composable you give to
+`EditorWidgets`. It is [experimental](docs/API_STABILITY.md) too.
+
+```kotlin
+val widgets = rememberEditorWidgets()
+CodeEditorLayout(state = state, widgets = widgets)
+
+// In a click handler, say:
+val thread = widgets.addViewZone(state.selection.end) { CommentThread() }
+// later: thread.remove()
+```
+
+The zone gets rows of its own, as high as its content, and stays on its line as the text is edited.
+[`docs/MIGRATION_0.17.md`](docs/MIGRATION_0.17.md#new-a-hosts-own-content) shows breakpoints in the gutter
+and a split view.
 
 ## Using Aardink in a web app
 

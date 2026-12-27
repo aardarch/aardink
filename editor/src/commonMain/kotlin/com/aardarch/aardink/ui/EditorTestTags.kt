@@ -57,6 +57,10 @@ internal object EditorTestTags {
     const val SYMBOL_PICKER = "aardink.symbolPicker"
     const val SYMBOL_PICKER_FIELD = "aardink.symbolPicker.query"
 
+    /** The command palette (F1), and its filter field. */
+    const val COMMAND_PALETTE = "aardink.commandPalette"
+    const val COMMAND_PALETTE_FIELD = "aardink.commandPalette.query"
+
     /** The draggable divider between the two sides of a diff editor. */
     const val DIFF_DIVIDER = "aardink.diffDivider"
 
@@ -69,6 +73,9 @@ internal object EditorTestTags {
 
     /** The screen-reader mode's live region. */
     const val ANNOUNCEMENTS = "aardink.announcements"
+
+    /** What a read-only editor says at the caret when it refuses an edit. */
+    const val READ_ONLY_MESSAGE = "aardink.readOnlyMessage"
 
     /** The accessible diff viewer. */
     const val DIFF_VIEWER = "aardink.diffViewer"
