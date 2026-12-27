@@ -62,6 +62,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The completion list no longer opens on a space in a comment, whatever the language service's trigger characters are.
+- Kotlin: a space does not open the completion list, and nothing is offered in a comment.
+- `quickSuggestions` keeps the list closed in a comment or a string that is being written. It opened at the end of one, until the highlighting caught up.
+- A completion answer that arrives after the list was closed by typing on, deleting or pasting does not open it again.
 - Web: with `tabFocusMode`, or after Ctrl+M, Tab and Shift+Tab leave the editor for the rest of the page. The focus stayed in the editor.
 - Web: Tab into the editor goes to its text, at the caret. It stopped at the canvas, where typing did nothing until the text had been focused once.
 

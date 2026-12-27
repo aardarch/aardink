@@ -124,6 +124,8 @@ import com.aardarch.aardink.core.edit.MinimalEdits
 import com.aardarch.aardink.core.edit.TextNavigator
 import com.aardarch.aardink.core.flattenSymbols
 import com.aardarch.aardink.core.glyphMarks
+import com.aardarch.aardink.core.isComment
+import com.aardarch.aardink.core.isCommentOrString
 import com.aardarch.aardink.core.lineMarks
 import com.aardarch.aardink.platform.PlatformInfo
 import com.aardarch.aardink.ui.view.EditorController
@@ -1459,6 +1461,12 @@ private fun CodeEditorLayoutContent(
                 completionItems = carried
                 completionJob?.cancel()
                 completionJob = coroutineScope.launch {
+                    // A space in a comment is between two words of prose, whatever the service asks
+                    // for. Another character may mean something there, such as a doc comment's `@`.
+                    if (typedChar == ' ' && state.typedTokenType(insertedAt)?.isComment == true) {
+                        showCompletion = false
+                        return@launch
+                    }
                     val items = service.completions(state.document.snapshot(), cursor)
                     allCompletionItems = items
                     completionItems = arrangeCompletions(items, service)
@@ -1478,8 +1486,9 @@ private fun CodeEditorLayoutContent(
                 completionItems = carried
                 completionJob?.cancel()
                 // Quick suggestions open the list on a letter in code; otherwise letters refresh it.
-                val open = currentQuickSuggestions.value && state.isCode(insertedAt)
+                val quick = currentQuickSuggestions.value && !showCompletion
                 completionJob = coroutineScope.launch {
+                    val open = quick && state.typedTokenType(insertedAt)?.isCommentOrString != true
                     val items = service.completions(state.document.snapshot(), cursor)
                     allCompletionItems = items
                     completionItems = arrangeCompletions(items, service)
@@ -1491,7 +1500,11 @@ private fun CodeEditorLayoutContent(
                 }
             }
 
-            else -> showCompletion = false
+            // An answer still on its way was to the text before this character: it must not open the list.
+            else -> {
+                completionJob?.cancel()
+                showCompletion = false
+            }
         }
     }
     val currentHandleSingleCharacterInsert = rememberUpdatedState(handleSingleCharacterInsert)
@@ -1513,6 +1526,7 @@ private fun CodeEditorLayoutContent(
             askFormatOnType(typed)
         } else {
             formatOnTypeJob?.cancel()
+            completionJob?.cancel()
             showCompletion = false
         }
     }

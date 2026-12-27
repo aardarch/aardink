@@ -292,7 +292,8 @@ public interface LanguageService {
 
     /**
      * Characters that should trigger a completion request when typed.
-     * The UI calls [completions] when the character just typed is in this set.
+     * The UI calls [completions] when the character just typed is in this set, except for a space
+     * in a comment.
      */
     public val triggerCharacters: Set<Char>
         get() = setOf('<', '{', ':', '|', '@', '=', '"', ' ')

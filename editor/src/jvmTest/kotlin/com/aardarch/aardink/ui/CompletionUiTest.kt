@@ -22,6 +22,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performKeyInput
@@ -40,6 +41,8 @@ import com.aardarch.aardink.core.Diagnostic
 import com.aardarch.aardink.core.FormattingOptions
 import com.aardarch.aardink.core.HoverDoc
 import com.aardarch.aardink.core.LanguageService
+import com.aardarch.aardink.languages.BuiltInLanguages
+import kotlinx.coroutines.CompletableDeferred
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -47,12 +50,17 @@ import kotlin.test.assertEquals
 class CompletionUiTest {
 
     /** Offers three words anywhere, counting how often it is asked. */
-    private class Words(override val completionsAreIncomplete: Boolean, val items: List<CompletionItem> = WORDS) : LanguageService {
+    private class Words(
+        override val completionsAreIncomplete: Boolean,
+        val items: List<CompletionItem> = WORDS,
+        override val triggerCharacters: Set<Char> = emptySet(),
+        val answer: CompletableDeferred<Unit>? = null,
+    ) : LanguageService {
         var asked = 0
-        override val triggerCharacters: Set<Char> = emptySet()
 
         override suspend fun completions(document: CodeDocument, cursorOffset: Int): List<CompletionItem> {
             asked++
+            answer?.await()
             return items
         }
 
@@ -134,6 +142,72 @@ class CompletionUiTest {
         val state = CodeEditorState("")
         show(state, Words(completionsAreIncomplete = true))
         type("a")
+        onNodeWithTag(EditorTestTags.COMPLETION_LIST).assertDoesNotExist()
+    }
+
+    /** Kotlin whose tokens never catch up by themselves here: what is known of them was asked for. */
+    private fun ComposeUiTest.kotlin(text: String, service: LanguageService, options: EditorOptions = EditorOptions()): CodeEditorState {
+        val state = CodeEditorState(text, BuiltInLanguages.Kotlin.tokenizer, tokenizeDebounceMs = 600_000)
+        show(state, service, options)
+        waitUntil { state.tokenVersion > 0 }
+        state.selection = TextRange(text.length)
+        waitForIdle()
+        return state
+    }
+
+    private fun ComposeUiTest.assertListOpens() {
+        waitUntil { onAllNodesWithTag(EditorTestTags.COMPLETION_LIST).fetchSemanticsNodes().isNotEmpty() }
+    }
+
+    @Test
+    fun `a space in a comment does not open the list, and in code it does`() = runComposeUiTest {
+        val service = Words(completionsAreIncomplete = true, triggerCharacters = setOf(' '))
+        val state = kotlin("val a = 1", service)
+        type(" ")
+        assertListOpens()
+        val asked = service.asked
+        type("//")
+        val tokens = state.tokenVersion
+        type(" ")
+        waitUntil { state.tokenVersion > tokens }
+        waitForIdle()
+        onNodeWithTag(EditorTestTags.COMPLETION_LIST).assertDoesNotExist()
+        assertEquals(asked, service.asked, "not asked in the comment")
+    }
+
+    @Test
+    fun `another trigger character is still the service's to answer in a comment`() = runComposeUiTest {
+        kotlin("/** note", Words(completionsAreIncomplete = true, triggerCharacters = setOf('@')))
+        type("@")
+        assertListOpens()
+    }
+
+    @Test
+    fun `quick suggestions stay closed in a comment just begun`() = runComposeUiTest {
+        val service = Words(completionsAreIncomplete = true)
+        val state = kotlin("val a = 1 /", service, EditorOptions(quickSuggestions = true))
+        type("/")
+        val tokens = state.tokenVersion
+        type("n")
+        waitUntil { service.asked == 1 && state.tokenVersion > tokens }
+        waitForIdle()
+        onNodeWithTag(EditorTestTags.COMPLETION_LIST).assertDoesNotExist()
+        // Code again on the next line.
+        keys { pressKey(Key.Enter) }
+        type("n")
+        assertListOpens()
+    }
+
+    @Test
+    fun `an answer that comes after a space does not open the list`() = runComposeUiTest {
+        val answer = CompletableDeferred<Unit>()
+        val service = Words(completionsAreIncomplete = true, answer = answer)
+        show(CodeEditorState(""), service, EditorOptions(quickSuggestions = true))
+        type("a")
+        waitUntil { service.asked == 1 }
+        type(" ")
+        answer.complete(Unit)
+        waitForIdle()
         onNodeWithTag(EditorTestTags.COMPLETION_LIST).assertDoesNotExist()
     }
 

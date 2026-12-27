@@ -1143,17 +1143,30 @@ public class CodeEditorState(
     }
 
     /** Whether [offset] is code rather than inside a string or a comment, as the tokens have it. */
-    internal fun isCode(offset: Int): Boolean {
+    internal fun isCode(offset: Int): Boolean = tokenTypeAt(offset)?.isCommentOrString != true
+
+    /** The type of the token over the character at [offset], as of the last pass; null for none. */
+    private fun tokenTypeAt(offset: Int): TokenType? {
         val (line, column) = document.offsetToLineCol(offset)
         val runs = tokenStore.lineTokens(line)
         for (i in 0 until runs.size) {
             if (runs.start(i) > column) break
-            if (column < runs.end(i)) {
-                val type = runs.types[i]
-                return !type.isCommentOrString
-            }
+            if (column < runs.end(i)) return runs.types[i]
         }
-        return true
+        return null
+    }
+
+    /**
+     * The type of the token a character just typed at [offset] is in. The tokens alone cannot say:
+     * they wait for a pause in typing, and until then a character at the end of a comment is outside
+     * it. So the waiting pass is run now, unless it would be a long one, as VS Code does.
+     */
+    internal suspend fun typedTokenType(offset: Int): TokenType? {
+        if (document.dirtyLines != null && !nextPassIsLong) {
+            scheduleTokenization(debounce = false)
+            tokenizationJob?.join()
+        }
+        return tokenTypeAt(offset)
     }
 
     /** The bracket pair the primary caret touches, or null. */
@@ -1901,6 +1914,11 @@ public class CodeEditorState(
             runTokenization()
         }
     }
+
+    /** Whether the next pass goes over a whole large document, in slices, on the UI's thread. */
+    private val nextPassIsLong: Boolean
+        get() = computeOnMainThread && document.length > EditorLimits.cooperativeTokenizeThresholdChars &&
+            (lastTokenizerResult == null || tokenizerIsIncremental == false)
 
     private suspend fun runTokenization() {
         if (exceedsAnalysisLimit) {
