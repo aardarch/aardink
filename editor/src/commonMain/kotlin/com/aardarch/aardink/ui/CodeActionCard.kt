@@ -31,32 +31,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Popup
-import androidx.compose.ui.window.PopupProperties
 import com.aardarch.aardink.core.CodeAction
 import com.aardarch.aardink.core.CodeActionKind
-
-/**
- * Quick Fixes and Refactorings popup menu.
- */
-@Composable
-@Deprecated(
-    "The editor shows a quick-fix menu of its own and does not call this one, which no longer matches it. It is removed in 0.17: copy it if you show one yourself.",
-)
-public fun CodeActionMenu(
-    actions: List<CodeAction>,
-    onSelectAction: (CodeAction) -> Unit,
-    onDismiss: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    if (actions.isEmpty()) return
-    Popup(
-        onDismissRequest = onDismiss,
-        properties = PopupProperties(focusable = true),
-    ) {
-        CodeActionCard(actions, onSelectAction, onDismiss, modifier)
-    }
-}
 
 /** The menu's card: a header and one row per action. */
 @Composable

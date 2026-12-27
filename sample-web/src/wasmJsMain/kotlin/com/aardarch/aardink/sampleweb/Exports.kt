@@ -29,6 +29,7 @@ import kotlinx.coroutines.DisposableHandle
 import kotlinx.coroutines.await
 import org.khronos.webgl.Int8Array
 import org.khronos.webgl.get
+import org.w3c.dom.HTMLElement
 import kotlin.js.Promise
 
 private val handles = mutableMapOf<Int, AardinkEditorHandle>()
@@ -510,5 +511,51 @@ fun aardinkDiffSetModel(id: Int, originalUri: String, modifiedUri: String): Stri
 @JsExport
 fun aardinkOnOpenEditor(callback: ((Int, String, String) -> Unit)?) =
     AardinkWeb.onOpenEditor(callback?.let { open -> { source, uri, rangeJson -> open(idOf(source), uri, rangeJson) } })
+
+// ── The page's own nodes, and what is at a point ───────────────────────────────────────────────
+
+/** A view zone: [height] in CSS pixels, or below 0 for [lines] of text. Returns its id. */
+@JsExport
+fun aardinkAddViewZone(id: Int, node: HTMLElement, afterLine: Int, height: Double, lines: Double): String =
+    AardinkWeb.addViewZone(handle(id), node, afterLine, height.takeIf { it >= 0 }, lines)
+
+@JsExport
+fun aardinkLayoutViewZone(id: Int, zoneId: String, afterLine: Int, height: Double, lines: Double) =
+    AardinkWeb.layoutViewZone(handle(id), zoneId, afterLine, height.takeIf { it >= 0 }, lines)
+
+@JsExport fun aardinkRemoveViewZone(id: Int, zoneId: String) = AardinkWeb.removeViewZone(handle(id), zoneId)
+
+/** Adds or moves a content widget; [placement] is `above`, `below`, `exact` or `""` to hide it. */
+@JsExport
+fun aardinkSetContentWidget(id: Int, widgetId: String, node: HTMLElement, line: Int, column: Int, placement: String) =
+    AardinkWeb.setContentWidget(handle(id), widgetId, node, line, column, placement)
+
+@JsExport fun aardinkRemoveContentWidget(id: Int, widgetId: String) = AardinkWeb.removeContentWidget(handle(id), widgetId)
+
+/** An overlay widget in a [corner], `topRight`, `bottomRight` or `topCenter`, or `""` where its style puts it. */
+@JsExport
+fun aardinkSetOverlayWidget(id: Int, widgetId: String, node: HTMLElement, corner: String) =
+    AardinkWeb.setOverlayWidget(handle(id), widgetId, node, corner)
+
+@JsExport fun aardinkRemoveOverlayWidget(id: Int, widgetId: String) = AardinkWeb.removeOverlayWidget(handle(id), widgetId)
+
+@JsExport
+fun aardinkSetGlyphMarginWidget(id: Int, widgetId: String, node: HTMLElement, line: Int) =
+    AardinkWeb.setGlyphMarginWidget(handle(id), widgetId, node, line)
+
+@JsExport
+fun aardinkRemoveGlyphMarginWidget(id: Int, widgetId: String) = AardinkWeb.removeGlyphMarginWidget(handle(id), widgetId)
+
+/** Monaco's `IMouseTarget` as JSON for a point in CSS pixels from the editor's corner; `null` outside it. */
+@JsExport fun aardinkTargetAt(id: Int, x: Double, y: Double): String = AardinkWeb.targetAtJson(handle(id), x, y)
+
+/** The element the editor is in, for the page's own event listeners. */
+@JsExport fun aardinkElement(id: Int): HTMLElement? = AardinkWeb.elementOf(handle(id))
+
+/** Whether a key pressed now goes to the text. */
+@JsExport fun aardinkTextHasKeys(id: Int): Boolean = AardinkWeb.textHasKeys(handle(id))
+
+/** Calls [callback] after each paste with `{ text, ranges }` as JSON; `null` stops. */
+@JsExport fun aardinkOnDidPaste(id: Int, callback: ((String) -> Unit)?) = AardinkWeb.onDidPaste(handle(id), callback)
 
 @JsExport fun aardinkVersion(): String = BuildInfo.VERSION

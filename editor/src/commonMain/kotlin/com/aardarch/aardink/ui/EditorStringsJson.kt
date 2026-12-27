@@ -197,6 +197,75 @@ public class JsonEditorStrings internal constructor(
     override fun diffUnchangedLines(count: Int): String = counted("diffUnchangedLines", count) ?: base.diffUnchangedLines(count)
 
     override fun diffMoreDeletedLines(count: Int): String = counted("diffMoreDeletedLines", count) ?: base.diffMoreDeletedLines(count)
+
+    override val commandPalettePlaceholder: String = text("commandPalettePlaceholder", base.commandPalettePlaceholder)
+    override val noMatchingCommands: String = text("noMatchingCommands", base.noMatchingCommands)
+    override val readOnlyMessage: String = text("readOnlyMessage", base.readOnlyMessage)
+    override val commandShowCommandPalette: String = text("commandShowCommandPalette", base.commandShowCommandPalette)
+    override val commandUndo: String = text("commandUndo", base.commandUndo)
+    override val commandRedo: String = text("commandRedo", base.commandRedo)
+    override val commandToggleComment: String = text("commandToggleComment", base.commandToggleComment)
+    override val commandAddLineComment: String = text("commandAddLineComment", base.commandAddLineComment)
+    override val commandRemoveLineComment: String = text("commandRemoveLineComment", base.commandRemoveLineComment)
+    override val commandBlockComment: String = text("commandBlockComment", base.commandBlockComment)
+    override val commandTriggerSuggest: String = text("commandTriggerSuggest", base.commandTriggerSuggest)
+    override val commandShowHover: String = text("commandShowHover", base.commandShowHover)
+    override val commandNextProblem: String = text("commandNextProblem", base.commandNextProblem)
+    override val commandPreviousProblem: String = text("commandPreviousProblem", base.commandPreviousProblem)
+    override val commandFind: String = text("commandFind", base.commandFind)
+    override val commandReplace: String = text("commandReplace", base.commandReplace)
+    override val commandFindNext: String = text("commandFindNext", base.commandFindNext)
+    override val commandFindPrevious: String = text("commandFindPrevious", base.commandFindPrevious)
+    override val commandSearchWorkspace: String = text("commandSearchWorkspace", base.commandSearchWorkspace)
+    override val commandNextChange: String = text("commandNextChange", base.commandNextChange)
+    override val commandPreviousChange: String = text("commandPreviousChange", base.commandPreviousChange)
+    override val commandRevertChange: String = text("commandRevertChange", base.commandRevertChange)
+    override val commandShowAccessibleDiffViewer: String = text("commandShowAccessibleDiffViewer", base.commandShowAccessibleDiffViewer)
+    override val commandGoToLine: String = text("commandGoToLine", base.commandGoToLine)
+    override val commandGoToSymbol: String = text("commandGoToSymbol", base.commandGoToSymbol)
+    override val commandJumpToBracket: String = text("commandJumpToBracket", base.commandJumpToBracket)
+    override val commandFoldAll: String = text("commandFoldAll", base.commandFoldAll)
+    override val commandUnfoldAll: String = text("commandUnfoldAll", base.commandUnfoldAll)
+    override val commandFold: String = text("commandFold", base.commandFold)
+    override val commandUnfold: String = text("commandUnfold", base.commandUnfold)
+    override val commandExpandSelection: String = text("commandExpandSelection", base.commandExpandSelection)
+    override val commandShrinkSelection: String = text("commandShrinkSelection", base.commandShrinkSelection)
+    override val commandSelectLine: String = text("commandSelectLine", base.commandSelectLine)
+    override val commandSelectAllOccurrences: String = text("commandSelectAllOccurrences", base.commandSelectAllOccurrences)
+    override val commandAddNextOccurrence: String = text("commandAddNextOccurrence", base.commandAddNextOccurrence)
+    override val commandSkipOccurrence: String = text("commandSkipOccurrence", base.commandSkipOccurrence)
+    override val commandChangeAllOccurrences: String = text("commandChangeAllOccurrences", base.commandChangeAllOccurrences)
+    override val commandCursorUndo: String = text("commandCursorUndo", base.commandCursorUndo)
+    override val commandCursorsAtLineEnds: String = text("commandCursorsAtLineEnds", base.commandCursorsAtLineEnds)
+    override val commandAddCursorAbove: String = text("commandAddCursorAbove", base.commandAddCursorAbove)
+    override val commandAddCursorBelow: String = text("commandAddCursorBelow", base.commandAddCursorBelow)
+    override val commandMoveLinesUp: String = text("commandMoveLinesUp", base.commandMoveLinesUp)
+    override val commandMoveLinesDown: String = text("commandMoveLinesDown", base.commandMoveLinesDown)
+    override val commandCopyLinesUp: String = text("commandCopyLinesUp", base.commandCopyLinesUp)
+    override val commandCopyLinesDown: String = text("commandCopyLinesDown", base.commandCopyLinesDown)
+    override val commandDeleteLines: String = text("commandDeleteLines", base.commandDeleteLines)
+    override val commandDeleteWordLeft: String = text("commandDeleteWordLeft", base.commandDeleteWordLeft)
+    override val commandDeleteWordRight: String = text("commandDeleteWordRight", base.commandDeleteWordRight)
+    override val commandIndent: String = text("commandIndent", base.commandIndent)
+    override val commandOutdent: String = text("commandOutdent", base.commandOutdent)
+    override val commandJoinLines: String = text("commandJoinLines", base.commandJoinLines)
+    override val commandSortLinesAscending: String = text("commandSortLinesAscending", base.commandSortLinesAscending)
+    override val commandSortLinesDescending: String = text("commandSortLinesDescending", base.commandSortLinesDescending)
+    override val commandUpperCase: String = text("commandUpperCase", base.commandUpperCase)
+    override val commandLowerCase: String = text("commandLowerCase", base.commandLowerCase)
+    override val commandTrimTrailingWhitespace: String = text("commandTrimTrailingWhitespace", base.commandTrimTrailingWhitespace)
+    override val commandInsertLineBelow: String = text("commandInsertLineBelow", base.commandInsertLineBelow)
+    override val commandInsertLineAbove: String = text("commandInsertLineAbove", base.commandInsertLineAbove)
+    override val commandShowColorPicker: String = text("commandShowColorPicker", base.commandShowColorPicker)
+    override val commandZoomIn: String = text("commandZoomIn", base.commandZoomIn)
+    override val commandZoomOut: String = text("commandZoomOut", base.commandZoomOut)
+    override val commandZoomReset: String = text("commandZoomReset", base.commandZoomReset)
+    override val commandAcceptInlineCompletion: String = text("commandAcceptInlineCompletion", base.commandAcceptInlineCompletion)
+    override val commandNextInlineCompletion: String = text("commandNextInlineCompletion", base.commandNextInlineCompletion)
+    override val commandPreviousInlineCompletion: String = text("commandPreviousInlineCompletion", base.commandPreviousInlineCompletion)
+    override val commandDismissInlineCompletion: String = text("commandDismissInlineCompletion", base.commandDismissInlineCompletion)
+    override val commandToggleTabFocusMode: String = text("commandToggleTabFocusMode", base.commandToggleTabFocusMode)
+    override val commandAnnounceLineStatus: String = text("commandAnnounceLineStatus", base.commandAnnounceLineStatus)
 }
 
 private const val SEVERITY_NAME = "severityName."
@@ -239,6 +308,23 @@ private val stringKeys: Map<String, StringKey> by lazy {
         "toolbarRedo", "toolbarMoveLeft", "toolbarMoveRight", "goToSymbolPlaceholder", "noSymbols",
         "noMatchingSymbols", "diffAcceptChange", "diffRevertChange", "diffNextChange", "diffPreviousChange",
         "diffViewerName", "diffViewerClose", "diffLineAdded", "diffLineRemoved", "diffLineUnchanged",
+        "commandPalettePlaceholder", "noMatchingCommands", "readOnlyMessage", "commandShowCommandPalette",
+        "commandUndo", "commandRedo", "commandToggleComment", "commandAddLineComment", "commandRemoveLineComment",
+        "commandBlockComment", "commandTriggerSuggest", "commandShowHover", "commandNextProblem",
+        "commandPreviousProblem", "commandFind", "commandReplace", "commandFindNext", "commandFindPrevious",
+        "commandSearchWorkspace", "commandNextChange", "commandPreviousChange", "commandRevertChange",
+        "commandShowAccessibleDiffViewer", "commandGoToLine", "commandGoToSymbol", "commandJumpToBracket",
+        "commandFoldAll", "commandUnfoldAll", "commandFold", "commandUnfold", "commandExpandSelection",
+        "commandShrinkSelection", "commandSelectLine", "commandSelectAllOccurrences", "commandAddNextOccurrence",
+        "commandSkipOccurrence", "commandChangeAllOccurrences", "commandCursorUndo", "commandCursorsAtLineEnds",
+        "commandAddCursorAbove", "commandAddCursorBelow", "commandMoveLinesUp", "commandMoveLinesDown",
+        "commandCopyLinesUp", "commandCopyLinesDown", "commandDeleteLines", "commandDeleteWordLeft",
+        "commandDeleteWordRight", "commandIndent", "commandOutdent", "commandJoinLines", "commandSortLinesAscending",
+        "commandSortLinesDescending", "commandUpperCase", "commandLowerCase", "commandTrimTrailingWhitespace",
+        "commandInsertLineBelow", "commandInsertLineAbove", "commandShowColorPicker", "commandZoomIn",
+        "commandZoomOut", "commandZoomReset", "commandAcceptInlineCompletion", "commandNextInlineCompletion",
+        "commandPreviousInlineCompletion", "commandDismissInlineCompletion", "commandToggleTabFocusMode",
+        "commandAnnounceLineStatus",
         PROBLEM_COUNT_NONE, PROBLEM_COUNT_SEPARATOR,
     )
     buildMap {

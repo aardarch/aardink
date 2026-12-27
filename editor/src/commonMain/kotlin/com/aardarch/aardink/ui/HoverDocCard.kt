@@ -28,35 +28,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Popup
-import androidx.compose.ui.window.PopupProperties
 import com.aardarch.aardink.core.HoverDoc
-
-/**
- * Floating popup showing hover documentation for the token under the cursor.
- *
- * Positioned by the Popup system near the current anchor. The caller dismisses it
- * via [onDismiss] (typically when the cursor moves or a key is pressed). A link in the
- * documentation, clicked or tapped, goes to [onOpenLink] with its target; without one, the
- * default, links show as their text.
- */
-@Composable
-@Deprecated(
-    "The editor shows a hover of its own and does not call this one, which no longer matches it. It is removed in 0.17: copy it if you show one yourself.",
-)
-public fun HoverDocPopup(
-    doc: HoverDoc,
-    onDismiss: () -> Unit,
-    modifier: Modifier = Modifier,
-    onOpenLink: ((target: String) -> Unit)? = null,
-) {
-    Popup(
-        onDismissRequest = onDismiss,
-        properties = PopupProperties(focusable = false),
-    ) {
-        HoverDocCard(doc, modifier, onOpenLink)
-    }
-}
 
 /** The popup's card: title, content and an optional example. */
 @Composable

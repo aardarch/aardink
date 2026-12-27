@@ -214,7 +214,7 @@ class WebDiffTest {
                 withTimeout(5_000) { while (!aardinkCanTrigger(original, "workbench.action.compareEditor.nextChange")) delay(16) }
             }
             assertTrue(aardinkTrigger(original, "workbench.action.compareEditor.nextChange", "null"))
-            assertEquals("Go to Previous Difference", aardinkActionLabel(modified, "editor.action.diffReview.prev"))
+            assertEquals("Go to Previous Change", aardinkActionLabel(modified, "editor.action.diffReview.prev"))
 
             // Each side tells its cursor listener where its caret is, 1-based, as a single editor does.
             var modifiedCursor = 0 to 0

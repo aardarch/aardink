@@ -31,8 +31,11 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.isSpecified
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
@@ -41,6 +44,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
+import com.aardarch.aardink.core.GlyphMark
 import com.aardarch.aardink.core.LineDiffKind
 import com.aardarch.aardink.core.LineMark
 import com.aardarch.aardink.ui.ANNOTATION_LANE_WIDTH
@@ -48,15 +52,20 @@ import com.aardarch.aardink.ui.DIFF_ACTION_WIDTH
 import com.aardarch.aardink.ui.DIFF_LANE_WIDTH
 import com.aardarch.aardink.ui.DiffColors
 import com.aardarch.aardink.ui.EditorDefaults
+import com.aardarch.aardink.ui.EditorPointerTarget
 import com.aardarch.aardink.ui.EditorTestTags
 import com.aardarch.aardink.ui.FOLD_LANE_WIDTH
+import com.aardarch.aardink.ui.GLYPH_LANE_WIDTH
+import com.aardarch.aardink.ui.GLYPH_SIZE
 import com.aardarch.aardink.ui.GutterAnnotationKind
+import com.aardarch.aardink.ui.GutterPart
 import com.aardarch.aardink.ui.LineNumberStyle
 import com.aardarch.aardink.ui.LocalEditorTypography
 import com.aardarch.aardink.ui.drawAnnotationDot
 import com.aardarch.aardink.ui.drawFoldTriangle
 import com.aardarch.aardink.ui.rememberGutterWidth
 import kotlin.math.abs
+import kotlin.math.min
 
 /** What the gutter shows per line, and what tapping it does. */
 internal class GutterContent(
@@ -93,7 +102,32 @@ internal class GutterContent(
     /** The lines whose diff lane offers an arrow (revert or accept), with [onDiffAction] to run it; null for none. */
     val diffActionLines: Set<Int> = emptySet(),
     val onDiffAction: ((Int) -> Unit)? = null,
+    /** The host's decorations with a glyph, in a lane at the left edge while there are any. */
+    val glyphs: List<GlyphMark> = emptyList(),
+    /** Keeps that lane while there are none. */
+    val reserveGlyphLane: Boolean = false,
+    /** A click on a line, told to the host first: true when it took it. */
+    val onClick: ((line: Int, part: GutterPart) -> Boolean)? = null,
 )
+
+/** Where the gutter's lanes end, from its left edge, in pixels: glyphs, changed lines, folds, problems, then the numbers. */
+private class GutterLanes(val glyphs: Float, val diff: Float, val folds: Float, val annotations: Float) {
+    /** The lane at [x]; null over the changed lines. */
+    fun partAt(x: Float): GutterPart? = when {
+        x < glyphs -> GutterPart.Glyph
+        x < diff -> null
+        x < folds -> GutterPart.FoldMarker
+        x < annotations -> GutterPart.Annotation
+        else -> GutterPart.LineNumber
+    }
+}
+
+/** The line beside [y] of the gutter, or -1 beside a zone or below the text. */
+private fun ViewFrame.lineBeside(y: Float, sticky: List<StickyLine>): Int {
+    sticky.firstOrNull { y >= it.top && y < it.top + metrics.lineHeight }?.let { return it.line }
+    val hit = lines.lastOrNull { it.top - scrollY <= y } ?: return -1
+    return if (y < hit.top - scrollY + hit.layout.lineCount * metrics.lineHeight) hit.line else -1
+}
 
 /**
  * The line-number gutter of the editor's own renderer: the lanes of the text-field one (diff bar,
@@ -112,6 +146,7 @@ internal fun EditorGutterView(
     content: GutterContent,
     modifier: Modifier = Modifier,
     sticky: () -> List<StickyLine> = { emptyList() },
+    pointerEvents: EditorPointerEvents? = null,
 ) {
     val density = LocalDensity.current
     val measurer = rememberTextMeasurer()
@@ -128,6 +163,7 @@ internal fun EditorGutterView(
     val hasDiffActions = hasDiffLane && content.onDiffAction != null
     val hasFoldLane = content.reserveFoldLane || content.foldableLines.isNotEmpty()
     val hasAnnotationLane = content.reserveAnnotationLane || content.annotations.isNotEmpty()
+    val hasGlyphLane = content.reserveGlyphLane || content.glyphs.isNotEmpty()
     val width = rememberGutterWidth(
         lineCount,
         hasDiffLane,
@@ -138,15 +174,20 @@ internal fun EditorGutterView(
         density,
         measurer,
         textStyle,
+        hasGlyphLane = hasGlyphLane,
     )
+    val glyphLane = with(density) { if (hasGlyphLane) GLYPH_LANE_WIDTH.toPx() else 0f }
     val barWidth = with(density) { if (hasDiffLane) DIFF_LANE_WIDTH.toPx() else 0f }
-    val diffLane = barWidth + with(density) { if (hasDiffActions) DIFF_ACTION_WIDTH.toPx() else 0f }
+    // Where the lane of changed lines ends.
+    val diffLane = glyphLane + barWidth + with(density) { if (hasDiffActions) DIFF_ACTION_WIDTH.toPx() else 0f }
     val foldLane = with(density) { if (hasFoldLane) FOLD_LANE_WIDTH.toPx() else 0f }
     val annotationLane = with(density) { if (hasAnnotationLane) ANNOTATION_LANE_WIDTH.toPx() else 0f }
+    val lanes = GutterLanes(glyphLane, diffLane, diffLane + foldLane, diffLane + foldLane + annotationLane)
     val padding = with(density) { EditorDefaults.gutterPaddingHorizontal.toPx() }
     // Line numbers are laid out once per label and style, not once per frame.
     val numbers = remember(textStyle, measurer) { HashMap<String, TextLayoutResult>() }
     val current = rememberUpdatedState(content)
+    val currentSticky = rememberUpdatedState(sticky)
 
     Box(
         modifier = modifier
@@ -155,16 +196,37 @@ internal fun EditorGutterView(
             .background(background)
             .clipToBounds()
             .testTag(EditorTestTags.GUTTER)
+            .then(
+                if (pointerEvents == null) {
+                    Modifier
+                } else {
+                    Modifier.hostPointer(pointerEvents) { position ->
+                        val line = view.frame.lineBeside(position.y, sticky())
+                        if (line < 0) EditorPointerTarget.None else EditorPointerTarget.Gutter(line, lanes.partAt(position.x))
+                    }
+                },
+            )
             .scrollable(view.scroll.vertical, Orientation.Vertical, reverseDirection = true)
-            .pointerInput(view, diffLane, foldLane, annotationLane) {
+            .pointerInput(view, glyphLane, diffLane, foldLane, annotationLane) {
                 detectTapGestures { position ->
                     val frame = view.frame
-                    val hit = frame.lines.lastOrNull { it.top - frame.scrollY <= position.y } ?: return@detectTapGestures
                     val tapped = current.value
+                    val pinned = currentSticky.value()
+                    val beside = frame.lineBeside(position.y, pinned)
+                    val part = lanes.partAt(position.x)
+                    if (beside >= 0 && part != null && tapped.onClick?.invoke(beside, part) == true) return@detectTapGestures
+                    if (pinned.any { it.line == beside && position.y < it.top + frame.metrics.lineHeight }) {
+                        // Only its number shows there, over the lanes of the line below it.
+                        if (tapped.showLineNumbers) tapped.onLineNumberTap(beside)
+                        return@detectTapGestures
+                    }
+                    val hit = frame.lines.lastOrNull { it.top - frame.scrollY <= position.y } ?: return@detectTapGestures
+                    // Beside a zone: below the last line is the last line, as it has always been.
+                    if (beside < 0 && hit.line < lineCount - 1) return@detectTapGestures
                     when {
                         // Only on the row the arrow is drawn on: the line's first row of text, not the
                         // deleted or filler rows above it, which a tap must not revert.
-                        tapped.onDiffAction != null && position.x < diffLane && hit.line in tapped.diffActionLines &&
+                        tapped.onDiffAction != null && position.x in glyphLane..diffLane && hit.line in tapped.diffActionLines &&
                             (position.y - (hit.top - frame.scrollY + hit.layout.textRow * frame.metrics.lineHeight)).let {
                                 it >= 0f && it < frame.metrics.lineHeight
                             } ->
@@ -188,6 +250,8 @@ internal fun EditorGutterView(
                 val firstShown = frame.lines.firstOrNull()?.line ?: 0
                 val lastShown = frame.lines.lastOrNull()?.line ?: -1
                 val marks = shown.decorationMarks.filter { it.lastLine >= firstShown && it.firstLine <= lastShown }
+                val glyphs = shown.glyphs.filter { it.lastLine >= firstShown && it.firstLine <= lastShown }
+                val glyphSize = min(GLYPH_SIZE.toPx(), lineHeight)
                 val markWidth = GUTTER_MARK_WIDTH.toPx()
                 for (line in frame.lines) {
                     // The line's own rows: its number and marks stay off rows injected above it.
@@ -197,19 +261,34 @@ internal fun EditorGutterView(
                     if (diff != null && diff != LineDiffKind.Deleted && barWidth > 0f) {
                         drawRect(
                             color = if (diff == LineDiffKind.Added) shown.diffColors.gutterAdded else shown.diffColors.gutterModified,
-                            topLeft = Offset(0f, top + 1f),
+                            topLeft = Offset(glyphLane, top + 1f),
                             size = Size(barWidth, rowsHeight - 2f),
                         )
                     }
                     if (barWidth > 0f && shown.deletedAbove.isNotEmpty()) {
                         // A wedge on the edge the deleted lines were at: above the line, or below the last.
-                        if (line.line in shown.deletedAbove) drawDeletedWedge(shown.diffColors.gutterDeleted, top, barWidth)
+                        if (line.line in shown.deletedAbove) drawDeletedWedge(shown.diffColors.gutterDeleted, glyphLane, top, barWidth)
                         if (line.line == lineCount - 1 && lineCount in shown.deletedAbove) {
-                            drawDeletedWedge(shown.diffColors.gutterDeleted, top + rowsHeight, barWidth)
+                            drawDeletedWedge(shown.diffColors.gutterDeleted, glyphLane, top + rowsHeight, barWidth)
                         }
                     }
-                    if (diffLane > barWidth && line.line in shown.diffActionLines) {
-                        drawFoldTriangle(barWidth + (diffLane - barWidth) / 2f, top + lineHeight / 2f, expanded = false, color = foreground)
+                    glyphs.lastOrNull { line.line in it.firstLine..it.lastLine }?.let { mark ->
+                        translate((glyphLane - glyphSize) / 2f, top + (lineHeight - glyphSize) / 2f) {
+                            with(mark.glyph.painter) {
+                                draw(
+                                    Size(glyphSize, glyphSize),
+                                    colorFilter = mark.glyph.tint.takeIf { it.isSpecified }?.let { ColorFilter.tint(it) },
+                                )
+                            }
+                        }
+                    }
+                    if (diffLane > glyphLane + barWidth && line.line in shown.diffActionLines) {
+                        drawFoldTriangle(
+                            (glyphLane + barWidth + diffLane) / 2f,
+                            top + lineHeight / 2f,
+                            expanded = false,
+                            color = foreground,
+                        )
                     }
                     marks.lastOrNull { line.line in it.firstLine..it.lastLine }?.let { mark ->
                         drawRect(mark.color, Offset(size.width - markWidth, top), Size(markWidth, rowsHeight))
@@ -286,12 +365,12 @@ internal fun lineLabel(line: Int, content: GutterContent): String = when (conten
 private const val LINE_NUMBER_INTERVAL = 10
 
 /** The lane's mark for deleted lines: a wedge pointing into the text, centred on the edge at [y]. */
-private fun DrawScope.drawDeletedWedge(color: Color, y: Float, lane: Float) {
+private fun DrawScope.drawDeletedWedge(color: Color, x: Float, y: Float, lane: Float) {
     val half = lane * 1.25f
     val path = Path().apply {
-        moveTo(0f, y - half)
-        lineTo(lane * 2f, y)
-        lineTo(0f, y + half)
+        moveTo(x, y - half)
+        lineTo(x + lane * 2f, y)
+        lineTo(x, y + half)
         close()
     }
     drawPath(path, color)

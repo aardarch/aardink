@@ -162,7 +162,7 @@ does: Enter, closing pairs and surrounding stay the language's.
 
 Several files behind one editor work as in Monaco: models made apart from editors, `setModel` to
 switch, a view state per model to come back where the reader was, and an opener for Go to Definition
-into another file. A model shows in one editor at a time.
+into another file. Two editors can show one model, as a split view.
 
 ```ts
 import { createEditor, createModel, registerEditorOpener } from '@aardarch/aardink-web';
@@ -196,6 +196,18 @@ editor.onDidChangeContent((text, { changes }) => mirror.apply(changes));
 editor.onDidChangeCursorSelection(({ selection, reason }) => syncPreview(selection, reason));
 editor.revealLineInCenter(42);
 ```
+
+Your own elements go between the lines, over the text or in the gutter, as Monaco's view zones, widgets and
+glyphs do. These calls are experimental:
+
+```ts
+editor.changeViewZones((accessor) => accessor.addZone({ afterLineNumber: 5, heightInPx: 60, domNode: commentBox }));
+editor.onMouseDown(({ target }) => {
+  if (target.type === 2) toggleBreakpoint(target.position.lineNumber); // 2 is the lane for glyphs
+});
+```
+
+F1 opens a command palette, with the actions of `addAction` in it.
 
 The editor fills its container, so give the container a size. `createEditor` is async because
 the first call loads the WebAssembly module (about 14 MB, 5 MB gzipped); every editor on the
@@ -253,7 +265,7 @@ the measurements and the device checklist.
 
 - **Do not move a mounted editor's container** elsewhere in the page: an editor whose element
   leaves the document is torn down. Mount a new one there instead.
-- A model shows in one editor at a time; two editors over one document are not possible yet.
+- Your own elements in the editor cover its completion list, hover card and menus where they meet.
 - The page has no save, so a language server never hears `willSave` or `didSave`.
 
 ## Licence

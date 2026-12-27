@@ -1391,6 +1391,234 @@ async function grammarCheck(page) {
   return { 'registered grammar and theme colour the text': magenta > 50 };
 }
 
+/** Mounts an editor with a listener of each kind, a zone with a field in it, a widget and two glyphs. */
+async function mountSurfaces(page) {
+  await page.evaluate(async (mount) => {
+    window.__smokeEditor?.dispose();
+    window.__smokeDiff?.dispose();
+    document.getElementById('check')?.remove();
+    const { createEditor } = window.__aardink;
+    const box = eval(mount);
+    const value = Array.from({ length: 200 }, (_, i) => `line ${i + 1}`).join('\n');
+    const editor = await createEditor(box, undefined, { value });
+    window.__smokeEditor = editor;
+    const seen = (window.__seen = { down: [], move: [], leave: 0, menu: [], keyDown: [], keyUp: [], paste: [], ran: 0 });
+    window.__take = { down: false, menu: false, key: null };
+    editor.onMouseDown(({ event, target }) => {
+      seen.down.push({ type: target.type, line: target.position?.lineNumber, detail: event.detail, right: event.rightButton, id: target.detail });
+      if (window.__take.down) event.preventDefault();
+    });
+    editor.onMouseMove(({ target }) => seen.move.push(target.type));
+    editor.onMouseLeave(() => seen.leave++);
+    editor.onContextMenu(({ event, target }) => {
+      seen.menu.push(target.type);
+      if (window.__take.menu) event.preventDefault();
+    });
+    editor.onKeyDown((event) => {
+      seen.keyDown.push(event.code);
+      if (event.code === window.__take.key) event.preventDefault();
+    });
+    editor.onKeyUp((event) => seen.keyUp.push(event.code));
+    editor.onDidPaste((event) => seen.paste.push(event));
+    editor.addAction({ id: 'smoke.palette', label: 'Zebra crossing', run: () => { seen.ran++; } });
+
+    const zone = document.createElement('div');
+    zone.id = 'smoke-zone';
+    zone.style.background = '#fd0';
+    zone.innerHTML = '<input id="smoke-field" style="margin:10px">';
+    editor.changeViewZones((accessor) => {
+      window.__zone = accessor.addZone({ afterLineNumber: 5, heightInPx: 60, domNode: zone });
+    });
+    const tip = document.createElement('div');
+    tip.id = 'smoke-tip';
+    tip.style.cssText = 'width:90px;height:24px;background:#0df';
+    editor.addContentWidget({
+      getId: () => 'smoke.tip',
+      getDomNode: () => tip,
+      getPosition: () => ({ position: { lineNumber: 8, column: 3 }, preference: [2] }),
+    });
+    editor.createDecorationsCollection([
+      { range: { startLineNumber: 2, startColumn: 1, endLineNumber: 2, endColumn: 1 }, options: { glyphMarginClassName: 'smoke-glyph' } },
+    ]);
+  }, MOUNT);
+  await page.waitForFunction(() => {
+    const shown = (e) => e?.style.visibility === 'visible';
+    return shown(document.getElementById('smoke-zone')) && shown(document.getElementById('smoke-tip')) && shown(document.querySelector('.smoke-glyph'));
+  }, { timeout: 10000 });
+  await sleep(300);
+}
+
+/**
+ * The page's own elements in an editor, and what the page hears before the editor: the mouse, the keys and
+ * a paste. With real input, as each is about which of the two gets it.
+ */
+async function surfacesCheck(page) {
+  setPhase('zones, widgets and events');
+  await mountSurfaces(page);
+  const box = (selector) => page.evaluate((s) => {
+    const { left, top, width, height } = document.querySelector(s).getBoundingClientRect();
+    return { left, top, width, height };
+  }, selector);
+  const seen = () => page.evaluate(() => window.__seen);
+  const value = () => page.evaluate(() => window.__smokeEditor.getValue());
+  const selection = () => page.evaluate(() => window.__smokeEditor.getSelections()[0]);
+  const target = (x, y) => page.evaluate((a, b) => window.__smokeEditor.getTargetAtClientPoint(a, b), x, y);
+  const checks = {};
+
+  const zone = await box('#smoke-zone');
+  const glyph = await box('.smoke-glyph');
+  const above = await target(300, zone.top - 5);
+  const under = await target(300, zone.top + zone.height + 5);
+  checks['a zone is between its line and the next'] = zone.height === 60 && above.position.lineNumber === 5 && under.position.lineNumber === 6;
+
+  const start = await value();
+  await page.mouse.click(zone.left + 40, zone.top + 20);
+  await page.keyboard.type('abc');
+  await sleep(200);
+  const field = await page.evaluate(() => document.getElementById('smoke-field').value);
+  const during = await seen();
+  checks['a field in a zone takes the keys, and the editor does not'] = field === 'abc' && (await value()) === start && during.keyDown.length === 0;
+  checks['a press in a zone is told as the zone'] = during.down.at(-1)?.type === 8;
+
+  await page.mouse.click(300, glyph.top + 10);
+  await page.keyboard.type('x');
+  await sleep(200);
+  const typed = await seen();
+  checks['a click on the text takes the keys back'] = (await value()) === start.replace('line 2\n', 'line 2x\n');
+  checks['onMouseDown and the key listeners hear of it'] = typed.down.at(-1).line === 2 && typed.keyDown.join() === 'KeyX' && typed.keyUp.join() === 'KeyX';
+
+  await page.evaluate(() => { window.__take.key = 'KeyY'; });
+  await page.keyboard.type('yz');
+  await sleep(200);
+  checks['a key the page prevents is not typed'] = (await value()) === start.replace('line 2\n', 'line 2xz\n');
+
+  await page.mouse.click(glyph.left + 8, glyph.top + 10);
+  await sleep(100);
+  checks['a click on a glyph is told as the glyph margin'] = (await seen()).down.at(-1).type === 2;
+
+  const numbers = glyph.left + 40;
+  await page.evaluate(() => { window.__take.down = true; });
+  await page.mouse.click(numbers, glyph.top + 10);
+  await sleep(500);
+  const kept = await selection();
+  await page.evaluate(() => { window.__take.down = false; });
+  await page.mouse.click(numbers, glyph.top + 10);
+  await sleep(300);
+  const selected = await selection();
+  checks['a press the page prevents does nothing in the editor, and another selects the line'] =
+    kept.startLineNumber === kept.endLineNumber && selected.startLineNumber === 2 && selected.endLineNumber === 3;
+
+  const clip = { x: 300, y: 250, width: 400, height: 240 };
+  const shot = async () => createHash('sha256').update(await page.screenshot({ clip })).digest('hex');
+  await page.mouse.move(320, 260);
+  await sleep(300);
+  const quiet = await shot();
+  await page.evaluate(() => { window.__take.menu = true; });
+  await page.mouse.click(320, 260, { button: 'right' });
+  await sleep(500);
+  const closed = await shot();
+  await page.evaluate(() => { window.__take.menu = false; });
+  await page.mouse.click(320, 260, { button: 'right' });
+  await sleep(500);
+  const open = await shot();
+  await page.mouse.click(700, 420);
+  await sleep(300);
+  checks['onContextMenu can keep the menu closed'] = quiet === closed && open !== closed && (await seen()).menu.length === 2;
+
+  const before = await box('#smoke-zone');
+  await page.mouse.move(before.left + 300, before.top + 30);
+  await page.mouse.wheel({ deltaY: 40 });
+  await sleep(500);
+  const scrolled = await box('#smoke-zone');
+  const top = await page.evaluate(() => window.__smokeEditor.getScrollTop());
+  checks['the wheel over a zone scrolls the editor, and the zone with it'] = top === 40 && Math.abs(before.top - scrolled.top - 40) < 1;
+  await page.evaluate(() => window.__smokeEditor.setScrollTop(2000));
+  await sleep(300);
+  const hidden = await page.evaluate(() => document.getElementById('smoke-zone').style.visibility);
+  await page.evaluate(() => window.__smokeEditor.setScrollTop(0));
+  await sleep(300);
+  checks['a zone scrolled away is out of sight'] = hidden === 'hidden' && Math.abs((await box('#smoke-zone')).top - zone.top) < 1;
+
+  await page.mouse.click(300, glyph.top + 10);
+  await sleep(200);
+  await page.evaluate(() => {
+    const data = new DataTransfer();
+    data.setData('text/plain', 'P\nQ');
+    document.activeElement.dispatchEvent(new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true }));
+  });
+  await sleep(300);
+  const [paste] = (await seen()).paste;
+  checks['onDidPaste says where the text went'] = paste?.text === 'P\nQ' && paste.range.startLineNumber === 2 && paste.range.endLineNumber === 3 && paste.range.endColumn === 2;
+
+  await page.keyboard.press('F1');
+  await sleep(400);
+  await page.keyboard.type('zebra');
+  await sleep(400);
+  await page.keyboard.press('Enter');
+  await sleep(400);
+  checks['F1 opens the palette, which runs an action of the page\'s'] = (await seen()).ran === 1;
+  checks['the palette\'s keys are not the text\'s'] = !(await seen()).keyDown.includes('KeyB');
+
+  await page.mouse.move(300, 400);
+  await sleep(100);
+  await page.evaluate(() => { document.getElementById('check').style.width = '500px'; });
+  await sleep(300);
+  await page.mouse.move(700, 400);
+  await sleep(200);
+  const moves = await seen();
+  checks['onMouseMove and onMouseLeave follow the mouse'] = moves.move.length > 0 && moves.move.includes(8) && moves.leave > 0;
+  return checks;
+}
+
+/** One model in two editors side by side: one text and history, a caret for each. */
+async function splitCheck(page) {
+  setPhase('split view');
+  await page.evaluate(async (mount) => {
+    window.__smokeEditor?.dispose();
+    document.getElementById('check')?.remove();
+    const { createEditor, createModel } = window.__aardink;
+    const box = eval(mount);
+    box.style.display = 'flex';
+    const [left, right] = [0, 1].map(() => {
+      const half = document.createElement('div');
+      half.style.cssText = 'width:50%;height:100%';
+      box.append(half);
+      return half;
+    });
+    const model = await createModel('one\ntwo\nthree');
+    window.__smokeEditor = await createEditor(left, undefined, { model });
+    window.__second = await createEditor(right, undefined, { model });
+    window.__second.setPosition({ lineNumber: 3, column: 6 });
+  }, MOUNT);
+  await sleep(1000);
+  await page.mouse.click(300, 18);
+  await page.keyboard.type('!');
+  await sleep(300);
+  const state = () => page.evaluate(() => [window.__smokeEditor, window.__second].map((e) => ({
+    text: e.getValue(), at: e.getPosition(),
+  })));
+  const typed = await state();
+  await page.mouse.click(750, 18);
+  await page.keyboard.down('Control');
+  await page.keyboard.press('KeyZ');
+  await page.keyboard.up('Control');
+  await sleep(300);
+  const undone = await state();
+  const alone = await page.evaluate(() => {
+    window.__smokeEditor.dispose();
+    window.__second.setValue('still here');
+    const text = window.__second.getValue();
+    window.__smokeEditor = window.__second;
+    return text;
+  });
+  return {
+    'a model in two editors is one text, with a caret in each':
+      typed.every((e) => e.text === 'one!\ntwo\nthree') && typed[0].at.lineNumber === 1 && typed[1].at.lineNumber === 3 && typed[1].at.column === 6,
+    'undo in one takes back what was typed in the other': undone.every((e) => e.text === 'one\ntwo\nthree'),
+    'one of them goes and the other stays': alone === 'still here',
+  };
+}
+
 /**
  * A language configuration from JavaScript, RegExp literals included: typing over a selection
  * surrounds it, and Enter follows a rule whose regex has a flag.
@@ -1429,13 +1657,6 @@ async function modelsCheck(page) {
     editor.restoreViewState(saved);
     await new Promise((r) => setTimeout(r, 300));
     const restored = editor.getSelections()[0];
-    let shownElsewhere = false;
-    try {
-      const other = document.createElement('div');
-      await createEditor(other, undefined, { model: a });
-    } catch {
-      shownElsewhere = true;
-    }
     const opened = [];
     await registerEditorOpener({
       openCodeEditor(source, uri, place) {
@@ -1450,7 +1671,6 @@ async function modelsCheck(page) {
       languages: [a.getLanguageId(), b.getLanguageId()],
       switched,
       restored: [restored.positionLineNumber, restored.positionColumn],
-      shownElsewhere,
       listed: (await getModels()).filter((m) => m === a || m === b).length,
       sameObject: editor.getModel() === a,
     };
@@ -1484,7 +1704,6 @@ async function modelsCheck(page) {
     'a model\'s language comes from its file name or extension': state.languages.join() === 'toy-models,toy-models',
     'setModel shows another model\'s text': state.switched === 'one\nfar away',
     'a view state brings the selection back': state.restored.join() === '2,4',
-    'a model shown in one editor is refused by another': state.shownElsewhere,
     'getModels lists the models, one object each': state.listed === 2 && state.sameObject,
     'a provider is told which model it is asked about': after.asked.includes('file:///work/Toyfile'),
     'F12 to another model goes to the opener, which shows it':
@@ -1662,6 +1881,8 @@ try {
     ...(await fontCheck(desktop)),
     ...(await diffCheck(desktop)),
     ...(await modelsCheck(desktop)),
+    ...(await splitCheck(desktop)),
+    ...(await surfacesCheck(desktop)),
     ...(await localeCheck(desktop)),
   };
   Object.assign(interactions, editorChecks);

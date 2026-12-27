@@ -36,7 +36,7 @@ about the code are as of `v0.6.2` (commit `3fbaef6`); §9.1 to §9.4 are as of `
 | 0.14 | Released 2026-12-14. Built on branch `feat/0.14` 2026-12-13, merged in #71. Ledger approved as a whole 2026-12-13 (§19), with the differences in §19.1, migration in `docs/MIGRATION_0.14.md`. The web spike is half done (`docs/spikes/0.14-web-accessibility.md`): what a headless browser shows is recorded, what a reader says is not. The checks by hand (`docs/ACCESSIBILITY.md`) have not been run | §9.3: accessibility, and the string table 0.15 was to bring, so that what a screen reader says is never a literal. The table only, in US English: no other language ships in 0.14. |
 | 0.15 | Released 2026-12-15. Built on branch `feat/0.15` 2026-12-14, merged in #75. Ledger approved as a whole 2026-12-17 (§20), after the build and the release, with the differences in §20.1; migration in `docs/MIGRATION_0.15.md` | §9.4: i18n on 0.14's string table: `forLanguageTag`, British English, Brazilian Portuguese (#57's text) and Swedish, CLDR plural rules, the JSON form, the web's `locale` and `registerStrings`, right-to-left chrome. |
 | 0.16 | Released 2026-12-21. Built on branch `feat/0.16`, merged in #92. Ledger approved as a whole 2026-12-17 (§21), before the build; the two reviews of the symbols, approved 2026-12-20 and 2026-12-21, and what differs, in §21.1; migration in `docs/MIGRATION_0.16.md` | §9.5: the API stability policy: three tiers (stable, `@ExperimentalAardinkApi`, `@InternalAardinkApi`), a deprecation rule, explicit API mode, the dumps checked against the last release, the key table and `index.d.ts` declared stable. No feature. |
-| 0.17 | Planned, next. Feature set accepted 2026-12-17; ledger approved 2026-12-26 (§22), after the spike | §9.8: host surfaces: view zones, content and overlay widgets, gutter glyphs and clicks, pointer and key events with a place, a command palette, one document in two layouts. A spike first. |
+| 0.17 | Built on `feat/0.17`, not released. Ledger approved 2026-12-26 (§22), after the spike | §9.8: host surfaces: view zones, content and overlay widgets, gutter glyphs and clicks, pointer and key events with a place, a command palette, one document in two layouts. A spike first. |
 | 0.18 | Planned. Feature set accepted 2026-12-17; no ledger yet | §9.9: Monaco's shape on the web: namespaces, `Range` and the other helpers, `registerXxxProvider`, the model's and the editor's missing methods, a base URL for assets. Added beside what is there. |
 | 0.19 | Planned. Feature set accepted 2026-12-17; no ledger yet | §9.10: languages: eighteen more grammars, JavaScript and JSX, JSON with comments, a JSON Schema service, words and snippets as completions, the tokenizer fixes of §9.6. |
 | 0.20 | Planned. Feature set accepted 2026-12-17; no ledger yet | §9.11: navigation and the rest of LSP: type definition, implementation and declaration, peek definition, workspace symbols, call and type hierarchy, lazy resolves, workspace configuration and folders. |
@@ -2709,6 +2709,41 @@ view zones, content widgets, the gutter, pointer and key events and the palette 
 - `:sample`, `:sample-desktop` and `:sample-web` each show a zone and a split view.
 - `docs/MIGRATION_0.17.md` is written as built, and README's "Upgrading?" note gains it. The ABI dumps,
   `index.d.ts`, `ExportsTemplate.kt` and `:sample-web`'s `Exports.kt` stay in step.
+
+### As built
+
+The work follows the ledger, with these differences and additions.
+
+| Ledger | Built | Why |
+| --- | --- | --- |
+| "a handle with `remove()`" | `class EditorWidget`. `addContentWidget`'s placement is `enum class ContentWidgetPlacement`, and `EditorPointerEvent.kind` is a nested `enum class Kind` | The ledger left the three types without a name |
+| `EditorWidgets` | Also has members for `:editor-web`, all `@InternalAardinkApi`: `keepsGlyphLane`, `onPlaced`, `targetAt`, `textArea`, `lineTops` and `textHasKeys` | The web places DOM elements where the editor puts its lines, and the two are separate modules |
+| `glyphMargin` | Off by default, where Monaco's is on | The lane is there while a glyph is, as in Kotlin |
+| `onMouseDown`, `onKeyDown` and the others | DOM listeners that run before Compose's. `preventDefault()` keeps the event from the editor, where Monaco's goes on. A diff editor's sides call no mouse listeners | It is the web's counterpart of returning true |
+| `onKeyDown` | Not called for keys typed in the palette, the pickers, the rename dialog or a menu | They hold the keys, not the text |
+| Web labels | From `EditorStrings.commandLabel`, in the editor's `locale`. Nine ids read differently in English | One table for the palette and `getAction` |
+| Ctrl/Cmd+D | Always the editor's, also with nothing to add | A binding takes its key. The browser's bookmark dialog no longer opens |
+| `restoreViewState`, Page Up, Page Down | Work in pixels when there are zones | The spike's list |
+
+What stays limited, each found while building:
+
+- The minimap's slider counts rows, so tall zones put it slightly off.
+- Typing in a zone that is scrolled away does not scroll back to it, and only Tab in tab focus mode moves the
+  focus from the text into a zone.
+- An editor as tall as its text counts a zone at its estimate until it is measured.
+- Edits made while no layout shows the document are not followed by its zones and widgets.
+- The diff editor takes no widgets.
+- On the web, the page's elements cover what the editor draws on its canvas: the completion list, the hover
+  card and the menus.
+- On the web, Escape does not close the right-click menu when the text did not have the focus before the
+  right click. It is not new in 0.17.
+
+`perf.mjs --zones` with 250 zones is level with the plain run on the dev machine: key to idle p95 19.6 ms against
+19.9, and scroll frame p95 18.1 ms in both. On the JVM, key to idle p95 is 10.4 ms with zones and 12.9 without.
+
+The bundle: `aardink-web.wasm` is 1,937,011 bytes gzipped, 2.75 % over 0.16.0's and 14,170 over the ceiling. The
+owner accepted that on 2026-12-27, and it is recorded in `tools/vite-smoke/bundle-size.json`: the new ceiling is
+1,975,751.
 
 ### The bundle before 0.17
 

@@ -28,7 +28,6 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
@@ -38,6 +37,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.focusTarget
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.isSpecified
 import androidx.compose.ui.graphics.takeOrElse
@@ -59,10 +59,12 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.style.TextDirection
+import androidx.compose.ui.unit.Constraints
 import com.aardarch.aardink.core.CodeEditorState
 import com.aardarch.aardink.core.ColorInfo
 import com.aardarch.aardink.core.Diagnostic
@@ -86,6 +88,7 @@ import com.aardarch.aardink.ui.view.EditorDecorations
 import com.aardarch.aardink.ui.view.EditorGutterView
 import com.aardarch.aardink.ui.view.EditorInputElement
 import com.aardarch.aardink.ui.view.EditorMetrics
+import com.aardarch.aardink.ui.view.EditorOverlayWidgets
 import com.aardarch.aardink.ui.view.EditorSelectionHandles
 import com.aardarch.aardink.ui.view.EditorTouchMenu
 import com.aardarch.aardink.ui.view.EditorViewport
@@ -93,16 +96,17 @@ import com.aardarch.aardink.ui.view.EditorZoneLayer
 import com.aardarch.aardink.ui.view.Guides
 import com.aardarch.aardink.ui.view.GutterContent
 import com.aardarch.aardink.ui.view.INDENT_GLYPH
-import com.aardarch.aardink.ui.view.LocalSpikeZones
 import com.aardarch.aardink.ui.view.MinimapView
 import com.aardarch.aardink.ui.view.OverviewRuler
 import com.aardarch.aardink.ui.view.RulerColors
 import com.aardarch.aardink.ui.view.StickyLine
 import com.aardarch.aardink.ui.view.ViewStyle
 import com.aardarch.aardink.ui.view.drawStickyLines
+import com.aardarch.aardink.ui.view.hostPointer
 import com.aardarch.aardink.ui.view.overviewRulerMarks
 import com.aardarch.aardink.ui.view.stickyLineAt
 import com.aardarch.aardink.ui.view.stickyLines
+import com.aardarch.aardink.ui.view.textTargetAt
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlin.math.abs
@@ -133,6 +137,8 @@ internal fun VirtualizedEditorBody(
     colorSwatches: () -> List<ColorInfo> = { emptyList() },
     /** Pinch and Ctrl+wheel: called with how much larger to make the font; null when the editor does not zoom. */
     onZoom: ((Float) -> Unit)? = null,
+    /** The host's composables in the text; null for none. */
+    widgets: EditorWidgets? = null,
 ) {
     val view = controller.view
     val density = LocalDensity.current
@@ -193,6 +199,7 @@ internal fun VirtualizedEditorBody(
         scrollBeyondLastLine = options.scrollBeyondLastLine,
         cursorSurroundingLines = options.cursorSurroundingLines,
         smoothScrolling = options.smoothScrolling,
+        semanticHighlighting = options.semanticHighlighting,
         wrappingIndent = options.wrappingIndent,
         wordWrapColumn = options.wordWrapColumn,
     )
@@ -227,6 +234,7 @@ internal fun VirtualizedEditorBody(
     SideEffect {
         view.style = style
         view.inline.setStyles(hintStyle, decorationTextStyle, lensStyle, ghostStyle)
+        view.inline.show(lenses = options.codeLens, colors = options.colorDecorators)
         view.foldState = foldState
         controller.pointer.foldState = foldState
         controller.pointer.dragAndDrop = options.dragAndDrop && !options.readOnly
@@ -406,20 +414,25 @@ internal fun VirtualizedEditorBody(
         }
     }
 
-    val hostZones = LocalSpikeZones.current
-    if (hostZones != null) {
-        DisposableEffect(view, hostZones) {
-            hostZones.attach(view)
-            onDispose { hostZones.detach(view) }
+    if (widgets != null) {
+        DisposableEffect(view, widgets, density) {
+            widgets.attach(view, density, controller.pointerEvents, sticky) { controller.keyHolders > 0 }
+            onDispose { widgets.detach(view) }
         }
     }
     EditorBody(
         view = view,
         modifier = modifier,
-        zones = if (hostZones == null) {
+        zones = if (widgets == null) {
             null
         } else {
-            { ChromeDirection { EditorZoneLayer(view, onFocusLost = { controller.requestFocus() }) } }
+            {
+                val focusText = { controller.requestFocus() }
+                EditorZoneLayer(view, controller.pointerEvents, sticky, focusText, onPlaced = { widgets.onPlaced?.invoke() })
+                EditorOverlayWidgets(view, controller.pointerEvents, focusText)
+                // Over the zones, which would cover those of a line with one below it.
+                Box(Modifier.fillMaxSize()) { EditorSelectionHandles(controller, theme.cursorColor) }
+            }
         },
         gutter = {
             if (gutter != null) {
@@ -437,6 +450,7 @@ internal fun VirtualizedEditorBody(
                     },
                     content = gutter,
                     sticky = sticky,
+                    pointerEvents = controller.pointerEvents,
                 )
             }
         },
@@ -484,6 +498,9 @@ internal fun VirtualizedEditorBody(
                 modifier = Modifier
                     .fillMaxSize()
                     .testTag(EditorTestTags.EDITOR)
+                    .hostPointer(controller.pointerEvents) { position ->
+                        view.textTargetAt(position, view.stickyLineAt(currentStickyRanges.value, position))
+                    }
                     .pointerHoverIcon(
                         if (onClickable ||
                             (controller.linkModifier && controller.link != null)
@@ -507,7 +524,8 @@ internal fun VirtualizedEditorBody(
                             .matchParentSize()
                             .drawBehind { drawStickyLines(view, sticky(), theme.background, textColor.copy(alpha = 0.12f)) },
                     )
-                    EditorSelectionHandles(controller, theme.cursorColor)
+                    options.placeholder?.let { EditorPlaceholder(state, metrics, it, textStyle, softWrap) }
+                    if (widgets == null) EditorSelectionHandles(controller, theme.cursorColor)
                     ChromeDirection {
                         EditorContextMenu(controller)
                         EditorTouchMenu(controller)
@@ -547,6 +565,33 @@ internal fun VirtualizedEditorBody(
                     marks = { minimapMarks },
                 )
             }
+        },
+    )
+}
+
+/** [text] where the first line of an empty document would be: drawn only, so nothing takes it for the text. */
+@Composable
+private fun EditorPlaceholder(state: CodeEditorState, metrics: EditorMetrics, text: String, style: TextStyle, wrap: Boolean) {
+    // Derived: typing recomposes this only as the first character comes and the last one goes.
+    val empty by remember(state) {
+        derivedStateOf {
+            state.textVersion
+            state.document.length == 0
+        }
+    }
+    if (!empty) return
+    val measurer = rememberTextMeasurer(cacheSize = 1)
+    Box(
+        Modifier.fillMaxSize().drawBehind {
+            val width = (size.width - metrics.paddingStart - metrics.paddingEnd).toInt().coerceAtLeast(1)
+            val faint = style.copy(color = style.color.copy(alpha = style.color.alpha * 0.45f))
+            val layout = measurer.measure(
+                text,
+                faint,
+                softWrap = wrap,
+                constraints = Constraints(maxWidth = if (wrap) width else Constraints.Infinity),
+            )
+            drawText(layout, topLeft = Offset(metrics.paddingStart, metrics.paddingTop))
         },
     )
 }

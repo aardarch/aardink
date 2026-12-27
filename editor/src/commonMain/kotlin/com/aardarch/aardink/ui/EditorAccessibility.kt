@@ -173,8 +173,8 @@ internal class DiagnosticLines(private val all: List<Diagnostic>) {
 }
 
 /**
- * What the gutter shows on [line], as words: the fold it starts if folded, then its problems, worst
- * first. Empty when it shows nothing.
+ * What the gutter shows on [line], as words: the fold it starts if folded, its problems, worst first,
+ * then what the host's glyphs say. Empty when it shows nothing.
  */
 internal fun lineStatus(
     strings: EditorStrings,
@@ -190,6 +190,10 @@ internal fun lineStatus(
     return buildList {
         if (foldState?.isFolded(line) == true) foldState.rangeAt(line)?.let { add(strings.foldedLines(it.lineCount - 1)) }
         diagnostics.on(start, end).forEach { add(strings.problemOnLine(it.severity, it.message)) }
+        for (decoration in state.hostDecorations) {
+            if (decoration.range.first > end) break
+            if (maxOf(decoration.range.first, decoration.range.last) >= start) decoration.style.gutterGlyph?.contentDescription?.let(::add)
+        }
     }
 }
 

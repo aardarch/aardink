@@ -22,10 +22,12 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.painter.ColorPainter
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.hasSetTextAction
@@ -48,6 +50,7 @@ import com.aardarch.aardink.core.EditorCommand
 import com.aardarch.aardink.core.EditorTheme
 import com.aardarch.aardink.core.FindReplaceState
 import com.aardarch.aardink.core.FoldState
+import com.aardarch.aardink.core.GutterGlyph
 import com.aardarch.aardink.core.HoverDoc
 import com.aardarch.aardink.core.InlayHint
 import com.aardarch.aardink.core.InlineCompletion
@@ -62,6 +65,7 @@ import com.aardarch.aardink.ui.CodeEditorLayout
 import com.aardarch.aardink.ui.CursorStyle
 import com.aardarch.aardink.ui.EditorOptions
 import com.aardarch.aardink.ui.EditorThemes
+import com.aardarch.aardink.ui.EditorWidgets
 import com.aardarch.aardink.ui.KeyboardToolbarPlacement
 import com.aardarch.aardink.ui.LineNumberStyle
 import com.aardarch.aardink.ui.LocalCodeFenceTokenizers
@@ -188,6 +192,7 @@ class EditorSceneScreenshotTest {
         languageService: LanguageService? = null,
         theme: EditorTheme = EditorThemes.VsCodeDark,
         inlineCompletionProvider: InlineCompletionProvider? = null,
+        widgets: EditorWidgets? = null,
         focused: (() -> Unit)? = null,
     ) {
         composeTestRule.setContent {
@@ -203,6 +208,7 @@ class EditorSceneScreenshotTest {
                         languageService = languageService,
                         keyboardToolbarPlacement = KeyboardToolbarPlacement.Hidden,
                         inlineCompletionProvider = inlineCompletionProvider,
+                        widgets = widgets,
                         modifier = Modifier.fillMaxSize(),
                     )
                 }
@@ -587,6 +593,48 @@ class EditorSceneScreenshotTest {
                 composeTestRule.mainClock.advanceTimeBy(100)
             },
         )
+    }
+
+    // ── 0.17's host surfaces ─────────────────────────────────────────────────
+
+    @OptIn(ExperimentalAardinkApi::class)
+    @Test
+    fun hostSurfaces() {
+        // What a host puts in and over the text: a comment thread in rows of its own below greetAll,
+        // which has no line number; a card over the text at main; a button in the corner; and a
+        // breakpoint in the gutter.
+        val state = stateOf(code)
+        val size = code.indexOf("names.size")
+        state.setDecorations(
+            "breakpoints",
+            listOf(Decoration(size until size + 1, DecorationStyle(gutterGlyph = GutterGlyph(ColorPainter(Color(0xFFE51400)))))),
+        )
+        val widgets = EditorWidgets()
+        val _ = widgets.addViewZone(code.indexOf("fun greetAll")) {
+            Box(Modifier.padding(4.dp).background(Color(0xFF2D3B4E)).padding(8.dp)) {
+                Text("Should this return a Long?", color = Color.White)
+            }
+        }
+        val _ = widgets.addContentWidget(code.indexOf("Greeter(listOf")) {
+            Box(Modifier.background(Color(0xFF5A4A1F)).padding(4.dp)) { Text("3 names", color = Color.White, fontSize = 12.sp) }
+        }
+        val _ = widgets.addOverlayWidget {
+            Box(Modifier.background(Color(0xFF28A745)).padding(6.dp)) { Text("Accept", color = Color.White, fontSize = 12.sp) }
+        }
+        capture("host-surfaces", state, widgets = widgets)
+    }
+
+    @OptIn(ExperimentalRoborazziApi::class)
+    @Test
+    fun commandPalette() {
+        // The palette with nothing typed: every command that applies, with its key where it has one.
+        val state = stateOf(code)
+        showForScreen(state, kotlin.languageService)
+        composeTestRule.onNode(hasSetTextAction()).performSemanticsAction(SemanticsActions.RequestFocus)
+        composeTestRule.runOnUiThread { state.execute(EditorCommand.ShowCommandPalette) }
+        composeTestRule.mainClock.advanceTimeBy(1_000)
+        composeTestRule.waitForIdle()
+        captureScreenRoboImage("../screenshots/scene-command-palette.png", roborazziOptions = options)
     }
 
     // ── 0.10's chrome ────────────────────────────────────────────────────────

@@ -1,9 +1,9 @@
 {
   "files": {
     "aardink-web.import-object.mjs": {
-      "raw": 58457,
-      "gzip": 10890,
-      "brotli": 9488
+      "raw": 59883,
+      "gzip": 11068,
+      "brotli": 9627
     },
     "aardink-web.js-builtins.mjs": {
       "raw": 2095,
@@ -11,14 +11,14 @@
       "brotli": 528
     },
     "aardink-web.mjs": {
-      "raw": 3335,
-      "gzip": 1096,
-      "brotli": 926
+      "raw": 3692,
+      "gzip": 1173,
+      "brotli": 996
     },
     "aardink-web.wasm": {
-      "raw": 5999472,
-      "gzip": 1885139,
-      "brotli": 1375854
+      "raw": 6176342,
+      "gzip": 1937011,
+      "brotli": 1410458
     },
     "js-skiko-reexport-symbols.mjs": {
       "raw": 116199,
@@ -37,8 +37,8 @@
     }
   },
   "totals": {
-    "raw": 14247373,
-    "gzip": 5052465,
-    "brotli": 3863532
+    "raw": 14426026,
+    "gzip": 5104592,
+    "brotli": 3898345
   }
 }

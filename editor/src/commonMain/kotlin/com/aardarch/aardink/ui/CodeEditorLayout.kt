@@ -22,6 +22,12 @@ import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -56,8 +62,10 @@ import androidx.compose.ui.input.pointer.PointerType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.findRootCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextRange
@@ -81,7 +89,6 @@ import com.aardarch.aardink.core.Decoration
 import com.aardarch.aardink.core.DecorationStyle
 import com.aardarch.aardink.core.Diagnostic
 import com.aardarch.aardink.core.DiagnosticSeverity
-import com.aardarch.aardink.core.DiagnosticsTracker
 import com.aardarch.aardink.core.DiffProvider
 import com.aardarch.aardink.core.DocumentLink
 import com.aardarch.aardink.core.DocumentSymbol
@@ -102,6 +109,7 @@ import com.aardarch.aardink.core.LineDiffKind
 import com.aardarch.aardink.core.Location
 import com.aardarch.aardink.core.NoOpFoldingProvider
 import com.aardarch.aardink.core.SelectionChangeReason
+import com.aardarch.aardink.core.SharedAsks
 import com.aardarch.aardink.core.SignatureHelp
 import com.aardarch.aardink.core.SimpleDiffProvider
 import com.aardarch.aardink.core.TextEdit
@@ -115,6 +123,7 @@ import com.aardarch.aardink.core.completionReplaceRange
 import com.aardarch.aardink.core.edit.MinimalEdits
 import com.aardarch.aardink.core.edit.TextNavigator
 import com.aardarch.aardink.core.flattenSymbols
+import com.aardarch.aardink.core.glyphMarks
 import com.aardarch.aardink.core.lineMarks
 import com.aardarch.aardink.platform.PlatformInfo
 import com.aardarch.aardink.ui.view.EditorController
@@ -122,6 +131,7 @@ import com.aardarch.aardink.ui.view.EditorHostActions
 import com.aardarch.aardink.ui.view.EditorView
 import com.aardarch.aardink.ui.view.GutterContent
 import com.aardarch.aardink.ui.view.HintWindow
+import com.aardarch.aardink.ui.view.HoldsKeys
 import com.aardarch.aardink.ui.view.InlineContent
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -179,6 +189,21 @@ import kotlin.math.roundToInt
  *   and takes Tab; the touch strip does not, as a phone would otherwise never show any. A new
  *   instance needs no [remember]: it answers from the next ask, and what shows stays until then. Only
  *   null ends what is on offer.
+ * @param commandPaletteItems The host's entries in the command palette ([EditorCommand.ShowCommandPalette],
+ *   F1), listed among the editor's own by label. One that cannot be chosen now is left out.
+ * @param widgets The host's composables in the text: view zones between lines, widgets at a place in it
+ *   or in a corner of the view. Null, the default, shows none and costs nothing.
+ * @param onGutterClick Called with a click or a tap in the gutter, the line counted from 0 and the part
+ *   that was hit, whether or not it shows anything there. True takes it; false leaves the editor to
+ *   select the line, fold it or show its problem, as without this.
+ * @param onPointerEvent Called with what the pointer does over the gutter, the text and the widgets,
+ *   before the editor acts on it, and with a press in the gutter before [onGutterClick]. True takes a
+ *   press or a context menu from the editor, which then does nothing with it; for a move or a leave what
+ *   it returns means nothing.
+ * @param onEditorKeyEvent Called with each key that goes down or up while the text has the focus, before a
+ *   chord, a popup or a binding of the editor's or the host's sees it. True takes the key, and what it
+ *   would type. Text from an input method or a soft keyboard is not a key and does not come here.
+ * @param onPaste Called after each paste, with the text and where it went.
  */
 @Composable
 public fun CodeEditorLayout(
@@ -205,6 +230,12 @@ public fun CodeEditorLayout(
     inlineCompletionProvider: InlineCompletionProvider? = null,
     onSearchWorkspace: ((query: String, options: FindEngine.Options) -> Unit)? = null,
     diffProvider: DiffProvider = SimpleDiffProvider,
+    commandPaletteItems: List<EditorMenuItem> = emptyList(),
+    widgets: EditorWidgets? = null,
+    onGutterClick: ((line: Int, part: GutterPart) -> Boolean)? = null,
+    onPointerEvent: ((EditorPointerEvent) -> Boolean)? = null,
+    onEditorKeyEvent: ((KeyEvent) -> Boolean)? = null,
+    onPaste: ((PasteEvent) -> Unit)? = null,
 ) {
     // The typography with the options' size, and the size the editor zoomed to itself when it
     // owns the size (pinchToZoom without onFontSizeChange).
@@ -267,6 +298,12 @@ public fun CodeEditorLayout(
                 inlineCompletionProvider = inlineCompletionProvider,
                 onSearchWorkspace = onSearchWorkspace,
                 diffProvider = diffProvider,
+                commandPaletteItems = commandPaletteItems,
+                widgets = widgets,
+                onGutterClick = onGutterClick,
+                onPointerEvent = onPointerEvent,
+                onEditorKeyEvent = onEditorKeyEvent,
+                onPaste = onPaste,
                 zoom = if (zoomable) {
                     ZoomControl(
                         zoomBy = { factor -> zoomTo(currentFontSize.value * factor) },
@@ -284,6 +321,34 @@ public fun CodeEditorLayout(
 
 /** What zooming does, for the commands and the gestures; null when the editor does not zoom. */
 private class ZoomControl(val zoomBy: (Float) -> Unit, val step: (Int) -> Unit, val reset: () -> Unit)
+
+/** Whether the line [offset] is on is among those on screen. */
+private fun EditorView.isOnScreen(offset: Int): Boolean =
+    frame.find(state.document.offsetToLineCol(offset.coerceIn(0, state.document.length)).first) != null
+
+/** What a read-only editor says beside the caret when it refuses an edit. */
+@Composable
+private fun RefusalCard(message: String) {
+    EditorChromeTheme {
+        Surface(
+            modifier = Modifier.testTag(EditorTestTags.READ_ONLY_MESSAGE),
+            shape = RoundedCornerShape(6.dp),
+            shadowElevation = 4.dp,
+            color = MaterialTheme.colorScheme.surfaceContainerHighest,
+            border = editorWidgetBorder(),
+        ) {
+            Text(
+                text = message,
+                modifier = Modifier.widthIn(max = 360.dp).padding(horizontal = 8.dp, vertical = 4.dp),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+        }
+    }
+}
+
+/** The lines on screen with a code lens still to be worked out. */
+private fun EditorView.linesWaiting(): List<Int> = frame.lines.mapNotNull { shown -> shown.line.takeIf { inline.isWaiting(it) } }
 
 /** The state a layout last showed, and whether the focus is to pass to the next one it shows. */
 private class FocusHandOver {
@@ -315,6 +380,12 @@ private fun CodeEditorLayoutContent(
     inlineCompletionProvider: InlineCompletionProvider?,
     onSearchWorkspace: ((query: String, options: FindEngine.Options) -> Unit)?,
     diffProvider: DiffProvider,
+    commandPaletteItems: List<EditorMenuItem>,
+    widgets: EditorWidgets?,
+    onGutterClick: ((line: Int, part: GutterPart) -> Boolean)?,
+    onPointerEvent: ((EditorPointerEvent) -> Boolean)?,
+    onEditorKeyEvent: ((KeyEvent) -> Boolean)?,
+    onPaste: ((PasteEvent) -> Unit)?,
     zoom: ZoomControl?,
     handOver: FocusHandOver,
 ) {
@@ -348,6 +419,10 @@ private fun CodeEditorLayoutContent(
     // made while this layout shows the state: one answered before, by an earlier layout, is not replayed.
     LaunchedEffect(controller) {
         snapshotFlow { state.focusRequests }.drop(1).collect { controller.requestFocus() }
+    }
+
+    if (onPointerEvent != null) {
+        LaunchedEffect(controller) { controller.pointerEvents.tellMoves() }
     }
 
     // ── View state: the scroll and folds that only the layout holds, lent to the state ──
@@ -387,55 +462,64 @@ private fun CodeEditorLayoutContent(
 
     // ── Diagnostics: the host's list, or the language service's ──────────────
     // Either way the tracker moves their ranges along with each edit until the next list.
-    val diagnosticsTracker = remember(state) { DiagnosticsTracker() }
-    DisposableEffect(diagnosticsTracker) {
-        state.document.addChangeListener(diagnosticsTracker)
-        onDispose { state.document.removeChangeListener(diagnosticsTracker) }
-    }
+    // It is the document's: with a second view of it, one of them asks and both hear.
+    val diagnosticsTracker = state.shared.diagnosticsTracker
+    val asks = state.shared.asks
     val currentOnDiagnosticsChange = rememberUpdatedState(onDiagnosticsChange)
     val collectDiagnostics = diagnostics == null
-    LaunchedEffect(diagnosticsTracker, languageService, collectDiagnostics) {
+    DisposableEffect(state, collectDiagnostics) {
+        val listener: (List<Diagnostic>) -> Unit = { currentOnDiagnosticsChange.value(it) }
+        if (collectDiagnostics) {
+            state.shared.diagnosticsListeners += listener
+            // A view opened after the other's answer: there may be no other for a while.
+            if (asks.isAsked(SharedAsks.DIAGNOSTICS)) listener(diagnosticsTracker.diagnostics)
+        }
+        onDispose { state.shared.diagnosticsListeners -= listener }
+    }
+    LaunchedEffect(state, languageService, collectDiagnostics) {
         if (!collectDiagnostics) return@LaunchedEffect
         val publish: (List<Diagnostic>) -> Unit = { list ->
             diagnosticsTracker.replace(list)
-            currentOnDiagnosticsChange.value(list)
+            state.shared.diagnosticsListeners.forEach { it(list) }
         }
-        val service = languageService
-        if (service == null) {
-            if (diagnosticsTracker.diagnostics.isNotEmpty()) publish(emptyList())
-            return@LaunchedEffect
-        }
-        var askedVersion: Int? = null
-        snapshotFlow { state.textVersion to state.revalidations }.collectLatest { (textVersion, _) ->
-            // Asked once typing pauses, as Monaco's validation is; collectLatest drops a pass
-            // still running when the next edit comes. The first pass waits too, so that it runs
-            // after the editor's first frames rather than among them: on the web it shares their
-            // thread, and in among the first highlighting pass it could hold up a frame. Only a
-            // revalidate() of text already asked about goes at once.
-            val edited = textVersion != askedVersion
-            askedVersion = textVersion
-            if (edited) delay(DIAGNOSTICS_DEBOUNCE_MS)
-            val document = state.document.snapshot()
-            val list = if (state.exceedsAnalysisLimit) {
-                emptyList()
-            } else {
-                withContext(state.computeDispatcher) { service.diagnostics(document) }
+        asks.ask(
+            SharedAsks.DIAGNOSTICS,
+            languageService,
+            clear = { if (diagnosticsTracker.diagnostics.isNotEmpty()) publish(emptyList()) },
+        ) { service ->
+            var askedVersion: Int? = null
+            snapshotFlow { state.textVersion to state.revalidations }.collectLatest { (textVersion, _) ->
+                // Asked once typing pauses, as Monaco's validation is; collectLatest drops a pass
+                // still running when the next edit comes. The first pass waits too, so that it runs
+                // after the editor's first frames rather than among them: on the web it shares their
+                // thread, and in among the first highlighting pass it could hold up a frame. Only a
+                // revalidate() of text already asked about goes at once.
+                val edited = textVersion != askedVersion
+                askedVersion = textVersion
+                if (edited) delay(DIAGNOSTICS_DEBOUNCE_MS)
+                val document = state.document.snapshot()
+                val list = if (state.exceedsAnalysisLimit) {
+                    emptyList()
+                } else {
+                    withContext(state.computeDispatcher) { service.diagnostics(document) }
+                }
+                // An edit made straight through the document bumps no text version, and cancels
+                // nothing: the answer is for text that no longer exists.
+                if (state.document.version != document.version) return@collectLatest
+                publish(list)
             }
-            // An edit made straight through the document bumps no text version, and cancels
-            // nothing: the answer is for text that no longer exists.
-            if (state.document.version != document.version) return@collectLatest
-            publish(list)
         }
     }
     // A list the host has just passed is shown as it is, and handed to the tracker after this
     // composition; from then on the tracker's copy, moved along with the edits, is shown.
-    val shownDiagnostics = if (diagnostics != null && diagnosticsTracker.given !== diagnostics) {
-        diagnostics
-    } else {
-        diagnosticsTracker.diagnostics
-    }
-    if (diagnostics != null) {
-        SideEffect { if (diagnosticsTracker.given !== diagnostics) diagnosticsTracker.replace(diagnostics) }
+    // Each layout hands a list over once: two that pass one each must not take turns for ever.
+    var handedOver by remember(state) { mutableStateOf<List<Diagnostic>?>(null) }
+    val shownDiagnostics = if (diagnostics != null && handedOver !== diagnostics) diagnostics else diagnosticsTracker.diagnostics
+    SideEffect {
+        if (handedOver !== diagnostics) {
+            handedOver = diagnostics
+            if (diagnostics != null) diagnosticsTracker.replace(diagnostics)
+        }
     }
     val currentShownDiagnostics = rememberUpdatedState(shownDiagnostics)
     // The same problems, found by line: the screen-reader mode looks up the caret's line on each move.
@@ -443,24 +527,23 @@ private fun CodeEditorLayoutContent(
 
     // ── Document symbols: asked after each pause in typing, moved with edits between ─
     LaunchedEffect(state, languageService) {
-        val service = languageService
-        if (service == null) {
-            state.publishSymbols(emptyList())
-            return@LaunchedEffect
-        }
-        snapshotFlow { state.textVersion to state.languageRefreshes }.collectLatest {
-            delay(SYMBOLS_DEBOUNCE_MS)
-            val document = state.document.snapshot()
-            val list = if (state.exceedsAnalysisLimit) {
-                emptyList()
-            } else {
-                withContext(state.computeDispatcher) { service.documentSymbols(document) }
+        asks.ask(SharedAsks.SYMBOLS, languageService, clear = { state.publishSymbols(emptyList()) }) { service ->
+            snapshotFlow { state.textVersion to state.languageRefreshes }.collectLatest {
+                delay(SYMBOLS_DEBOUNCE_MS)
+                val document = state.document.snapshot()
+                val list = if (state.exceedsAnalysisLimit) {
+                    emptyList()
+                } else {
+                    withContext(state.computeDispatcher) { service.documentSymbols(document) }
+                }
+                if (state.document.version != document.version) return@collectLatest
+                state.publishSymbols(list)
             }
-            if (state.document.version != document.version) return@collectLatest
-            state.publishSymbols(list)
         }
     }
     var showSymbolPicker by remember { mutableStateOf(false) }
+    // What the command palette lists, while it is up: what could run as it opened.
+    var palette by remember { mutableStateOf<List<PaletteRow>?>(null) }
 
     // Shift+Alt+Right: the language service's next larger range, else the editor's own.
     val expandSelection: suspend () -> Unit = expand@{
@@ -809,12 +892,12 @@ private fun CodeEditorLayoutContent(
         remember(theme) { DecorationStyle(background = theme.selectionColor.copy(alpha = theme.selectionColor.alpha * 0.5f)) }
     LaunchedEffect(state, languageService, options.occurrencesHighlight, occurrenceStyle) {
         if (!options.occurrencesHighlight) {
-            state.clearDecorations(OCCURRENCES_OWNER)
+            state.showOccurrences(emptyList())
             return@LaunchedEffect
         }
         val service = languageService
         snapshotFlow { state.selection to state.textVersion }.collectLatest { (selection, _) ->
-            state.clearDecorations(OCCURRENCES_OWNER)
+            state.showOccurrences(emptyList())
             if (!selection.collapsed || state.exceedsAnalysisLimit) return@collectLatest
             delay(OCCURRENCES_DELAY_MS)
             val caret = selection.end
@@ -838,7 +921,7 @@ private fun CodeEditorLayoutContent(
                 }
             }
             if (state.document.version != document.version) return@collectLatest
-            state.setDecorations(OCCURRENCES_OWNER, ranges.map { Decoration(it, occurrenceStyle) })
+            state.showOccurrences(ranges.map { Decoration(it, occurrenceStyle) })
         }
     }
 
@@ -859,42 +942,41 @@ private fun CodeEditorLayoutContent(
 
     // ── Semantic tokens: a layer of colours over the syntax's, moved with edits between answers ─
     LaunchedEffect(state, languageService, options.semanticHighlighting) {
-        val service = languageService.takeIf { options.semanticHighlighting }
         // Another service's colours mean nothing in this one's language, and it may be long in
         // answering, or never answer. The same service coming back still stands by its own.
-        if (service == null || service !== state.semanticSource) state.clearSemanticTokens()
-        state.semanticSource = service
-        if (service == null) return@LaunchedEffect
-        snapshotFlow { state.textVersion to state.languageRefreshes }.collectLatest {
-            delay(SEMANTIC_TOKENS_DEBOUNCE_MS)
-            if (state.exceedsAnalysisLimit) {
-                state.clearSemanticTokens()
-                return@collectLatest
-            }
-            val document = state.document.snapshot()
-            // The lines on screen are asked about on their own while the whole answer is on its way,
-            // so that they are coloured first. A service that cannot answer a range says null, and
-            // then nothing is shown before the whole answer.
-            val frame = view.frame
-            val runs = if (frame.lines.isEmpty()) {
-                emptyList()
-            } else {
-                val shown = frame.lines
-                InlineContent.hintWindow(null, shown.first().line..shown.last().line, shown.size, view.foldLayout, frame.lineCount).runs
-            }
-            coroutineScope {
-                val early = runs.map { lines ->
-                    launch {
-                        val part = withContext(state.computeDispatcher) {
-                            service.semanticTokens(document, InlineContent.hintRange(document, lines))
-                        }
-                        if (part != null) state.applySemanticTokensToLines(part, document, lines)
-                    }
+        val clear = { state.clearSemanticTokens() }
+        asks.ask(SharedAsks.SEMANTIC_TOKENS, languageService.takeIf { options.semanticHighlighting }, clear, clear) { service ->
+            snapshotFlow { state.textVersion to state.languageRefreshes }.collectLatest {
+                delay(SEMANTIC_TOKENS_DEBOUNCE_MS)
+                if (state.exceedsAnalysisLimit) {
+                    state.clearSemanticTokens()
+                    return@collectLatest
                 }
-                val tokens = withContext(state.computeDispatcher) { service.semanticTokens(document) }
-                // The whole answer replaces any part of it, and a part must not land after it.
-                early.forEach { it.cancelAndJoin() }
-                state.applySemanticTokens(tokens, document)
+                val document = state.document.snapshot()
+                // The lines on screen are asked about on their own while the whole answer is on its way,
+                // so that they are coloured first. A service that cannot answer a range says null, and
+                // then nothing is shown before the whole answer.
+                val frame = view.frame
+                val runs = if (frame.lines.isEmpty()) {
+                    emptyList()
+                } else {
+                    val shown = frame.lines
+                    InlineContent.hintWindow(null, shown.first().line..shown.last().line, shown.size, view.foldLayout, frame.lineCount).runs
+                }
+                coroutineScope {
+                    val early = runs.map { lines ->
+                        launch {
+                            val part = withContext(state.computeDispatcher) {
+                                service.semanticTokens(document, InlineContent.hintRange(document, lines))
+                            }
+                            if (part != null) state.applySemanticTokensToLines(part, document, lines)
+                        }
+                    }
+                    val tokens = withContext(state.computeDispatcher) { service.semanticTokens(document) }
+                    // The whole answer replaces any part of it, and a part must not land after it.
+                    early.forEach { it.cancelAndJoin() }
+                    state.applySemanticTokens(tokens, document)
+                }
             }
         }
     }
@@ -935,34 +1017,47 @@ private fun CodeEditorLayoutContent(
     // ── Code lenses: asked for after a pause, and again when one still to be worked out comes on screen ─
     LaunchedEffect(state, view, languageService, options.codeLens) {
         // As with hints: what is here came from a service, and a change of either ends that.
-        state.publishCodeLenses(emptyList())
-        val service = languageService.takeIf { options.codeLens } ?: return@LaunchedEffect
-        var answered: Pair<Int, Int>? = null
-        // A first answer may leave the same lines waiting as before it, which alone asks nothing.
-        var firstAnswers by mutableIntStateOf(0)
-        snapshotFlow {
-            state.codeLenses
-            val waiting = view.frame.lines.mapNotNull { shown -> shown.line.takeIf { view.inline.isWaiting(it) } }
-            Triple(state.textVersion to state.languageRefreshes, waiting, firstAnswers)
-        }.collectLatest { (version, waiting) ->
-            if (version == answered && waiting.isEmpty()) return@collectLatest
-            delay(CODE_LENSES_DEBOUNCE_MS)
-            if (state.exceedsAnalysisLimit) {
-                state.publishCodeLenses(emptyList())
-                return@collectLatest
-            }
-            val document = state.document.snapshot()
-            val show: (List<CodeLens>) -> Unit = { lenses ->
-                if (state.document.version == document.version) {
-                    state.publishCodeLenses(lenses.filter { it.offset in 0..document.length })
+        val clear = { state.publishCodeLenses(emptyList()) }
+        asks.ask(SharedAsks.CODE_LENSES, languageService.takeIf { options.codeLens }, clear, clear) { service ->
+            var answered: Pair<Int, Int>? = null
+            // A first answer may leave the same lines waiting as before it, which alone asks nothing.
+            var firstAnswers by mutableIntStateOf(0)
+            snapshotFlow {
+                state.codeLenses
+                val waiting = view.linesWaiting() + state.shared.lensesWaiting.filterKeys { it !== state }.values.flatten()
+                Triple(state.textVersion to state.languageRefreshes, waiting, firstAnswers)
+            }.collectLatest { (version, waiting) ->
+                if (version == answered && waiting.isEmpty()) return@collectLatest
+                delay(CODE_LENSES_DEBOUNCE_MS)
+                if (state.exceedsAnalysisLimit) {
+                    state.publishCodeLenses(emptyList())
+                    return@collectLatest
                 }
+                val document = state.document.snapshot()
+                val show: (List<CodeLens>) -> Unit = { lenses ->
+                    if (state.document.version == document.version) {
+                        state.publishCodeLenses(lenses.filter { it.offset in 0..document.length })
+                    }
+                }
+                // Asked again about the same text, all its rows are up, and part of an answer would
+                // take off those of whoever is slow: this may go on until something more is known.
+                val first = version != answered
+                show(InlineContent.askForLenses(service, document, state.computeDispatcher, showEarly = if (first) show else { _ -> }))
+                answered = version
+                if (first) firstAnswers++
             }
-            // Asked again about the same text, all its rows are up, and part of an answer would
-            // take off those of whoever is slow: this may go on until something more is known.
-            val first = version != answered
-            show(InlineContent.askForLenses(service, document, state.computeDispatcher, showEarly = if (first) show else { _ -> }))
-            answered = version
-            if (first) firstAnswers++
+        }
+    }
+    // The other view may be the one that asks: it hears what waits on this one's screen.
+    LaunchedEffect(state, view, languageService, options.codeLens) {
+        if (languageService == null || !options.codeLens) return@LaunchedEffect
+        try {
+            snapshotFlow {
+                state.codeLenses
+                view.linesWaiting()
+            }.collect { if (state.shared.views.size > 1) state.shared.lensesWaiting += state to it }
+        } finally {
+            state.shared.lensesWaiting -= state
         }
     }
 
@@ -996,22 +1091,20 @@ private fun CodeEditorLayoutContent(
 
     // ── Colours: a swatch before each colour the language service finds, and their picker ─
     LaunchedEffect(state, languageService, options.colorDecorators) {
-        val service = languageService
-        if (service == null || !options.colorDecorators) {
-            state.publishDocumentColors(emptyList())
-            return@LaunchedEffect
-        }
-        snapshotFlow { state.textVersion to state.languageRefreshes }.collectLatest {
-            delay(COLORS_DEBOUNCE_MS)
-            val document = state.document.snapshot()
-            val found = if (state.exceedsAnalysisLimit) {
-                emptyList()
-            } else {
-                withContext(state.computeDispatcher) {
-                    service.documentColors(document)
+        val service = languageService.takeIf { options.colorDecorators }
+        asks.ask(SharedAsks.COLORS, service, clear = { state.publishDocumentColors(emptyList()) }) { service ->
+            snapshotFlow { state.textVersion to state.languageRefreshes }.collectLatest {
+                delay(COLORS_DEBOUNCE_MS)
+                val document = state.document.snapshot()
+                val found = if (state.exceedsAnalysisLimit) {
+                    emptyList()
+                } else {
+                    withContext(state.computeDispatcher) {
+                        service.documentColors(document)
+                    }
                 }
+                if (state.document.version == document.version) state.publishDocumentColors(found)
             }
-            if (state.document.version == document.version) state.publishDocumentColors(found)
         }
     }
     val colorAt: (Int) -> ColorInfo? = { offset ->
@@ -1041,6 +1134,7 @@ private fun CodeEditorLayoutContent(
     val gutterDecorationMarks by remember(state) {
         derivedStateOf { lineMarks(state.shownDecorations, state.document) { it.gutterColor } }
     }
+    val gutterGlyphs by remember(state) { derivedStateOf { glyphMarks(state.shownDecorations, state.document) } }
 
     // ── Hover: the decorations' messages, diagnostics and documentation under a resting mouse ─
     val currentHoverDelay = rememberUpdatedState(options.hoverDelayMs)
@@ -1423,6 +1517,21 @@ private fun CodeEditorLayoutContent(
         }
     }
 
+    // ── A read-only editor's word on a refused edit ──────────────────────────
+    val refusal = options.readOnlyMessage ?: strings.readOnlyMessage
+    // Each refusal starts its time again; 0 for none showing.
+    var refusals by remember { mutableIntStateOf(0) }
+    LaunchedEffect(refusals) {
+        if (refusals == 0) return@LaunchedEffect
+        delay(REFUSAL_SHOWN_MS)
+        refusals = 0
+    }
+    LaunchedEffect(state, view, options.readOnly) {
+        // Where it stood is no longer the caret's place, or it is no longer so.
+        refusals = 0
+        snapshotFlow { Triple(state.selection, state.textVersion, view.scroll.scrollY) }.drop(1).collect { refusals = 0 }
+    }
+
     // ── What the editor's keys and input do beyond the text ──────────────────
     val requestCompletions: () -> Unit = {
         val service = currentLanguageService.value
@@ -1592,6 +1701,18 @@ private fun CodeEditorLayoutContent(
 
             EditorCommand.GoToSymbol -> true.also { showSymbolPicker = true }
 
+            EditorCommand.FindNext -> findNext(true)
+
+            EditorCommand.FindPrevious -> findNext(false)
+
+            is EditorCommand.AddCursor -> controller.addCursor(if (command.below) 1 else -1)
+
+            EditorCommand.ShowCommandPalette -> true.also {
+                palette = paletteRows(strings, commandPaletteItems, controller::canRun) {
+                    shortcutLabel(it, options.keyBindings, PlatformInfo.isMacOs)
+                }
+            }
+
             EditorCommand.ZoomIn -> zoom?.step?.invoke(1) != null
 
             EditorCommand.ZoomOut -> zoom?.step?.invoke(-1) != null
@@ -1637,7 +1758,9 @@ private fun CodeEditorLayoutContent(
             add(EditorCommand.GoToSymbol)
         }
         addAll(listOf(EditorCommand.NextProblem, EditorCommand.PreviousProblem, EditorCommand.GoToLine))
-        if (findReplaceState != null) addAll(listOf(EditorCommand.ShowFind, EditorCommand.ShowReplace))
+        if (findReplaceState != null) {
+            addAll(listOf(EditorCommand.ShowFind, EditorCommand.ShowReplace, EditorCommand.FindNext, EditorCommand.FindPrevious))
+        }
         if (onSearchWorkspace != null) add(EditorCommand.SearchWorkspace)
         state.diffCommands?.let {
             addAll(
@@ -1652,7 +1775,7 @@ private fun CodeEditorLayoutContent(
         if (!options.readOnly && options.colorDecorators && colorAt(state.selection.end) != null) add(EditorCommand.ShowColorPicker)
         if (foldState != null) addAll(listOf(EditorCommand.FoldAll, EditorCommand.UnfoldAll, EditorCommand.Fold, EditorCommand.Unfold))
         if (zoom != null) addAll(listOf(EditorCommand.ZoomIn, EditorCommand.ZoomOut, EditorCommand.ZoomReset))
-        addAll(listOf(EditorCommand.ToggleTabFocusMode, EditorCommand.AnnounceLineStatus))
+        addAll(listOf(EditorCommand.ToggleTabFocusMode, EditorCommand.AnnounceLineStatus, EditorCommand.ShowCommandPalette))
     }
     DisposableEffect(state) {
         onDispose {
@@ -1702,6 +1825,15 @@ private fun CodeEditorLayoutContent(
         controller.touchMenuItems = touchMenuItems
         controller.keyBindings = options.keyBindings
         controller.contextMenuItems = contextMenuItems
+        controller.onHostKey = onEditorKeyEvent
+        controller.onPaste = onPaste
+        controller.onRefused = {
+            if (refusal.isNotEmpty()) {
+                refusals++
+                if (screenReader) announcer.announce(refusal)
+            }
+        }
+        controller.pointerEvents.listener = onPointerEvent
         controller.actions = EditorHostActions(
             onFind = {
                 findReplaceState?.let {
@@ -1745,7 +1877,6 @@ private fun CodeEditorLayoutContent(
             onOpenLink = openLinkAt,
             onQuickFix = showCodeActions,
             onRename = { (languageService?.supportsRename == true).also { if (it) state.requestRename() } },
-            onFindNext = findNext,
             onSelectAllMatches = selectAllMatches,
             onTapText = { offset ->
                 val tapped = currentShownDiagnostics.value
@@ -1823,6 +1954,8 @@ private fun CodeEditorLayoutContent(
         modifier = modifier
             .fillMaxSize()
             .background(theme.background)
+            // Before what is in it is placed, which asks where it is in here.
+            .onPlaced { controller.pointerEvents.root = it }
             .onGloballyPositioned { coordinates ->
                 val rootHeight = coordinates.findRootCoordinates().size.height
                 val bottom = coordinates.positionInRoot().y + coordinates.size.height
@@ -1906,6 +2039,7 @@ private fun CodeEditorLayoutContent(
 
         // ── Rename Dialog ────────────────────────────────────────────────────
         if (showRenameDialog && renameTargetName.isNotEmpty()) {
+            HoldsKeys(controller)
             RenameDialog(
                 currentName = renameTargetName,
                 onConfirm = { newName ->
@@ -1980,6 +2114,9 @@ private fun CodeEditorLayoutContent(
                             controller.requestFocus()
                         },
                         decorationMarks = gutterDecorationMarks,
+                        glyphs = gutterGlyphs,
+                        reserveGlyphLane = widgets?.keepsGlyphLane == true,
+                        onClick = onGutterClick,
                         onAnnotationTap = { lineIndex ->
                             problemCounter = null
                             tooltipDiagnostic = shownDiagnostics
@@ -1993,8 +2130,9 @@ private fun CodeEditorLayoutContent(
                 options = options,
                 textColor = textColor,
                 stickyRanges = stickyRanges,
-                colorSwatches = { state.documentColors },
+                colorSwatches = { if (options.colorDecorators) state.documentColors else emptyList() },
                 onZoom = zoom?.zoomBy,
+                widgets = widgets,
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxWidth(),
@@ -2024,6 +2162,11 @@ private fun CodeEditorLayoutContent(
                                 }
                             },
                         )
+                    }
+                    if (refusals > 0 && view.isOnScreen(state.selection.end)) {
+                        EditorAnchoredPopup(view.caretRect(state.selection.end), onDismiss = { refusals = 0 }, preferAbove = true) {
+                            RefusalCard(refusal)
+                        }
                     }
                     val signatureHelp = currentSignatureHelp
                     if (showSignatureHelp && signatureHelp != null) {
@@ -2077,6 +2220,7 @@ private fun CodeEditorLayoutContent(
                             focusable = true,
                             onDismiss = { pickingColor = null },
                         ) {
+                            HoldsKeys(controller)
                             ColorPickerCard(
                                 initial = info.color,
                                 onPick = { color -> applyColor(info, color) },
@@ -2096,6 +2240,7 @@ private fun CodeEditorLayoutContent(
                                 controller.requestFocus()
                             },
                         ) {
+                            HoldsKeys(controller)
                             SymbolPickerCard(
                                 symbols = state.symbols,
                                 onPick = goToSymbol,
@@ -2103,6 +2248,24 @@ private fun CodeEditorLayoutContent(
                                     showSymbolPicker = false
                                     controller.requestFocus()
                                 },
+                            )
+                        }
+                    }
+                    palette?.let { rows ->
+                        val close = {
+                            palette = null
+                            controller.requestFocus()
+                        }
+                        EditorAnchoredPopup(anchor = Rect(0f, 0f, 0f, 0f), focusable = true, onDismiss = close) {
+                            HoldsKeys(controller)
+                            CommandPaletteCard(
+                                rows = rows,
+                                onPick = { item ->
+                                    // The text has the focus again first: the command may move it on (find, a dialog).
+                                    close()
+                                    state.withSelectionReason(SelectionChangeReason.Keyboard) { controller.runPaletteItem(item) }
+                                },
+                                onDismiss = close,
                             )
                         }
                     }
@@ -2124,6 +2287,7 @@ private fun CodeEditorLayoutContent(
                             focusable = true,
                             onDismiss = { showCodeActionsMenu = false },
                         ) {
+                            HoldsKeys(controller)
                             CodeActionCard(
                                 actions = menuActions,
                                 onSelectAction = { action ->
@@ -2375,8 +2539,8 @@ private fun shiftRangeForInsert(range: IntRange, at: Int, length: Int, absorbing
 /** The longest selection Ctrl+F takes as its query, as VS Code's. */
 private const val FIND_SEED_LIMIT = 200
 
-/** The decorations owner the editor highlights occurrences under; owners starting `aardink.` are the editor's own. */
-internal const val OCCURRENCES_OWNER = "aardink.occurrences"
+/** How long a read-only editor's word on a refused edit stays. */
+private const val REFUSAL_SHOWN_MS = 3_000L
 
 /** How long the caret rests before its symbol's occurrences are highlighted, as VS Code's. */
 private const val OCCURRENCES_DELAY_MS = 250L

@@ -167,8 +167,13 @@ internal fun OverviewRuler(
                     val metrics = view.style?.metrics ?: return@detectTapGestures
                     val totalRows = view.totalRows
                     if (totalRows == 0 || size.height == 0) return@detectTapGestures
-                    val row = position.y / size.height * totalRows
-                    view.scroll.scrollToY(view.rowTop(row.toInt(), metrics) - view.scroll.viewportHeight / 2f)
+                    val at = position.y / size.height
+                    val top = if (view.zones.isEmpty) {
+                        view.rowTop((at * totalRows).toInt(), metrics)
+                    } else {
+                        metrics.paddingTop + at * view.textHeight
+                    }
+                    view.scroll.scrollToY(top - view.scroll.viewportHeight / 2f)
                 }
             }
             .drawBehind {
@@ -177,11 +182,13 @@ internal fun OverviewRuler(
                 view.frame
                 val list = currentMarks.value()
                 val height = size.height.toInt()
-                val totalRows = view.totalRows
+                // In rows, which do not change with the font size; in pixels when zones are among them.
+                val plain = view.zones.isEmpty
+                val totalRows = if (plain) view.totalRows else view.textHeight
                 val buckets = if (cache[0] === list && cache[1] == height && cache[2] == totalRows) {
                     cache[3] as RulerBuckets
                 } else {
-                    RulerBuckets(list, height, totalRows, 2.dp.roundToPx(), view::rowsOfLines).also {
+                    RulerBuckets(list, height, totalRows, 2.dp.roundToPx(), if (plain) view::rowsOfLines else view::extentOfLines).also {
                         cache[0] = list
                         cache[1] = height
                         cache[2] = totalRows

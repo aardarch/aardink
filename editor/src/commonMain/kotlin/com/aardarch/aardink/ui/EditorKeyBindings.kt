@@ -208,10 +208,65 @@ public object EditorKeyBindings {
         add(bind(KeyChord(Key.Escape), EditorCommand.DismissInlineCompletion))
         add(bind(KeyChord(Key.RightBracket, alt = true), EditorCommand.CycleInlineCompletion(forward = true)))
         add(bind(KeyChord(Key.LeftBracket, alt = true), EditorCommand.CycleInlineCompletion(forward = false)))
+        add(bind(KeyChord(Key.DirectionUp, alt = true), EditorCommand.MoveLines(down = false)))
+        add(bind(KeyChord(Key.DirectionDown, alt = true), EditorCommand.MoveLines(down = true)))
+        add(bind(KeyChord(Key.DirectionUp, shift = true, alt = true), EditorCommand.CopyLines(down = false)))
+        add(bind(KeyChord(Key.DirectionDown, shift = true, alt = true), EditorCommand.CopyLines(down = true)))
+        add(bind(KeyChord(Key.K, ctrlCmd = true, shift = true), EditorCommand.DeleteLines))
+        // By word with Option on macOS; Shift changes nothing, as in VS Code.
+        for (shift in listOf(false, true)) {
+            add(bind(KeyChord(Key.Backspace, ctrlCmd = !isMac, shift = shift, alt = isMac), EditorCommand.DeleteWord(forward = false)))
+            add(bind(KeyChord(Key.Delete, ctrlCmd = !isMac, shift = shift, alt = isMac), EditorCommand.DeleteWord(forward = true)))
+        }
+        add(bind(KeyChord(Key.DirectionUp, ctrlCmd = true, alt = true), EditorCommand.AddCursor(below = false)))
+        add(bind(KeyChord(Key.DirectionDown, ctrlCmd = true, alt = true), EditorCommand.AddCursor(below = true)))
+        add(bind(KeyChord(Key.D, ctrlCmd = true), EditorCommand.AddNextOccurrence))
+        add(bind(KeyChord(Key.A, ctrlCmd = true), EditorCommand.SelectAll))
+        add(bind(KeyChord(Key.F3), EditorCommand.FindNext))
+        add(bind(KeyChord(Key.F3, shift = true), EditorCommand.FindPrevious))
+        add(bind(KeyChord(Key.F1), EditorCommand.ShowCommandPalette))
+        add(bind(KeyChord(Key.P, ctrlCmd = true, shift = true), EditorCommand.ShowCommandPalette))
     }
 
     private val MAC = common(isMac = true)
     private val OTHERS = common(isMac = false)
+}
+
+/**
+ * The keys that run [command] as a menu shows them (`Ctrl+Shift+P`, `⇧⌘P`), by [host]'s bindings and
+ * then the editor's own; null when none does. A binding whose keys an earlier one takes does not count.
+ */
+internal fun shortcutLabel(command: EditorCommand, host: List<EditorKeyBinding>, isMac: Boolean): String? {
+    // On a Mac Ctrl and Cmd are two keys; elsewhere both of a chord's names for Ctrl are one.
+    fun KeyChord.pressed() = if (isMac) this else copy(ctrlCmd = ctrlCmd || winCtrl, winCtrl = false)
+    val taken = HashSet<List<KeyChord>>()
+    for (binding in host + EditorKeyBindings.defaults(isMac)) {
+        val keys = binding.chord.map { it.pressed() }
+        if (keys.take(1) in taken || !taken.add(keys)) continue
+        if (binding.command == command) return keys.joinToString(" ") { it.label(isMac) }
+    }
+    // The one command whose key is still a fixed one.
+    if (command == EditorCommand.Format || command == EditorCommand.FormatSelection) {
+        return KeyChord(Key.F, shift = true, alt = true).takeIf { listOf(it) !in taken }?.label(isMac)
+    }
+    return null
+}
+
+private fun KeyChord.label(isMac: Boolean): String {
+    val name = KEY_LABELS[key] ?: key.toString().removePrefix("Key: ")
+    return buildString {
+        if (isMac) {
+            if (winCtrl) append('⌃')
+            if (alt) append('⌥')
+            if (shift) append('⇧')
+            if (ctrlCmd) append('⌘')
+        } else {
+            if (ctrlCmd) append("Ctrl+")
+            if (shift) append("Shift+")
+            if (alt) append("Alt+")
+        }
+        append(name)
+    }
 }
 
 /**
@@ -263,6 +318,29 @@ private val PUNCTUATION_KEYS = mapOf(
     ';' to Key.Semicolon, '=' to Key.Equals, ',' to Key.Comma, '-' to Key.Minus, '.' to Key.Period, '/' to Key.Slash,
     '`' to Key.Grave, '[' to Key.LeftBracket, '\\' to Key.Backslash, ']' to Key.RightBracket, '\'' to Key.Apostrophe,
 )
+private val KEY_LABELS: Map<Key, String> = buildMap {
+    LETTER_KEYS.forEachIndexed { i, key -> put(key, ('A' + i).toString()) }
+    DIGIT_KEYS.forEachIndexed { i, key -> put(key, i.toString()) }
+    FUNCTION_KEYS.forEachIndexed { i, key -> put(key, "F${i + 1}") }
+    for ((char, key) in PUNCTUATION_KEYS) put(key, char.toString())
+    put(Key.DirectionLeft, "←")
+    put(Key.DirectionRight, "→")
+    put(Key.DirectionUp, "↑")
+    put(Key.DirectionDown, "↓")
+    put(Key.Enter, "Enter")
+    put(Key.Escape, "Escape")
+    put(Key.Tab, "Tab")
+    put(Key.Spacebar, "Space")
+    put(Key.Backspace, "Backspace")
+    put(Key.Delete, "Delete")
+    put(Key.Insert, "Insert")
+    put(Key.MoveHome, "Home")
+    put(Key.MoveEnd, "End")
+    put(Key.PageUp, "PageUp")
+    put(Key.PageDown, "PageDown")
+    put(Key.NumPadAdd, "+")
+    put(Key.NumPadSubtract, "-")
+}
 private val NAMED_KEYS = mapOf(
     "enter" to Key.Enter, "return" to Key.Enter, "escape" to Key.Escape, "esc" to Key.Escape, "tab" to Key.Tab,
     "space" to Key.Spacebar, "backspace" to Key.Backspace, "delete" to Key.Delete, "insert" to Key.Insert,

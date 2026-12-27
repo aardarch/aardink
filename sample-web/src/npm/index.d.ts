@@ -22,7 +22,8 @@ export interface AardinkOptions {
    * The model to show, as Monaco's `create` with a `model`: one from `createModel`, or `null` for an
    * editor with no model (read-only and empty until `setModel`). Only read by `createEditor`; without
    * it the editor makes a model of its own from `value` and `language`, disposed with the editor. A
-   * model shows in one editor at a time: one shown elsewhere, or disposed, makes `createEditor` reject.
+   * model that another editor shows is then in both, as a split editor. A disposed one makes
+   * `createEditor` reject.
    */
   model?: AardinkModel | null;
   /** A language id: kotlin, typescript, json, toml, xml, html, css, markdown, plaintext. */
@@ -108,6 +109,20 @@ export interface AardinkOptions {
    */
   locale?: string | null;
   readOnly?: boolean;
+  /**
+   * Shown at the caret when typing, deleting or pasting is refused by `readOnly`, as Monaco's
+   * `readOnlyMessage`, but as plain text. The editor's own message by default; `''` shows none.
+   */
+  readOnlyMessage?: string | { value: string } | null;
+  /** Shown while the text is empty, as Monaco's `placeholder`. */
+  placeholder?: string | null;
+  /**
+   * Keeps room in the gutter for glyphs, as Monaco's `glyphMargin`. Off by default, where Monaco's is
+   * on: the room is then there only while a glyph is.
+   *
+   * @experimental
+   */
+  glyphMargin?: boolean;
   showGutter?: boolean;
   showLineNumbers?: boolean;
   showFoldMarkers?: boolean;
@@ -368,8 +383,8 @@ export interface AardinkEditor {
    */
   addCommand(keybinding: string | number, handler: () => void): string | null;
   /**
-   * Monaco's `addAction`: `run` is called by `trigger(…, id)`, by its keybindings, and from the
-   * right-click menu when it has a `contextMenuGroupId`. Adding an id again replaces it.
+   * Monaco's `addAction`: `run` is called by `trigger(…, id)`, by its keybindings, from the
+   * command palette, and from the right-click menu when it has a `contextMenuGroupId`. Adding an id again replaces it.
    */
   addAction(descriptor: AardinkActionDescriptor): { dispose(): void };
   /** An action by its id, yours or the editor's own (see `trigger`); null for an id neither has. */
@@ -472,12 +487,82 @@ export interface AardinkEditor {
   getSelections(): AardinkSelection[];
   /** Replaces the selections; the first becomes the primary one. */
   setSelections(selections: AardinkSelection[]): void;
+  /**
+   * Monaco's `changeViewZones`: adds, removes and lays out view zones, your own elements in rows between
+   * the lines. The lines below move down, and a zone scrolls with the text and follows its line through
+   * edits. An element is as wide as the text and as high as its zone says.
+   *
+   * The elements lie over the canvas the editor draws on, so its completion list, hover card and menus
+   * are drawn under them. Zones go when another model is shown, and stay after `setValue`. A diff
+   * editor's sides show none.
+   *
+   * @experimental
+   */
+  changeViewZones(callback: (accessor: AardinkViewZoneChangeAccessor) => void): void;
+  /**
+   * Monaco's `addContentWidget`: an element of yours over the text at a position, moving with it.
+   *
+   * @experimental
+   */
+  addContentWidget(widget: AardinkContentWidget): void;
+  /**
+   * Reads the widget's `getPosition()` again; null hides it.
+   *
+   * @experimental
+   */
+  layoutContentWidget(widget: AardinkContentWidget): void;
+  /** @experimental */
+  removeContentWidget(widget: AardinkContentWidget): void;
+  /**
+   * Monaco's `addOverlayWidget`: an element of yours over the editor, which stays put as the text scrolls.
+   *
+   * @experimental
+   */
+  addOverlayWidget(widget: AardinkOverlayWidget): void;
+  /** @experimental */
+  removeOverlayWidget(widget: AardinkOverlayWidget): void;
+  /**
+   * Monaco's `addGlyphMarginWidget`: an element of yours in the gutter, on a line. The gutter makes room
+   * for it while there is one. See `glyphMarginClassName` for one with a class only.
+   *
+   * @experimental
+   */
+  addGlyphMarginWidget(widget: AardinkGlyphMarginWidget): void;
+  /** @experimental */
+  removeGlyphMarginWidget(widget: AardinkGlyphMarginWidget): void;
+  /** What is at a point of the page, as Monaco's; null outside the editor. */
+  getTargetAtClientPoint(clientX: number, clientY: number): AardinkMouseTarget | null;
+  /**
+   * Called as a mouse button goes down over the editor, or a finger taps it, before the editor acts. After
+   * `event.preventDefault()` the editor does nothing with a mouse button; Monaco's goes on. A diff editor's
+   * sides call none of the mouse listeners.
+   */
+  onMouseDown(listener: (event: AardinkMouseEvent) => void): { dispose(): void };
+  /** Called as the mouse moves over the editor, once a frame at most. */
+  onMouseMove(listener: (event: AardinkMouseEvent) => void): { dispose(): void };
+  /** Called as the mouse leaves the editor. */
+  onMouseLeave(listener: (event: AardinkMouseEvent) => void): { dispose(): void };
+  /**
+   * Called as the right mouse button goes down, before the editor's menu opens: `event.preventDefault()`
+   * keeps it closed.
+   */
+  onContextMenu(listener: (event: AardinkMouseEvent) => void): { dispose(): void };
+  /**
+   * Called with each key that goes down while the text has the focus, before the editor's own keys and
+   * `addCommand`'s. `preventDefault()` keeps it from them, and from typing.
+   */
+  onKeyDown(listener: (event: AardinkKeyboardEvent) => void): { dispose(): void };
+  /** Called with each key that comes up while the text has the focus. */
+  onKeyUp(listener: (event: AardinkKeyboardEvent) => void): { dispose(): void };
+  /** Called after a paste, by a key or a menu, with where the text went. */
+  onDidPaste(listener: (event: AardinkPasteEvent) => void): { dispose(): void };
   /** The model shown, or null for none. */
   getModel(): AardinkModel | null;
   /**
    * Shows another model, or none for `null`, as Monaco's `setModel`: the undo history, markers and
    * decorations stay with each model, and the popups close. A model of the editor's own (one made from
-   * `value`) is disposed when it is replaced. Throws for a model disposed or shown in another editor.
+   * `value`) is disposed when it is replaced. A model that another editor shows is then in both: one text
+   * and undo history, with selections, scroll and folds for each editor. Throws for a disposed model.
    * Pair it with `saveViewState`/`restoreViewState` to come back where the reader was.
    */
   setModel(model: AardinkModel | null): void;
@@ -498,6 +583,158 @@ export interface AardinkEditor {
   restoreViewState(state: AardinkViewState | null): void;
   /** Stops the editor. Safe to call twice. Remove or reuse the container yourself. */
   dispose(): void;
+}
+
+/**
+ * Monaco's `IViewZoneChangeAccessor`.
+ *
+ * @experimental
+ */
+export interface AardinkViewZoneChangeAccessor {
+  /** Shows a zone, and returns its id. */
+  addZone(zone: AardinkViewZone): string;
+  removeZone(id: string): void;
+  /** Reads the zone's line and height again, after you changed them on the object. */
+  layoutZone(id: string): void;
+}
+
+/**
+ * Monaco's `IViewZone`, as far as Aardink reads it.
+ *
+ * @experimental
+ */
+export interface AardinkViewZone {
+  /** The line it is under, 1-based; 0 puts it over the first line. */
+  afterLineNumber: number;
+  /** Its height in CSS pixels, before `heightInLines`. */
+  heightInPx?: number;
+  /** Its height in lines of text; 1 when neither is given. */
+  heightInLines?: number;
+  domNode: HTMLElement;
+}
+
+/**
+ * Monaco's `IContentWidget`.
+ *
+ * @experimental
+ */
+export interface AardinkContentWidget {
+  /** Its own id, unique among the editor's content widgets. */
+  getId(): string;
+  getDomNode(): HTMLElement;
+  /** Where it goes, or null to hide it. Read when it is added and by `layoutContentWidget`. */
+  getPosition(): AardinkContentWidgetPosition | null;
+}
+
+/**
+ * Monaco's `IContentWidgetPosition`.
+ *
+ * @experimental
+ */
+export interface AardinkContentWidgetPosition {
+  position: AardinkPosition | null;
+  /**
+   * Monaco's `ContentWidgetPositionPreference`: 0 over the text, 1 above it, 2 below it. The first is
+   * read; above and below change places where there is no room.
+   */
+  preference: number[];
+}
+
+/**
+ * Monaco's `IOverlayWidget`.
+ *
+ * @experimental
+ */
+export interface AardinkOverlayWidget {
+  /** Its own id, unique among the editor's overlay widgets. */
+  getId(): string;
+  getDomNode(): HTMLElement;
+  /**
+   * Monaco's `OverlayWidgetPositionPreference`, 0 for the top right corner, 1 for the bottom right and 2
+   * for the top centre, or CSS pixels from the editor's top left corner. Null leaves the place to the
+   * element's own style. Read when it is added.
+   */
+  getPosition(): { preference: number | { top: number; left: number } | null } | null;
+}
+
+/**
+ * Monaco's `IGlyphMarginWidget`.
+ *
+ * @experimental
+ */
+export interface AardinkGlyphMarginWidget {
+  /** Its own id, unique among the editor's glyph margin widgets. */
+  getId(): string;
+  getDomNode(): HTMLElement;
+  /** The first line of `range` is the one it is on. There is one lane. Read when it is added. */
+  getPosition(): { range: AardinkRange };
+}
+
+/** Monaco's `IMouseTarget`: what is under the mouse. */
+export interface AardinkMouseTarget {
+  /**
+   * Monaco's `MouseTargetType`: 0 unknown, 2 the glyphs' lane, 3 the line numbers, 4 the rest of the
+   * gutter, 6 the text, 7 past the text, 8 a view zone, 9 a content widget, 12 an overlay widget,
+   * 13 outside the editor.
+   */
+  type: number;
+  /** The element, which over the text is the editor's own. */
+  element: Element | null;
+  /** The place in the text, or the start of the line beside it in the gutter; null elsewhere. */
+  position: AardinkPosition | null;
+  range: AardinkRange | null;
+  /** A widget's id, or for a view zone `{ viewZoneId, afterLineNumber }`. */
+  detail?: unknown;
+}
+
+/** Monaco's `IEditorMouseEvent`. */
+export interface AardinkMouseEvent {
+  event: {
+    readonly browserEvent: MouseEvent;
+    readonly target: EventTarget | null;
+    readonly leftButton: boolean;
+    readonly middleButton: boolean;
+    readonly rightButton: boolean;
+    readonly buttons: number;
+    /** 1 for a click, 2 for a double and 3 for a triple one; 0 for a move. */
+    readonly detail: number;
+    readonly posx: number;
+    readonly posy: number;
+    readonly ctrlKey: boolean;
+    readonly shiftKey: boolean;
+    readonly altKey: boolean;
+    readonly metaKey: boolean;
+    readonly timestamp: number;
+    preventDefault(): void;
+    stopPropagation(): void;
+  };
+  target: AardinkMouseTarget;
+}
+
+/** Monaco's `IKeyboardEvent`, without its `keyCode`: read `code`, or `key`. */
+export interface AardinkKeyboardEvent {
+  readonly browserEvent: KeyboardEvent;
+  readonly target: EventTarget | null;
+  /** The key's place on the keyboard, as `KeyboardEvent.code`. */
+  readonly code: string;
+  /** What the key makes, as `KeyboardEvent.key`. */
+  readonly key: string;
+  readonly ctrlKey: boolean;
+  readonly shiftKey: boolean;
+  readonly altKey: boolean;
+  readonly metaKey: boolean;
+  preventDefault(): void;
+  stopPropagation(): void;
+}
+
+/** Monaco's `IPasteEvent`, with the text and every range. */
+export interface AardinkPasteEvent {
+  /** Where the text went: the first of `ranges`. */
+  range: AardinkRange;
+  /** One range for each caret, in the text as it is after the paste. */
+  ranges: AardinkRange[];
+  text: string;
+  languageId: string | null;
 }
 
 /** Monaco's `IModelChangedEvent`: the URIs of the model before and after `setModel`, null for none. */
@@ -781,6 +1018,13 @@ export interface AardinkDecorationOptions {
   hoverMessage?: string | { value: string } | Array<string | { value: string }>;
   overviewRuler?: { color: string; position?: number };
   minimap?: { color: string; position?: number };
+  /**
+   * Monaco's `glyphMarginClassName`: an element with this class in the gutter, beside each line of the
+   * range, for the page's CSS to give an icon.
+   *
+   * @experimental
+   */
+  glyphMarginClassName?: string;
 }
 
 /** Monaco's `IEditorDecorationsCollection`. */

@@ -522,6 +522,13 @@ function toKotlinOptions(options) {
   for (const key of ['cursorStyle', 'cursorBlinking', 'wrappingIndent', 'cursorSurroundingLines', 'fontFamily']) {
     if (options[key] !== undefined) out[key] = options[key];
   }
+  if (options.glyphMargin !== undefined) out.glyphMargin = !!options.glyphMargin;
+  if (options.placeholder !== undefined) out.placeholder = options.placeholder === null ? null : String(options.placeholder);
+  if (options.readOnlyMessage !== undefined) {
+    // Monaco's IMarkdownString, or a string; shown as plain text.
+    const message = options.readOnlyMessage;
+    out.readOnlyMessage = message === null ? null : String(typeof message === 'object' ? message.value ?? '' : message);
+  }
   if (options.accessibilitySupport !== undefined) out.accessibilitySupport = String(options.accessibilitySupport);
   if (options.tabFocusMode !== undefined) out.tabFocusMode = !!options.tabFocusMode;
   if (options.ariaLabel !== undefined) out.ariaLabel = options.ariaLabel === null ? null : String(options.ariaLabel);
@@ -565,15 +572,164 @@ export async function createEditor(container, onChange, options = {}) {
   const id = 'model' in options
     ? k.aardinkCreateWithModel(container.id, uriOf(options.model), optionsJson)
     : k.aardinkCreate(container.id, options.value ?? '', optionsJson);
-  if (id === 0) throw new Error('Aardink: the model is disposed or shown in another editor');
+  if (id === 0) throw new Error('Aardink: the model is disposed');
   return buildEditor(k, id, onChange, () => k.aardinkDispose(id));
+}
+
+/** Monaco's ContentWidgetPositionPreference and OverlayWidgetPositionPreference, as the Kotlin side's words. */
+const CONTENT_PLACEMENT = ['exact', 'above', 'below'];
+const OVERLAY_CORNER = ['topRight', 'bottomRight', 'topCenter'];
+
+/** How far, in CSS pixels, and how long, in milliseconds, a finger may take and still tap. */
+const TAP_DISTANCE = 10;
+const TAP_TIME = 500;
+
+/** Adds `listener` to `set`; dispose() takes it away. */
+function listen(set, listener) {
+  set.add(listener);
+  return { dispose: () => set.delete(listener) };
+}
+
+/** Monaco's IMouseEvent, from the browser's. */
+function mouseEvent(e, detail) {
+  return {
+    browserEvent: e,
+    target: e.target,
+    leftButton: e.button === 0,
+    middleButton: e.button === 1,
+    rightButton: e.button === 2,
+    buttons: e.buttons,
+    detail,
+    posx: e.clientX,
+    posy: e.clientY,
+    ctrlKey: e.ctrlKey,
+    shiftKey: e.shiftKey,
+    altKey: e.altKey,
+    metaKey: e.metaKey,
+    timestamp: e.timeStamp,
+    preventDefault: () => e.preventDefault(),
+    stopPropagation: () => e.stopPropagation(),
+  };
+}
+
+/** Monaco's IKeyboardEvent, from the browser's, without its `keyCode`. */
+function keyboardEvent(e) {
+  return {
+    browserEvent: e,
+    target: e.target,
+    code: e.code,
+    key: e.key,
+    ctrlKey: e.ctrlKey,
+    shiftKey: e.shiftKey,
+    altKey: e.altKey,
+    metaKey: e.metaKey,
+    preventDefault: () => e.preventDefault(),
+    stopPropagation: () => e.stopPropagation(),
+  };
+}
+
+/**
+ * The mouse and the keys over an editor, heard on its element on their way down, so before the editor. What
+ * a listener calls `preventDefault()` on goes no further: the editor does nothing with it. `isFocused` says
+ * whether the text has the focus, as only its keys are told. `targetAt` is getTargetAtClientPoint.
+ */
+function pageEvents(element, isDiffSide, isFocused, targetAt) {
+  const sets = { down: new Set(), move: new Set(), leave: new Set(), menu: new Set(), keyDown: new Set(), keyUp: new Set() };
+  const remove = [];
+  const on = (type, handler) => {
+    element.addEventListener(type, handler, true);
+    remove.push(() => element.removeEventListener(type, handler, true));
+  };
+  const stopIfTaken = (e) => {
+    if (e.defaultPrevented) e.stopPropagation();
+  };
+  const tell = (set, e, detail = 0, target = undefined) => {
+    const over = target === undefined ? targetAt(e.clientX, e.clientY, e.target) : target;
+    if (!over) return;
+    const event = { event: mouseEvent(e, detail), target: over };
+    for (const listener of [...set]) listener(event);
+  };
+
+  let last = { time: 0, x: 0, y: 0, count: 0 };
+  const clicks = (e) => {
+    const again = e.timeStamp - last.time < 500 && Math.hypot(e.clientX - last.x, e.clientY - last.y) < 5;
+    last = { time: e.timeStamp, x: e.clientX, y: e.clientY, count: again ? (last.count % 3) + 1 : 1 };
+    return last.count;
+  };
+  // A finger's press is told as it lifts, if it has not scrolled.
+  let tap = null;
+  on('pointerdown', (e) => {
+    if (e.pointerType === 'touch') {
+      tap = e.isPrimary ? { id: e.pointerId, x: e.clientX, y: e.clientY, time: e.timeStamp } : null;
+      return;
+    }
+    if (sets.down.size) tell(sets.down, e, clicks(e));
+    if (e.button === 2 && sets.menu.size) tell(sets.menu, e);
+    stopIfTaken(e);
+  });
+  on('pointerup', (e) => {
+    const down = tap;
+    tap = null;
+    if (!down || down.id !== e.pointerId || e.timeStamp - down.time > TAP_TIME) return;
+    if (Math.hypot(e.clientX - down.x, e.clientY - down.y) > TAP_DISTANCE) return;
+    if (sets.down.size) tell(sets.down, e, clicks(e));
+  });
+
+  // At most one move a frame, the last, as looking up what is under it is work.
+  let moved = null;
+  let frame = 0;
+  on('pointermove', (e) => {
+    if (e.pointerType === 'touch' || !sets.move.size) return;
+    // `target` is only right while the event is on its way.
+    moved = { e, target: e.target };
+    frame ||= requestAnimationFrame(() => {
+      frame = 0;
+      const { e: event, target } = moved ?? {};
+      moved = null;
+      if (event) tell(sets.move, event, 0, targetAt(event.clientX, event.clientY, target));
+    });
+  });
+  const leave = (e) => {
+    if (e.target !== element) return;
+    moved = null;
+    if (e.pointerType !== 'touch' && sets.leave.size) tell(sets.leave, e, 0, { type: 13, element: null, position: null, range: null });
+  };
+  if (!isDiffSide) on('pointerleave', leave);
+
+  const key = (set) => (e) => {
+    // Not the keys of a field in a widget, nor those of an input method.
+    if (!set.size || !isFocused() || e.isComposing || e.target.closest?.('[data-aardink-widgets]')) return;
+    const event = keyboardEvent(e);
+    for (const listener of [...set]) listener(event);
+    stopIfTaken(e);
+  };
+  on('keydown', key(sets.keyDown));
+  on('keyup', key(sets.keyUp));
+  return {
+    sets,
+    dispose() {
+      cancelAnimationFrame(frame);
+      remove.forEach((each) => each());
+      Object.values(sets).forEach((set) => set.clear());
+    },
+  };
+}
+
+/** Whether the wheel over `target`, inside `node`, scrolls something of the page's own there. */
+function scrollsItself(target, node, deltaY) {
+  for (let e = target; e instanceof Element; e = e.parentElement) {
+    const room = deltaY < 0 ? e.scrollTop > 0 : e.scrollTop + e.clientHeight < e.scrollHeight - 1;
+    if (room && /auto|scroll/.test(getComputedStyle(e).overflowY)) return true;
+    if (e === node) return false;
+  }
+  return false;
 }
 
 /**
  * The AardinkEditor for the Kotlin handle `id`. `stop` ends what the handle belongs to: for an editor
  * of its own that is the handle, for a side of a diff editor nothing, as the diff editor ends both.
  */
-function buildEditor(k, id, onChange, stop) {
+function buildEditor(k, id, onChange, stop, isDiffSide = false) {
 
   // The Kotlin side holds one listener of each kind; fan out to any number here.
   const contentListeners = new Set();
@@ -637,7 +793,128 @@ function buildEditor(k, id, onChange, stop) {
   let nextDecorationId = 1;
   let nextCollection = 1;
 
+  // What the page put in the editor: its zones by id, and its widgets.
+  const zones = new Map();
+  const contentWidgets = new Map();
+  const pasteListeners = new Set();
+  // The wheel over a node of the page's scrolls the editor, which does not hear of it.
+  const wheel = (e) => {
+    const node = e.currentTarget;
+    if (e.defaultPrevented || e.ctrlKey || scrollsItself(e.target, node, e.deltaY)) return;
+    e.preventDefault();
+    const step = e.deltaMode === 1 ? 20 : e.deltaMode === 2 ? node.closest('[data-aardink-editor]').clientHeight : 1;
+    k.aardinkSetScrollTop(id, Math.max(0, k.aardinkGetScrollTop(id) + e.deltaY * step));
+  };
+  const nodes = new Set();
+  const own = (node) => {
+    nodes.add(node);
+    node.addEventListener('wheel', wheel, { passive: false });
+    return node;
+  };
+  const disown = (node) => {
+    nodes.delete(node);
+    node.removeEventListener('wheel', wheel);
+  };
+  const zoneSize = (zone) => [Number(zone.afterLineNumber) || 0, zone.heightInPx ?? -1, zone.heightInLines ?? 1];
+  const placeContentWidget = (widget) => {
+    const at = widget.getPosition();
+    const position = at?.position;
+    const placement = position ? (CONTENT_PLACEMENT[at.preference?.[0] ?? 0] ?? 'exact') : '';
+    k.aardinkSetContentWidget(id, widget.getId(), widget.getDomNode(), position?.lineNumber ?? 1, position?.column ?? 1, placement);
+  };
+
+  const element = k.aardinkElement(id);
+  const targetAt = (x, y, over = document.elementFromPoint(x, y)) => {
+    // A diff editor does not say what is where on its sides, so they hear of no mouse.
+    if (isDiffSide) return null;
+    const box = element.getBoundingClientRect();
+    const target = JSON.parse(k.aardinkTargetAt(id, x - box.left, y - box.top));
+    if (!target) return null;
+    const overlay = over?.closest?.('[data-aardink-overlay-widget]');
+    const found = overlay && element.contains(overlay)
+      ? { type: 12, detail: overlay.getAttribute('data-aardink-overlay-widget') }
+      : target;
+    return { position: null, range: null, ...found, element: over ?? null };
+  };
+  const events = pageEvents(element, isDiffSide, () => k.aardinkTextHasKeys(id), targetAt);
+
   const editor = {
+    changeViewZones(callback) {
+      callback({
+        addZone(zone) {
+          const zoneId = k.aardinkAddViewZone(id, own(zone.domNode), ...zoneSize(zone));
+          zones.set(zoneId, zone);
+          return zoneId;
+        },
+        removeZone(zoneId) {
+          const zone = zones.get(zoneId);
+          if (!zone) return;
+          disown(zone.domNode);
+          zones.delete(zoneId);
+          k.aardinkRemoveViewZone(id, zoneId);
+        },
+        layoutZone(zoneId) {
+          const zone = zones.get(zoneId);
+          if (zone) k.aardinkLayoutViewZone(id, zoneId, ...zoneSize(zone));
+        },
+      });
+    },
+    addContentWidget(widget) {
+      own(widget.getDomNode());
+      contentWidgets.set(widget.getId(), widget);
+      placeContentWidget(widget);
+    },
+    layoutContentWidget(widget) {
+      if (contentWidgets.has(widget.getId())) placeContentWidget(widget);
+    },
+    removeContentWidget(widget) {
+      disown(widget.getDomNode());
+      contentWidgets.delete(widget.getId());
+      k.aardinkRemoveContentWidget(id, widget.getId());
+    },
+    addOverlayWidget(widget) {
+      const node = own(widget.getDomNode());
+      const preference = widget.getPosition()?.preference;
+      if (preference && typeof preference === 'object') {
+        node.style.top = `${preference.top}px`;
+        node.style.left = `${preference.left}px`;
+      }
+      k.aardinkSetOverlayWidget(id, widget.getId(), node, OVERLAY_CORNER[preference] ?? '');
+    },
+    removeOverlayWidget(widget) {
+      disown(widget.getDomNode());
+      k.aardinkRemoveOverlayWidget(id, widget.getId());
+    },
+    addGlyphMarginWidget(widget) {
+      k.aardinkSetGlyphMarginWidget(id, widget.getId(), own(widget.getDomNode()), widget.getPosition().range.startLineNumber);
+    },
+    removeGlyphMarginWidget(widget) {
+      disown(widget.getDomNode());
+      k.aardinkRemoveGlyphMarginWidget(id, widget.getId());
+    },
+    getTargetAtClientPoint: (clientX, clientY) => targetAt(clientX, clientY),
+    onMouseDown: (listener) => listen(events.sets.down, listener),
+    onMouseMove: (listener) => listen(events.sets.move, listener),
+    onMouseLeave: (listener) => listen(events.sets.leave, listener),
+    onContextMenu: (listener) => listen(events.sets.menu, listener),
+    onKeyDown: (listener) => listen(events.sets.keyDown, listener),
+    onKeyUp: (listener) => listen(events.sets.keyUp, listener),
+    onDidPaste(listener) {
+      if (pasteListeners.size === 0 && !disposed) {
+        k.aardinkOnDidPaste(id, (json) => {
+          const { text, ranges } = JSON.parse(json);
+          const event = { range: ranges[0], ranges, text, languageId: editor.getModel()?.getLanguageId() ?? null };
+          for (const each of [...pasteListeners]) each(event);
+        });
+      }
+      pasteListeners.add(listener);
+      return {
+        dispose() {
+          pasteListeners.delete(listener);
+          if (pasteListeners.size === 0 && !disposed) k.aardinkOnDidPaste(id, null);
+        },
+      };
+    },
     getValue: () => k.aardinkGetValue(id),
     setValue: (text) => k.aardinkSetValue(id, text),
     replaceValue: (text) => k.aardinkReplaceValue(id, text),
@@ -854,6 +1131,9 @@ function buildEditor(k, id, onChange, stop) {
       scrollListeners.clear();
       linkListeners.clear();
       searchListeners.clear();
+      pasteListeners.clear();
+      events.dispose();
+      [...nodes].forEach(disown);
       stop();
     },
   };
@@ -896,8 +1176,8 @@ export async function createDiffEditor(container, options = {}) {
     k.aardinkCreateDiff(container.id, options.original ?? '', options.modified ?? '', JSON.stringify(toKotlinDiffOptions(options))),
   );
   // A side's dispose ends only what the host registered on it: the diff editor ends both sides.
-  const originalEditor = buildEditor(k, originalId, undefined, () => {});
-  const modifiedEditor = buildEditor(k, modifiedId, undefined, () => {});
+  const originalEditor = buildEditor(k, originalId, undefined, () => {}, true);
+  const modifiedEditor = buildEditor(k, modifiedId, undefined, () => {}, true);
 
   const updateListeners = new Set();
   k.aardinkOnDidUpdateDiff(diffId, () => updateListeners.forEach((listener) => listener()));

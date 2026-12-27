@@ -36,6 +36,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- View zones, content widgets and overlay widgets: a host's composables in rows between the lines, over the text at an offset, or in a corner (`EditorWidgets`, `rememberEditorWidgets()`, `CodeEditorLayout(widgets)`). Experimental. In the npm package: `changeViewZones`, `addContentWidget`, `addOverlayWidget` and `addGlyphMarginWidget`, with DOM elements.
+- Icons in the gutter: `DecorationStyle.gutterGlyph`, and `glyphMarginClassName` and `glyphMargin` on the web. `CodeEditorLayout(onGutterClick)` hears of a click on one, on a line number, on a fold marker or on a problem's dot, and can take it.
+- `CodeEditorLayout(onPointerEvent)`, `onEditorKeyEvent` and `onPaste`: what the pointer is over, each key before the editor acts on it, and where a paste landed. On the web: `onMouseDown`, `onMouseMove`, `onMouseLeave`, `onContextMenu`, `onKeyDown`, `onKeyUp`, `onDidPaste` and `getTargetAtClientPoint`.
+- A command palette, on F1 and Ctrl/Cmd+Shift+P, with every command that can run and its key. `CodeEditorLayout(commandPaletteItems)` adds a host's own; on the web, the actions of `addAction` are in it. Firefox keeps Ctrl+Shift+P for itself, so use F1 there.
+- Commands for what only keys did: `EditorCommand.MoveLines`, `CopyLines`, `DeleteLines`, `DeleteWord`, `AddCursor`, `AddNextOccurrence`, `SelectAll`, `Indent`, `Outdent`, `FindNext` and `FindPrevious`, with Monaco's ids on the web. Their keys are in `EditorKeyBindings.Default`, so a host can change them; Tab and Shift+Tab stay fixed.
+- `EditorStrings.commandLabel(command)` and a string for each command. The Brazilian Portuguese and Swedish ones have not been read by a native speaker yet.
+- Split views: `CodeEditorState.createView()` gives a second editor on the same document, with selections, scroll position and folds of its own, and `closeView()` ends it. Experimental.
+- `EditorOptions.placeholder`, shown while the text is empty, and `EditorOptions.readOnlyMessage`. The web has both options.
+
+### Changed
+
+- **Breaking:** F1 and Ctrl/Cmd+Shift+P open the command palette, where they were the host's or the browser's. [docs/MIGRATION_0.17.md](docs/MIGRATION_0.17.md) says how to keep one for yourself.
+- Typing, deleting or pasting in a read-only editor shows a message at the caret. An empty `readOnlyMessage` shows none.
+- Ctrl/Cmd+D is always the editor's, also when there is no next occurrence.
+- Web: `setModel` and `createEditor` take a model that another editor shows, where they threw.
+- Web: the labels of `getAction` follow the editor's `locale`, and some English ones changed.
+
+### Removed
+
+- **Breaking:** `HoverDocPopup`, `SignatureHelpPopup`, `CodeActionMenu` and `EditorAttributionBadge`, deprecated in 0.16.
+- **Breaking:** the names of the built-in tokenizers, services and folding providers under `com.aardarch.aardink.languages.internal`, deprecated in 0.16. Import them from `languages.builtin`.
+
 ## [0.16.0] - 2026-12-21
 
 ### Added

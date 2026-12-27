@@ -25,6 +25,7 @@ import androidx.compose.ui.input.key.isShiftPressed
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.type
 import com.aardarch.aardink.core.EditorCommand
+import com.aardarch.aardink.ui.EditorStrings
 import com.aardarch.aardink.ui.KeyChord
 import kotlinx.browser.window
 
@@ -104,66 +105,80 @@ internal class WebAction(
     /** Each binding one key, or a chord of two. */
     val keybindings: List<List<KeyChord>>,
     val inContextMenu: Boolean,
+    val inPalette: Boolean,
     val run: () -> Unit,
 )
 
-/** Monaco's ids for the editor's own actions, with their labels, for `trigger` and `getAction`. */
+/** Monaco's ids for the editor's own actions, for `trigger` and `getAction`. */
 internal object MonacoActions {
-    private val byId: Map<String, Pair<String, EditorCommand>> = buildMap {
-        put("editor.action.formatDocument", "Format Document" to EditorCommand.Format)
-        put("editor.action.formatSelection", "Format Selection" to EditorCommand.FormatSelection)
-        put("editor.action.triggerSuggest", "Trigger Suggest" to EditorCommand.TriggerSuggest)
-        put("editor.action.inlineSuggest.commit", "Accept Inline Suggestion" to EditorCommand.AcceptInlineCompletion)
-        put("editor.action.inlineSuggest.showNext", "Show Next Inline Suggestion" to EditorCommand.CycleInlineCompletion(forward = true))
-        put(
-            "editor.action.inlineSuggest.showPrevious",
-            "Show Previous Inline Suggestion" to EditorCommand.CycleInlineCompletion(forward = false),
-        )
-        put("editor.action.inlineSuggest.hide", "Hide Inline Suggestion" to EditorCommand.DismissInlineCompletion)
-        put("editor.action.showHover", "Show Hover" to EditorCommand.ShowHover)
-        put("editor.action.toggleTabFocusMode", "Toggle Tab Key Moves Focus" to EditorCommand.ToggleTabFocusMode)
-        put("editor.action.quickFix", "Quick Fix..." to EditorCommand.ShowCodeActions)
-        put("editor.action.rename", "Rename Symbol" to EditorCommand.Rename)
-        put("editor.action.revealDefinition", "Go to Definition" to EditorCommand.GoToDefinition)
-        put("editor.action.goToReferences", "Go to References" to EditorCommand.FindReferences)
-        put("editor.action.referenceSearch.trigger", "Peek References" to EditorCommand.FindReferences)
-        put("editor.action.marker.next", "Go to Next Problem" to EditorCommand.NextProblem)
-        put("editor.action.marker.prev", "Go to Previous Problem" to EditorCommand.PreviousProblem)
-        put("actions.find", "Find" to EditorCommand.ShowFind)
-        put("editor.action.startFindReplaceAction", "Replace" to EditorCommand.ShowReplace)
+    private val byId: Map<String, EditorCommand> = buildMap {
+        put("editor.action.formatDocument", EditorCommand.Format)
+        put("editor.action.formatSelection", EditorCommand.FormatSelection)
+        put("editor.action.triggerSuggest", EditorCommand.TriggerSuggest)
+        put("editor.action.inlineSuggest.commit", EditorCommand.AcceptInlineCompletion)
+        put("editor.action.inlineSuggest.showNext", EditorCommand.CycleInlineCompletion(forward = true))
+        put("editor.action.inlineSuggest.showPrevious", EditorCommand.CycleInlineCompletion(forward = false))
+        put("editor.action.inlineSuggest.hide", EditorCommand.DismissInlineCompletion)
+        put("editor.action.showHover", EditorCommand.ShowHover)
+        put("editor.action.toggleTabFocusMode", EditorCommand.ToggleTabFocusMode)
+        put("editor.action.quickFix", EditorCommand.ShowCodeActions)
+        put("editor.action.rename", EditorCommand.Rename)
+        put("editor.action.revealDefinition", EditorCommand.GoToDefinition)
+        put("editor.action.goToReferences", EditorCommand.FindReferences)
+        put("editor.action.referenceSearch.trigger", EditorCommand.FindReferences)
+        put("editor.action.marker.next", EditorCommand.NextProblem)
+        put("editor.action.marker.prev", EditorCommand.PreviousProblem)
+        put("actions.find", EditorCommand.ShowFind)
+        put("editor.action.startFindReplaceAction", EditorCommand.ShowReplace)
         // VS Code's id: Monaco has no such action; the web editor runs it for onSearchWorkspace.
-        put("workbench.action.findInFiles", "Search: Find in Files" to EditorCommand.SearchWorkspace)
-        put("editor.action.gotoLine", "Go to Line/Column..." to EditorCommand.GoToLine)
-        put("editor.foldAll", "Fold All" to EditorCommand.FoldAll)
-        put("editor.unfoldAll", "Unfold All" to EditorCommand.UnfoldAll)
-        for (level in 1..7) put("editor.foldLevel$level", "Fold Level $level" to EditorCommand.FoldLevel(level))
-        put("undo", "Undo" to EditorCommand.Undo)
-        put("redo", "Redo" to EditorCommand.Redo)
-        put("editor.action.commentLine", "Toggle Line Comment" to EditorCommand.ToggleComment)
-        put("editor.action.selectHighlights", "Select All Occurrences of Find Match" to EditorCommand.SelectAllOccurrences)
-        put("editor.action.quickOutline", "Go to Symbol..." to EditorCommand.GoToSymbol)
-        put("editor.action.smartSelect.expand", "Expand Selection" to EditorCommand.ExpandSelection)
-        put("editor.action.smartSelect.shrink", "Shrink Selection" to EditorCommand.ShrinkSelection)
-        put("editor.fold", "Fold" to EditorCommand.Fold)
-        put("editor.unfold", "Unfold" to EditorCommand.Unfold)
-        put("editor.action.joinLines", "Join Lines" to EditorCommand.JoinLines)
-        put("editor.action.sortLinesAscending", "Sort Lines Ascending" to EditorCommand.SortLines())
-        put("editor.action.sortLinesDescending", "Sort Lines Descending" to EditorCommand.SortLines(descending = true))
-        put("editor.action.transformToUppercase", "Transform to Uppercase" to EditorCommand.UpperCase)
-        put("editor.action.transformToLowercase", "Transform to Lowercase" to EditorCommand.LowerCase)
-        put("editor.action.trimTrailingWhitespace", "Trim Trailing Whitespace" to EditorCommand.TrimTrailingWhitespace)
-        put("editor.action.jumpToBracket", "Go to Bracket" to EditorCommand.JumpToBracket)
-        put("cursorUndo", "Cursor Undo" to EditorCommand.CursorUndo)
-        put("editor.action.moveSelectionToNextFindMatch", "Move Last Selection to Next Find Match" to EditorCommand.SkipOccurrence)
-        put("editor.action.changeAll", "Change All Occurrences" to EditorCommand.ChangeAllOccurrences)
-        put("editor.action.insertCursorAtEndOfEachLineSelected", "Add Cursors to Line Ends" to EditorCommand.CursorsAtLineEnds)
-        put("editor.action.addCommentLine", "Add Line Comment" to EditorCommand.AddLineComment)
-        put("editor.action.removeCommentLine", "Remove Line Comment" to EditorCommand.RemoveLineComment)
-        put("editor.action.blockComment", "Toggle Block Comment" to EditorCommand.BlockComment)
-        put("editor.action.insertLineAfter", "Insert Line Below" to EditorCommand.InsertLineBelow)
-        put("editor.action.insertLineBefore", "Insert Line Above" to EditorCommand.InsertLineAbove)
-        put("expandLineSelection", "Expand Line Selection" to EditorCommand.SelectLine)
-        put("editor.action.showColorPicker", "Show Color Picker" to EditorCommand.ShowColorPicker)
+        put("workbench.action.findInFiles", EditorCommand.SearchWorkspace)
+        put("editor.action.gotoLine", EditorCommand.GoToLine)
+        put("editor.foldAll", EditorCommand.FoldAll)
+        put("editor.unfoldAll", EditorCommand.UnfoldAll)
+        for (level in 1..7) put("editor.foldLevel$level", EditorCommand.FoldLevel(level))
+        put("undo", EditorCommand.Undo)
+        put("redo", EditorCommand.Redo)
+        put("editor.action.commentLine", EditorCommand.ToggleComment)
+        put("editor.action.selectHighlights", EditorCommand.SelectAllOccurrences)
+        put("editor.action.quickOutline", EditorCommand.GoToSymbol)
+        put("editor.action.smartSelect.expand", EditorCommand.ExpandSelection)
+        put("editor.action.smartSelect.shrink", EditorCommand.ShrinkSelection)
+        put("editor.fold", EditorCommand.Fold)
+        put("editor.unfold", EditorCommand.Unfold)
+        put("editor.action.joinLines", EditorCommand.JoinLines)
+        put("editor.action.sortLinesAscending", EditorCommand.SortLines())
+        put("editor.action.sortLinesDescending", EditorCommand.SortLines(descending = true))
+        put("editor.action.transformToUppercase", EditorCommand.UpperCase)
+        put("editor.action.transformToLowercase", EditorCommand.LowerCase)
+        put("editor.action.trimTrailingWhitespace", EditorCommand.TrimTrailingWhitespace)
+        put("editor.action.jumpToBracket", EditorCommand.JumpToBracket)
+        put("cursorUndo", EditorCommand.CursorUndo)
+        put("editor.action.moveSelectionToNextFindMatch", EditorCommand.SkipOccurrence)
+        put("editor.action.changeAll", EditorCommand.ChangeAllOccurrences)
+        put("editor.action.insertCursorAtEndOfEachLineSelected", EditorCommand.CursorsAtLineEnds)
+        put("editor.action.addCommentLine", EditorCommand.AddLineComment)
+        put("editor.action.removeCommentLine", EditorCommand.RemoveLineComment)
+        put("editor.action.blockComment", EditorCommand.BlockComment)
+        put("editor.action.insertLineAfter", EditorCommand.InsertLineBelow)
+        put("editor.action.insertLineBefore", EditorCommand.InsertLineAbove)
+        put("expandLineSelection", EditorCommand.SelectLine)
+        put("editor.action.showColorPicker", EditorCommand.ShowColorPicker)
+        put("editor.action.quickCommand", EditorCommand.ShowCommandPalette)
+        put("editor.action.moveLinesUpAction", EditorCommand.MoveLines(down = false))
+        put("editor.action.moveLinesDownAction", EditorCommand.MoveLines(down = true))
+        put("editor.action.copyLinesUpAction", EditorCommand.CopyLines(down = false))
+        put("editor.action.copyLinesDownAction", EditorCommand.CopyLines(down = true))
+        put("editor.action.deleteLines", EditorCommand.DeleteLines)
+        put("deleteWordLeft", EditorCommand.DeleteWord(forward = false))
+        put("deleteWordRight", EditorCommand.DeleteWord(forward = true))
+        put("editor.action.insertCursorAbove", EditorCommand.AddCursor(below = false))
+        put("editor.action.insertCursorBelow", EditorCommand.AddCursor(below = true))
+        put("editor.action.addSelectionToNextFindMatch", EditorCommand.AddNextOccurrence)
+        put("editor.action.selectAll", EditorCommand.SelectAll)
+        put("editor.action.indentLines", EditorCommand.Indent)
+        put("editor.action.outdentLines", EditorCommand.Outdent)
+        put("editor.action.nextMatchFindAction", EditorCommand.FindNext)
+        put("editor.action.previousMatchFindAction", EditorCommand.FindPrevious)
         // The diff editor's: Monaco's ids for the accessible diff viewer's next and previous difference, which F7 and
         // Shift+F7 run (older Monaco: diffReview), and the workbench's compare ones; each runs in either side of a diff editor.
         for (id in listOf(
@@ -171,18 +186,23 @@ internal object MonacoActions {
             "editor.action.diffReview.next",
             "workbench.action.compareEditor.nextChange",
         )) {
-            put(id, "Go to Next Difference" to EditorCommand.NextChange)
+            put(id, EditorCommand.NextChange)
         }
         for (id in listOf(
             "editor.action.accessibleDiffViewer.prev",
             "editor.action.diffReview.prev",
             "workbench.action.compareEditor.previousChange",
         )) {
-            put(id, "Go to Previous Difference" to EditorCommand.PreviousChange)
+            put(id, EditorCommand.PreviousChange)
         }
     }
 
-    fun command(id: String): EditorCommand? = byId[id]?.second
+    fun command(id: String): EditorCommand? = byId[id]
 
-    fun label(id: String): String? = byId[id]?.first
+    /** What the action [id] is called in [strings]; null for an id that is not here. */
+    fun label(id: String, strings: EditorStrings = EditorStrings.Default): String? {
+        val command = byId[id] ?: return null
+        // The strings have no label for a level, which the palette does not offer.
+        return strings.commandLabel(command) ?: (command as? EditorCommand.FoldLevel)?.let { "Fold Level ${it.level}" }
+    }
 }

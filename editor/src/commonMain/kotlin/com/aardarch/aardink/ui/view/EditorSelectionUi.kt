@@ -34,6 +34,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -59,6 +60,7 @@ import com.aardarch.aardink.ui.EditorChromeTheme
 import com.aardarch.aardink.ui.EditorTestTags
 import com.aardarch.aardink.ui.LocalEditorStrings
 import com.aardarch.aardink.ui.editorWidgetBorder
+import com.aardarch.aardink.ui.shortcutLabel
 import kotlin.math.roundToInt
 
 /** Which selection handle is being dragged. */
@@ -262,7 +264,16 @@ private fun TouchMenuContent(controller: EditorController, done: () -> Unit) {
     }
 }
 
-/** The right-click menu: cut, copy, paste and select all, at the pointer. */
+/** Counts a menu or dialog that takes the keyboard while it shows: under it, the text still has Compose's focus. */
+@Composable
+internal fun HoldsKeys(controller: EditorController) {
+    DisposableEffect(controller) {
+        controller.keyHolders++
+        onDispose { controller.keyHolders-- }
+    }
+}
+
+/** The right-click menu at the pointer: the clipboard, the language's actions, the host's items, the command palette. */
 @Composable
 internal fun BoxScope.EditorContextMenu(controller: EditorController) {
     val at = controller.contextMenuAt ?: return
@@ -278,6 +289,7 @@ internal fun BoxScope.EditorContextMenu(controller: EditorController) {
 @Composable
 private fun ContextMenuContent(controller: EditorController, close: () -> Unit) {
     val strings = LocalEditorStrings.current
+    HoldsKeys(controller)
     DropdownMenu(expanded = true, onDismissRequest = close) {
         val editable = !controller.readOnly
         DropdownMenuItem(text = { Text(strings.cut) }, enabled = editable, onClick = {
@@ -343,6 +355,18 @@ private fun ContextMenuContent(controller: EditorController, close: () -> Unit) 
                     controller.runMenuItem(item)
                 })
             }
+        }
+        val palette = EditorCommand.ShowCommandPalette
+        strings.commandLabel(palette)?.let { label ->
+            HorizontalDivider()
+            DropdownMenuItem(
+                text = { Text(label) },
+                trailingIcon = { shortcutLabel(palette, controller.keyBindings, PlatformInfo.isMacOs)?.let { Shortcut(it) } },
+                onClick = {
+                    close()
+                    controller.state.execute(palette)
+                },
+            )
         }
     }
 }

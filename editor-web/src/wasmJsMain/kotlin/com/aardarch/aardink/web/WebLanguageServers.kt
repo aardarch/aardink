@@ -189,8 +189,7 @@ internal class WebLanguageServer(
         val version = model.state.textVersion
         one.settling = scope.launch {
             delay(TYPING_PAUSE_MS)
-            val editor = model.shownIn ?: return@launch
-            if (one.document.unread && model.state.textVersion == version) AardinkWeb.revalidate(editor)
+            if (one.document.unread && model.state.textVersion == version) model.shownIn.toList().forEach(AardinkWeb::revalidate)
         }
     }
 

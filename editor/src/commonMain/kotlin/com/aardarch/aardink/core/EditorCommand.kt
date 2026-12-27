@@ -19,8 +19,8 @@ package com.aardarch.aardink.core
  * Something the editor can be asked to do, as a key, a menu or a toolbar button would:
  * [CodeEditorState.execute] runs it, [CodeEditorState.canExecute] says whether it would.
  *
- * Text commands ([Undo], [Redo], [ToggleComment], [SelectAllOccurrences], [InsertSnippet]) work on
- * the state alone. The others need what a [CodeEditorLayout][com.aardarch.aardink.ui.CodeEditorLayout]
+ * Text commands ([Undo], [Redo], [ToggleComment], [MoveLines], [SelectAllOccurrences],
+ * [InsertSnippet]) work on the state alone. The others need what a [CodeEditorLayout][com.aardarch.aardink.ui.CodeEditorLayout]
  * showing the state has (the language service, the view, the find panel, the folds), and do
  * nothing while none shows it.
  *
@@ -250,4 +250,46 @@ public sealed class EditorCommand {
      * [NextChange].
      */
     public data object ShowAccessibleDiffViewer : EditorCommand()
+
+    /** Alt+Up / Alt+Down: moves the selected lines past the line above, or below with [down]. */
+    public data class MoveLines(val down: Boolean) : EditorCommand()
+
+    /** Shift+Alt+Up / Shift+Alt+Down: copies the selected lines, the selection staying on the upper copy, or the lower with [down]. */
+    public data class CopyLines(val down: Boolean) : EditorCommand()
+
+    /** Ctrl/Cmd+Shift+K: deletes the selected lines. */
+    public data object DeleteLines : EditorCommand()
+
+    /** Ctrl+Backspace, Ctrl+Delete (with Option on macOS): deletes to the word's start, or to its end with [forward]. */
+    public data class DeleteWord(val forward: Boolean) : EditorCommand()
+
+    /**
+     * Ctrl+Alt+Up / Ctrl+Alt+Down (Cmd+Option on macOS): a caret on the row above each caret as well,
+     * or [below]. Needs the rows of a `CodeEditorLayout`.
+     */
+    public data class AddCursor(val below: Boolean) : EditorCommand()
+
+    /** Ctrl/Cmd+D: selects the word at the caret, then adds the next occurrence of the selection. */
+    public data object AddNextOccurrence : EditorCommand()
+
+    /** Ctrl/Cmd+A: the whole text. */
+    public data object SelectAll : EditorCommand()
+
+    /** Indents the selected lines, or inserts an indent at a caret, as Tab does outside a snippet. Bound to nothing: Tab is a fixed key. */
+    public data object Indent : EditorCommand()
+
+    /** Takes an indent off the selected lines, as Shift+Tab does. Bound to nothing. */
+    public data object Outdent : EditorCommand()
+
+    /** F3: to the find panel's next match; opens the panel when there is none to go to. */
+    public data object FindNext : EditorCommand()
+
+    /** Shift+F3: to the previous match. */
+    public data object FindPrevious : EditorCommand()
+
+    /**
+     * F1, Ctrl/Cmd+Shift+P: a list of what the editor can do now, with its keys, to filter and run
+     * from, as Monaco's. A host adds its own entries with `CodeEditorLayout(commandPaletteItems)`.
+     */
+    public data object ShowCommandPalette : EditorCommand()
 }

@@ -23,7 +23,6 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -50,10 +49,14 @@ import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.test.withKeyDown
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.aardarch.aardink.ExperimentalAardinkApi
 import com.aardarch.aardink.core.CodeEditorState
 import com.aardarch.aardink.ui.CodeEditorLayout
 import com.aardarch.aardink.ui.EditorTestTags
+import com.aardarch.aardink.ui.EditorWidget
+import com.aardarch.aardink.ui.EditorWidgets
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlin.test.Test
@@ -64,10 +67,10 @@ import kotlin.test.assertTrue
 import kotlin.time.TimeSource
 
 /**
- * The 0.17 spike's steps S and F (docs/spikes/0.17-host-surfaces.md): zones composed in the real
- * editor, what they cost a frame, and who has the focus when one of them holds a text field.
+ * View zones ([EditorWidgets.addViewZone]), and the 0.17 spike's steps S and F
+ * (docs/spikes/0.17-host-surfaces.md): zones composed in the real editor, what they cost a frame, and who has the focus when one of them holds a text field.
  */
-@OptIn(ExperimentalTestApi::class, ExperimentalComposeUiApi::class)
+@OptIn(ExperimentalTestApi::class, ExperimentalComposeUiApi::class, ExperimentalAardinkApi::class)
 class ViewZonesUiTest {
 
     private val lineCount = 300
@@ -78,8 +81,21 @@ class ViewZonesUiTest {
         scope = CoroutineScope(Dispatchers.Unconfined),
     ).apply { computeDispatcher = Dispatchers.Unconfined }
 
-    private fun EditorView.zoneAt(line: Int, height: Int? = null, content: @Composable () -> Unit) =
-        ViewZone(state.document.lineStart(line), above = true, height = height, content = content)
+    private class Zone(val offset: Int, val height: Dp, val content: @Composable () -> Unit)
+
+    private fun CodeEditorState.zoneAt(line: Int, height: Dp = Dp.Unspecified, content: @Composable () -> Unit) =
+        Zone(document.lineStart(line), height, content)
+
+    /** Zones above lines of a document, and the view that shows them. */
+    private class Zones(private val initial: (CodeEditorState) -> List<Zone>) {
+        val widgets = EditorWidgets()
+        var added: List<EditorWidget> = emptyList()
+        val view get() = widgets.view
+
+        fun addTo(state: CodeEditorState) {
+            added = initial(state).map { widgets.addViewZone(it.offset, above = true, height = it.height, content = it.content) }
+        }
+    }
 
     private class Field {
         val field = TextFieldState()
@@ -96,7 +112,8 @@ class ViewZonesUiTest {
         }
     }
 
-    private fun ComposeUiTest.show(state: CodeEditorState, zones: SpikeZones, sessions: MutableList<String> = ArrayList()) {
+    private fun ComposeUiTest.show(state: CodeEditorState, zones: Zones, sessions: MutableList<String> = ArrayList()) {
+        zones.addTo(state)
         var next = 0
         setContent {
             InterceptPlatformTextInput(
@@ -110,9 +127,7 @@ class ViewZonesUiTest {
                     }
                 },
             ) {
-                CompositionLocalProvider(LocalSpikeZones provides zones) {
-                    CodeEditorLayout(state = state, modifier = Modifier.size(800.dp, 500.dp))
-                }
+                CodeEditorLayout(state = state, modifier = Modifier.size(800.dp, 500.dp), widgets = zones.widgets)
             }
         }
         waitForIdle()
@@ -124,7 +139,7 @@ class ViewZonesUiTest {
         val state = state()
         val before = state.text
         val sessions = ArrayList<String>()
-        show(state, SpikeZones { view -> listOf(view.zoneAt(3) { field.Show() }) }, sessions)
+        show(state, Zones { state -> listOf(state.zoneAt(3) { field.Show() }) }, sessions)
         val editor = onNodeWithTag(EditorTestTags.EDITOR)
         editor.requestFocus()
         waitForIdle()
@@ -164,7 +179,7 @@ class ViewZonesUiTest {
     @Test
     fun `a zone's node is beside the text's, whose text does not hold it`() = runComposeUiTest {
         val field = Field().apply { field.setTextAndPlaceCursorAtEnd("in the zone") }
-        show(state(), SpikeZones { view -> listOf(view.zoneAt(3) { field.Show() }) })
+        show(state(), Zones { state -> listOf(state.zoneAt(3) { field.Show() }) })
         val editor = onNodeWithTag(EditorTestTags.EDITOR).fetchSemanticsNode()
         fun SemanticsNode.holds(id: Int): Boolean = this.id == id || children.any { it.holds(id) }
         val inZone = onNodeWithTag(TAG).fetchSemanticsNode()
@@ -179,8 +194,8 @@ class ViewZonesUiTest {
         val other = Field()
         val state = state()
         val zones =
-            SpikeZones { view ->
-                listOf(view.zoneAt(3) { field.Show() }, view.zoneAt(6) { Box(Modifier.testTag("other")) { other.composedOnly() } })
+            Zones { state ->
+                listOf(state.zoneAt(3) { field.Show() }, state.zoneAt(6) { Box(Modifier.testTag("other")) { other.composedOnly() } })
             }
         show(state, zones)
         onNodeWithTag(TAG).performClick()
@@ -209,12 +224,11 @@ class ViewZonesUiTest {
     fun `removing the zone with the focus gives the focus back to the text`() = runComposeUiTest {
         val field = Field()
         val state = state()
-        lateinit var zone: ViewZone
-        val zones = SpikeZones { view -> listOf(view.zoneAt(3) { field.Show() }.also { zone = it }) }
+        val zones = Zones { state -> listOf(state.zoneAt(3) { field.Show() }) }
         show(state, zones)
         onNodeWithTag(TAG).performClick()
         waitForIdle()
-        runOnIdle { checkNotNull(zones.view).zones.remove(zone) }
+        runOnIdle { zones.added.single().remove() }
         waitForIdle()
         assertFalse(field.composed)
         assertTrue(state.isFocused, "the text has the focus again")
@@ -222,7 +236,7 @@ class ViewZonesUiTest {
 
     @Test
     fun `the wheel over a zone scrolls the editor`() = runComposeUiTest {
-        val zones = SpikeZones { view -> listOf(view.zoneAt(3, height = 120) { Box(Modifier.height(120.dp).testTag(TAG)) }) }
+        val zones = Zones { state -> listOf(state.zoneAt(3, height = 120.dp) { Box(Modifier.height(120.dp).testTag(TAG)) }) }
         show(state(), zones)
         onNodeWithTag(TAG).performMouseInput {
             moveTo(center)
@@ -235,7 +249,7 @@ class ViewZonesUiTest {
     @Test
     fun `content that grows moves what is below it only`() = runComposeUiTest {
         var tall by mutableStateOf(false)
-        val zones = SpikeZones { view -> listOf(view.zoneAt(3) { Box(Modifier.height(if (tall) 90.dp else 30.dp)) }) }
+        val zones = Zones { state -> listOf(state.zoneAt(3) { Box(Modifier.height(if (tall) 90.dp else 30.dp)) }) }
         show(state(), zones)
         val view = checkNotNull(zones.view)
         fun top(line: Int) = checkNotNull(view.frame.find(line)).top - view.frame.scrollY
@@ -255,9 +269,9 @@ class ViewZonesUiTest {
             var most = 0
             var total = 0
             val state = state(lines)
-            val zones = SpikeZones { view ->
+            val zones = Zones { state ->
                 List(count) { i ->
-                    view.zoneAt(i * (lines / count)) {
+                    state.zoneAt(i * (lines / count)) {
                         DisposableEffect(Unit) {
                             composed++
                             total++
@@ -307,19 +321,18 @@ class ViewZonesUiTest {
     }
 
     private var shownState: CodeEditorState? by mutableStateOf(null)
-    private var shownZones: SpikeZones? by mutableStateOf(null)
+    private var shownZones: Zones? by mutableStateOf(null)
     private var contentSet = false
 
-    private fun ComposeUiTest.showKeyed(state: CodeEditorState, zones: SpikeZones) {
+    private fun ComposeUiTest.showKeyed(state: CodeEditorState, zones: Zones) {
+        zones.addTo(state)
         shownState = state
         shownZones = zones
         if (!contentSet) {
             contentSet = true
             setContent {
                 androidx.compose.runtime.key(shownState) {
-                    CompositionLocalProvider(LocalSpikeZones provides shownZones) {
-                        CodeEditorLayout(state = checkNotNull(shownState), modifier = Modifier.size(800.dp, 500.dp))
-                    }
+                    CodeEditorLayout(checkNotNull(shownState), Modifier.size(800.dp, 500.dp), widgets = shownZones?.widgets)
                 }
             }
         }

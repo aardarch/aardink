@@ -30,35 +30,7 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Popup
-import androidx.compose.ui.window.PopupProperties
 import com.aardarch.aardink.core.SignatureHelp
-
-/**
- * Parameter hint popover shown while the cursor sits inside a call's argument list.
- *
- * Placed by the default [Popup] rules, at the top-start of the composable that hosts it. The editor
- * itself shows the same card above the caret. A link in the documentation, clicked or tapped, goes
- * to [onOpenLink] with its target; without one, the default, links show as their text.
- */
-@Composable
-@Deprecated(
-    "The editor shows parameter hints of its own and does not call this one, which no longer matches it. It is removed in 0.17: copy it if you show one yourself.",
-)
-public fun SignatureHelpPopup(
-    help: SignatureHelp,
-    onDismiss: () -> Unit,
-    modifier: Modifier = Modifier,
-    onOpenLink: ((target: String) -> Unit)? = null,
-) {
-    if (help.signatures.isEmpty()) return
-    Popup(
-        onDismissRequest = onDismiss,
-        properties = PopupProperties(focusable = false),
-    ) {
-        SignatureHelpCard(help, modifier, onOpenLink)
-    }
-}
 
 /** The popover's card: the active signature with its parameter highlighted, and its documentation as Markdown. */
 @Composable

@@ -17,6 +17,7 @@
 package com.aardarch.aardink.core
 
 import androidx.compose.ui.text.TextRange
+import com.aardarch.aardink.ExperimentalAardinkApi
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlin.test.Test
@@ -25,6 +26,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /** The 0.17 spike's step V1 (docs/spikes/0.17-host-surfaces.md): two states over one document, without a layout. */
+@OptIn(ExperimentalAardinkApi::class)
 class SplitViewTest {
 
     private fun state(text: String) = CodeEditorState(
@@ -36,7 +38,7 @@ class SplitViewTest {
     @Test
     fun `an edit in one view shows in the other and its caret stays on its text`() {
         val a = state("one two three")
-        val b = a.openView()
+        val b = a.createView()
         a.selection = TextRange(0)
         b.selection = TextRange(4, 7)
         a.applyInput(0, 0, "zero ")
@@ -52,7 +54,7 @@ class SplitViewTest {
     @Test
     fun `undo in either view undoes the last edit wherever it was made and places the carets of the view that asked`() {
         val a = state("one two three")
-        val b = a.openView()
+        val b = a.createView()
         a.selection = TextRange(0)
         b.selection = TextRange(13)
         b.applyInput(13, 13, "!")
@@ -75,7 +77,7 @@ class SplitViewTest {
     @Test
     fun `typing in two views at one place is two undo steps`() {
         val a = state("")
-        val b = a.openView()
+        val b = a.createView()
         a.applyInput(0, 0, "a")
         b.selection = TextRange(1)
         b.applyInput(1, 1, "b")
@@ -87,7 +89,7 @@ class SplitViewTest {
     @Test
     fun `decorations and listeners are the document's and a closed view follows nothing`() {
         val a = state("one two")
-        val b = a.openView()
+        val b = a.createView()
         var heard = 0
         a.addContentListener { heard++ }
         a.setDecorations("host", listOf(Decoration(4..6, DecorationStyle())))
@@ -105,7 +107,7 @@ class SplitViewTest {
     @Test
     fun `a new text puts every view's caret at the start`() {
         val a = state("one two")
-        val b = a.openView()
+        val b = a.createView()
         b.selection = TextRange(7)
         a.loadText("x")
         assertEquals(TextRange(0), b.selection)

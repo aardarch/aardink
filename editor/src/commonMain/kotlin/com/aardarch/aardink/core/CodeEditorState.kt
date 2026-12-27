@@ -100,13 +100,13 @@ public class CodeEditorState(
 ) {
     /**
      * What this state shares with the document's other views. It comes in through the scope for a view
-     * ([openView]): the public constructor has to stay the primary one, as only a primary constructor
+     * ([createView]): the public constructor has to stay the primary one, as only a primary constructor
      * whose parameters all have defaults gets the no-argument constructor the JVM's ABI has.
      */
     internal val shared: SharedDocument = (scope as? ViewScope)?.shared
         ?: SharedDocument(initialText, tokenizer, tokenizeDebounceMs, scope, uri)
 
-    /** Not a scope to launch in: how [openView] hands its document to the constructor. */
+    /** Not a scope to launch in: how [createView] hands its document to the constructor. */
     private class ViewScope(val shared: SharedDocument) : CoroutineScope by shared.scope
 
     /** Delay (ms) after the last keystroke before incremental tokenization runs. */
@@ -151,9 +151,6 @@ public class CodeEditorState(
     /** Bumped when [semanticStore] changes what any line shows, as [tokenVersion] is for [tokenStore]. */
     internal var semanticVersion by shared::semanticVersion
         private set
-
-    /** The language service whose answers [semanticStore] holds, set by the layout. */
-    internal var semanticSource: LanguageService? by shared::semanticSource
 
     /**
      * Shows [tokens], the language service's answer about [snapshot], unless an edit overtakes them.
@@ -771,11 +768,25 @@ public class CodeEditorState(
         return primary.end.takeIf { !readOnly && snippet == null && selections.isSingle && primary.collapsed }
     }
 
-    /** Every owner's decorations, in order of where they start: what the view draws. */
+    /** The other places of the symbol at this view's caret, highlighted in it alone. */
+    private val occurrenceTracker = DecorationTracker()
+
+    /** Highlights [decorations] in this view, in place of those before. */
+    internal fun showOccurrences(decorations: List<Decoration>) {
+        if (decorations.isNotEmpty() || occurrenceTracker.items.isNotEmpty()) occurrenceTracker.replace(decorations)
+    }
+
+    /** Every owner's decorations and this view's occurrences, in order of where they start: what the view draws. */
     internal val shownDecorations: List<Decoration> by derivedStateOf {
         decorationOwnersVersion
-        val all = decorationOwners.values.flatMap { it.items }
+        val all = decorationOwners.values.flatMap { it.items } + occurrenceTracker.items
         all.sortedBy { it.range.first }
+    }
+
+    /** [shownDecorations] without those the editor sets itself. */
+    internal val hostDecorations: List<Decoration> by derivedStateOf {
+        decorationOwnersVersion
+        decorationOwners.filterKeys { !it.startsWith(EDITOR_OWNER_PREFIX) }.values.flatMap { it.items }.sortedBy { it.range.first }
     }
 
     // ── Commands ──────────────────────────────────────────────────────────────
@@ -793,8 +804,8 @@ public class CodeEditorState(
      * The commands without parameters that [execute] would run now, for a host's toolbar or menu to
      * enable its buttons by. Snapshot state: reading it in composition recomposes when it changes
      * (after an undo, when the language service changes). [EditorCommand.InsertSnippet],
-     * [EditorCommand.FoldLevel], [EditorCommand.CycleInlineCompletion] and [EditorCommand.Reveal] are
-     * not listed; ask [canExecute].
+     * [EditorCommand.FoldLevel], [EditorCommand.MoveLines] and the others with a parameter are not
+     * listed; ask [canExecute].
      */
     public val availableCommands: Set<EditorCommand>
         get() = buildSet {
@@ -806,9 +817,10 @@ public class CodeEditorState(
                 if (tokenizer.commentSyntax?.blockStart != null) add(EditorCommand.BlockComment)
                 addAll(listOf(EditorCommand.JoinLines, EditorCommand.UpperCase, EditorCommand.LowerCase))
                 addAll(listOf(EditorCommand.TrimTrailingWhitespace, EditorCommand.InsertLineBelow, EditorCommand.InsertLineAbove))
+                addAll(listOf(EditorCommand.DeleteLines, EditorCommand.Indent, EditorCommand.Outdent))
                 if (inlineCompletions.shown != null) add(EditorCommand.AcceptInlineCompletion)
             }
-            add(EditorCommand.SelectAllOccurrences)
+            addAll(listOf(EditorCommand.SelectAll, EditorCommand.SelectAllOccurrences, EditorCommand.AddNextOccurrence))
             add(EditorCommand.ExpandSelection)
             addAll(listOf(EditorCommand.SelectLine, EditorCommand.CursorsAtLineEnds, EditorCommand.SkipOccurrence))
             addAll(listOf(EditorCommand.ChangeAllOccurrences, EditorCommand.JumpToBracket))
@@ -822,7 +834,8 @@ public class CodeEditorState(
     public fun canExecute(command: EditorCommand): Boolean = when (command) {
         is EditorCommand.InsertSnippet -> !readOnly
         is EditorCommand.FoldLevel -> command.level >= 1 && EditorCommand.FoldAll in uiCommandsAvailable
-        is EditorCommand.SortLines -> !readOnly
+        is EditorCommand.SortLines, is EditorCommand.MoveLines, is EditorCommand.CopyLines, is EditorCommand.DeleteWord -> !readOnly
+        is EditorCommand.AddCursor -> uiCommandHandler != null
         is EditorCommand.ScrollLines -> uiCommandHandler != null
         is EditorCommand.ScrollTo -> uiCommandHandler != null
         is EditorCommand.Reveal -> uiCommandHandler != null
@@ -884,6 +897,28 @@ public class CodeEditorState(
             EditorCommand.InsertLineAbove -> insertLine(above = true)
 
             EditorCommand.SelectLine -> selectLine()
+
+            is EditorCommand.MoveLines -> moveLines(up = !command.down)
+
+            is EditorCommand.CopyLines -> copyLines(command.down)
+
+            EditorCommand.DeleteLines -> deleteLines()
+
+            is EditorCommand.DeleteWord -> if (command.forward) deleteRight(word = true) else deleteLeft(word = true)
+
+            EditorCommand.AddNextOccurrence -> addNextOccurrence()
+
+            EditorCommand.SelectAll -> true.also { selectAll() }
+
+            EditorCommand.Indent -> textVersion.let { before ->
+                indentSelection()
+                textVersion != before
+            }
+
+            EditorCommand.Outdent -> textVersion.let { before ->
+                outdentSelection()
+                textVersion != before
+            }
 
             EditorCommand.AcceptInlineCompletion -> acceptInlineCompletion()
 
@@ -1738,9 +1773,20 @@ public class CodeEditorState(
     }
 
     /** Pastes [text] at every selection; see [EditingCommands.paste] for [wholeLines] and spreading lines. */
-    internal fun paste(text: String, wholeLines: Boolean = false): Boolean {
-        val edit = EditingCommands.paste(document, currentSelections(), text, wholeLines, lineEnding) ?: return false
-        return applyChanges(edit.changes, EditKind.Other) { edit.selectionsAfter }.also { inlineCompletions.askAgain() }
+    internal fun paste(text: String, wholeLines: Boolean = false): Boolean = pasteRanges(text, wholeLines).isNotEmpty()
+
+    /** [paste], returning the characters each caret's paste became, in document order; none when nothing was pasted. */
+    internal fun pasteRanges(text: String, wholeLines: Boolean = false): List<IntRange> {
+        val edit = EditingCommands.paste(document, currentSelections(), text, wholeLines, lineEnding) ?: return emptyList()
+        val pasted = applyChanges(edit.changes, EditKind.Other) { edit.selectionsAfter }
+        inlineCompletions.askAgain()
+        if (!pasted) return emptyList()
+        var shift = 0
+        return edit.changes.map { change ->
+            val start = change.start + shift
+            shift += change.text.length - (change.end - change.start)
+            start until start + change.text.length
+        }
     }
 
     /** Ctrl+A. */
@@ -1814,6 +1860,7 @@ public class CodeEditorState(
 
     init {
         document.addChangeListener(hintTracker)
+        document.addChangeListener(occurrenceTracker)
         document.addChangeListener(inlineCompletions)
         shared.views += this
         // Tokenize the initial document so consumers see syntax highlighting on first frame
@@ -1919,21 +1966,41 @@ public class CodeEditorState(
         tokenVersion++
     }
 
-    // ── Views of one document (the 0.17 spike's question 4) ───────────────────
+    // ── Views of one document ─────────────────────────────────────────────────
+
+    private val isView = scope is ViewScope
 
     /**
-     * Another state over the same document: text, undo history, tokens, decorations and content
-     * listeners are the document's; selections, scroll, focus, navigation, snippets and ghost text are
-     * this view's own. The document holds it until [closeView]: what a public `createView` needs an end for.
+     * Another view of this state's document, for a split editor: give each its own
+     * [CodeEditorLayout][com.aardarch.aardink.ui.CodeEditorLayout], with a [FoldState] of its own.
+     *
+     * The text, its undo history, tokens, symbols, diagnostics, decorations and content listeners are the
+     * document's, so what one view does to them shows in the other. Selections, scroll, focus, navigation,
+     * snippets, inline completions and [saveViewState] are each view's. Undo in either view undoes the last
+     * edit, wherever it was made, and places the selections in the view that asked.
+     *
+     * Both layouts should have the same language service, which one of them then asks for both. A
+     * language server follows the document through any one of its views: attach it to one, once.
+     *
+     * The new view starts with this one's selections. The document keeps it until [closeView], so call that
+     * when its layout is gone.
      */
-    internal fun openView(): CodeEditorState = CodeEditorState(scope = ViewScope(shared)).also { it.applySelections(currentSelections()) }
+    @ExperimentalAardinkApi
+    public fun createView(): CodeEditorState = CodeEditorState(scope = ViewScope(shared)).also { it.applySelections(currentSelections()) }
 
-    /** Lets go of a view from [openView]; it follows no edit from then on. */
-    internal fun closeView() {
+    /**
+     * Ends a view from [createView]: it follows no edit from then on, and is not to be shown again. The
+     * document and its other views go on. Does nothing on a state that [createView] did not make.
+     */
+    @ExperimentalAardinkApi
+    public fun closeView() {
+        if (!isView) return
         endSnippet()
         document.removeChangeListener(hintTracker)
+        document.removeChangeListener(occurrenceTracker)
         document.removeChangeListener(inlineCompletions)
         shared.views -= this
+        shared.lensesWaiting -= this
     }
 
     /** Another view made [changes]: this one's selections stay on their text, and what hangs on the old text goes. */

@@ -71,7 +71,10 @@ There are two ways in:
 | `getPosition` / `setPosition(line, column)` | The primary caret, 1-based; `setPosition` places one caret without scrolling. |
 | `revealLine(line, center)` / `revealPosition(line, column, center)` | Scroll a place into view, to the middle with `center`, without moving the caret. |
 | `trigger(actionId, payloadJson)` / `canTrigger` / `actionLabel` | Monaco's `trigger`: an action the host added, or one of the editor's own by Monaco's id (`editor.action.formatDocument`, `editor.action.marker.next`, `editor.foldLevel2`, `editor.action.insertSnippet` with `{ snippet }`, ...). |
-| `addCommand(keybinding, run)` / `addAction(id, label, keybindings, inContextMenu, run)` / `removeAction` | Monaco's `addCommand` and `addAction`: keys (`"CtrlCmd+S"`, `"Shift+F8"`, or Monaco's `KeyMod \| KeyCode` number) that run a host function ahead of the editor's own binding, and actions that `trigger` runs, with keys and a right-click menu entry. |
+| `addCommand(keybinding, run)` / `addAction(id, label, keybindings, inContextMenu, run)` / `removeAction` | Monaco's `addCommand` and `addAction`: keys (`"CtrlCmd+S"`, `"Shift+F8"`, or Monaco's `KeyMod \| KeyCode` number) that run a host function ahead of the editor's own binding, and actions that `trigger` runs, with keys, a command palette entry and a right-click menu entry. |
+| `addViewZone` / `layoutViewZone` / `removeViewZone`, `setContentWidget` / `removeContentWidget`, `setOverlayWidget` / `removeOverlayWidget`, `setGlyphMarginWidget` / `removeGlyphMarginWidget` | The page's own elements in and over the text; see [Your own elements in the editor](#your-own-elements-in-the-editor). |
+| `targetAtJson(x, y)` | What is at a point of the editor, as Monaco's `IMouseTarget`. The npm package's mouse events are made from it. |
+| `onDidPaste(callback)` | `{ text, ranges }` as JSON after each paste. One listener; `null` removes it. |
 | `setDiagnostics(list)` / `setDiagnosticsJson(json)` | Squiggles and gutter markers, in Monaco-marker shape: 1-based lines and columns, `endColumn` exclusive. They replace the language's own diagnostics, which show until then; `null` (`"null"` in JSON) goes back to those. Either way they move with the text as it is edited. |
 | `onDiagnosticsChange(callback)` | The language's own diagnostics, as a JSON array in the same shape, each time they are collected: 500 ms after the editor appears, after each pause in typing, and on `revalidate`. Not called while the host's list is shown. One listener; `null` removes it. |
 | `revalidate` | Collects the language's own diagnostics again at once, without an edit: for when what they depend on outside the text has changed. They reach `onDiagnosticsChange`. Nothing happens while the host's list is shown. |
@@ -168,14 +171,14 @@ editor.dispose();
 ```
 
 `createEditor` is async: the first call loads the WebAssembly module, and `preloadAardink()` starts
-that early. As recorded for 0.16.0 in
+that early. As recorded for 0.17 in
 `tools/vite-smoke/bundle-size.json`:
 
 | File | Raw | gzip | Brotli |
 | --- | --- | --- | --- |
-| `aardink-web.wasm` | 6.0 MB | 1.9 MB | 1.4 MB |
+| `aardink-web.wasm` | 6.2 MB | 1.9 MB | 1.4 MB |
 | `skiko.wasm` | 7.4 MB | 3.1 MB | 2.4 MB |
-| Everything the package loads | 14.2 MB | 5.1 MB | 3.9 MB |
+| Everything the package loads | 14.4 MB | 5.1 MB | 3.9 MB |
 
 **Serve `.wasm` with Brotli** where the server or CDN can: it is 24% smaller than gzip for the
 whole bundle (1.2 MB less), and browsers take it as they take gzip. Skiko is a prebuilt binary
@@ -463,8 +466,10 @@ text; a model without a URI is `inmemory://model/N`. An editor created with `val
 its own, disposed with the editor or when `setModel` replaces it; `model: null` makes an editor with
 none, empty and read-only.
 
-A model shows in one editor at a time: `setModel` and `createEditor({ model })` throw for one another
-editor shows, or one disposed. Disposing a model an editor shows leaves that editor with none. The
+A model can show in several editors at once, as a split view: one text, undo history, markers and
+decorations, with selections, scroll and folds for each editor. Undo in either editor undoes the last
+edit, wherever it was made. `setModel` and `createEditor({ model })` throw for a disposed model, and
+disposing a model leaves every editor that shows it with none. The
 options, find, the baseline and the listeners belong to the editor and stay across `setModel`, and
 `onDidChangeModel` hears of each switch. `saveViewState()` holds the selections, the scroll and the
 folds; keep one per model, and give it back after `setModel`.
@@ -483,7 +488,8 @@ is one): they apply when every one is a live model, each as one undo step, or no
 | `fontSize` | `fontSize` | CSS pixels; line height scales with it. |
 | `wordWrap` (`'on'`, `'off'`, `'wordWrapColumn'`, `'bounded'`), `wordWrapColumn` | The same | Same values. `'off'` by default from 0.10, as Monaco's. Both `'wordWrapColumn'` and `'bounded'` wrap at the column or the edge, whichever comes first. |
 | `wrappingIndent` | The same | `'none'` by default, where Monaco's is `'same'`. |
-| `readOnly` | `readOnly` | |
+| `readOnly`, `readOnlyMessage` | The same | The message is plain text, a string or `{ value }`. It shows at the caret when an edit is refused; `''` shows none. |
+| `placeholder` | The same | |
 | `lineNumbers` (`'on'`, `'off'`, `'relative'`, `'interval'`) | The same, or `showLineNumbers` | Monaco's function form is not taken. |
 | `rulers`, `guides: { indentation, bracketPairs }` | The same | Off by default, where Monaco's indentation guides are on. A ruler's colour is the theme's `editorRuler.foreground`; `bracketPairs: 'active'` shows them all. |
 | `cursorStyle`, `cursorBlinking`, `cursorSurroundingLines`, `smoothScrolling` | The same | `'phase'` and `'expand'` blink as `'smooth'`. `smoothScrolling` animates the editor's own scrolls, not the wheel. |
@@ -491,7 +497,7 @@ is one): they apply when every one is a live model, each as one undo step, or no
 | `hover: { delay, hidingDelay }` | The same | Milliseconds. `delay` is 500 by default, where Monaco's is 300; `hidingDelay` 300, as Monaco's. |
 | `formatOnType` | The same | With `provideOnTypeFormattingEdits` or a language server. Off by default, as Monaco's. |
 | `folding` | `showFoldMarkers` | Boolean. |
-| `glyphMargin` | `showGutter` | Hides the whole gutter. |
+| `glyphMargin` | The same | Keeps room in the gutter for glyphs. Off by default, where Monaco's is on: the room is then there only while a glyph is. `showGutter: false` hides the whole gutter. |
 | `minimap: { enabled }` | `minimap` | The same object, or a boolean. Blocks rather than characters, as with Monaco's `renderCharacters: false`. |
 | `stickyScroll: { enabled }` | `stickyScroll` | The same object, or a boolean. |
 | `bracketPairColorization: { enabled }` | `bracketPairColorization` | The same object, or a boolean. |
@@ -507,7 +513,12 @@ is one): they apply when every one is a live model, each as one undo step, or no
 | `revealLine`, `revealLineInCenter`, `revealRange`, `revealRangeInCenter` | The same | Scroll without moving the caret; a range by its start. |
 | `trigger(source, handlerId, payload)` | The same | Your actions, and the editor's own by Monaco's ids (see `index.d.ts`). |
 | `addCommand(keybinding, handler)` | The same | `'CtrlCmd+S'`-style text, or Monaco's `KeyMod \| KeyCode` number for a letter, digit, function, navigation or punctuation key. Runs ahead of the editor's own binding. |
-| `addAction(descriptor)`, `getAction(id)` | The same | `keybindings`, and `contextMenuGroupId` for a right-click menu entry; `getAction` also knows the editor's own actions. |
+| `addAction(descriptor)`, `getAction(id)` | The same | `keybindings`, and `contextMenuGroupId` for a right-click menu entry. The command palette lists every action. `getAction` also knows the editor's own, labelled in the editor's `locale`. |
+| The command palette (F1) | F1 and Ctrl/Cmd+Shift+P, or `trigger(null, 'editor.action.quickCommand')` | Firefox keeps Ctrl+Shift+P for a private window, so name F1 to its users. `addCommand('F1', …)` takes the key. |
+| `changeViewZones`, `addContentWidget`, `addOverlayWidget`, `addGlyphMarginWidget` | The same | See [Your own elements in the editor](#your-own-elements-in-the-editor). |
+| `onMouseDown`, `onMouseMove`, `onMouseLeave`, `onContextMenu`, `getTargetAtClientPoint` | The same | `target.type` is Monaco's number. `event.preventDefault()` also keeps the event from the editor, where Monaco's goes on. A diff editor's sides call none of them. |
+| `onKeyDown`, `onKeyUp` | The same | No `keyCode`: read `code`, or `key`. Called while the text has the focus. |
+| `onDidPaste` | The same | `text` and every caret's range in `ranges`, beside Monaco's `range`. |
 | `quickSuggestions` | `quickSuggestions` | A boolean, or Monaco's `{ other, comments, strings }` of which `other` decides; off by default. |
 | `getSelections` / `setSelections` | The same | Monaco's `Selection` fields. |
 | `model.canUndo`, `canRedo`, `pushStackElement`, `getAlternativeVersionId` | `canUndo`, `canRedo`, `pushUndoStop`, `getAlternativeVersionId` | |
@@ -524,7 +535,7 @@ is one): they apply when every one is a live model, each as one undo step, or no
 | `renderWhitespace` | `renderWhitespace` | `'none'`, `'boundary'`, `'selection'` (the default), `'trailing'`, `'all'`; the colour is the theme's `editorWhitespace.foreground`. |
 | `registerCompletionItemProvider(id, { triggerCharacters, provideCompletionItems })` | `registerLanguage`'s providers | `triggerCharacters` and `provideCompletionItems` on the same object; items with `filterText`, `sortText`, `range`, `detail`, `commitCharacters` and Monaco's `kind` names or numbers. Answer `{ suggestions, incomplete: false }` to be asked once per word, Monaco's behaviour; without it your provider is asked on each letter, as in 0.6. |
 | Completion snippets (`insertTextRules: InsertAsSnippet`) | `insertTextRules` | `CompletionItemInsertTextRule.InsertAsSnippet`: tab stops, placeholders, choices and the `TM_` variables; Tab and Shift+Tab step through them. `KeepWhitespace` as in Monaco. |
-| `deltaDecorations`, `createDecorationsCollection` | The same | `isWholeLine`, `hoverMessage`, `overviewRuler.color`, `minimap.color`, and `before` and `after` (`{ content }`, on one row, and nothing else of them) as Monaco's; colours (`backgroundColor`, `borderColor`, `underlineColor`, `gutterColor`, `inlineColor`, CSS hex) where Monaco takes a CSS class. `inlineColor` stands for `inlineClassName`: it colours the range's characters, and `before` and `after`, which are faint without it. That text is not in the document, and moves with the range. |
+| `deltaDecorations`, `createDecorationsCollection` | The same | `isWholeLine`, `hoverMessage`, `overviewRuler.color`, `minimap.color`, and `before` and `after` (`{ content }`, on one row, and nothing else of them) as Monaco's; `glyphMarginClassName`, a class for an element beside each line of the range; colours (`backgroundColor`, `borderColor`, `underlineColor`, `gutterColor`, `inlineColor`, CSS hex) where Monaco takes a CSS class. `inlineColor` stands for `inlineClassName`: it colours the range's characters, and `before` and `after`, which are faint without it. That text is not in the document, and moves with the range. |
 | `overviewRulerLanes` | `overviewRulerLanes` | Above 0 shows the ruler; off by default. |
 | `occurrencesHighlight`, `linkedEditing`, `colorDecorators` | The same | Off by default. |
 | `fontLigatures` | The same | On by default. |
@@ -551,6 +562,51 @@ is one): they apply when every one is a live model, each as one undo step, or no
 | `ariaLabel` | The same | What a screen reader calls the editor, over whatever `locale` gives. |
 | The locale Monaco loads its messages in | `locale`, `registerStrings` | Per editor, and changed by `updateOptions`; see [Languages](#languages). |
 | `automaticLayout` | None | The editor always follows its container's size. |
+
+## Your own elements in the editor
+
+Monaco's view zones and widgets work with your own DOM elements. They are experimental: what they take may
+change in a minor version.
+
+```ts
+const box = document.createElement('div');
+box.textContent = 'Should this return a Long?';
+
+let zoneId: string;
+editor.changeViewZones((accessor) => {
+  zoneId = accessor.addZone({ afterLineNumber: 5, heightInPx: 60, domNode: box });
+});
+// later
+editor.changeViewZones((accessor) => accessor.removeZone(zoneId));
+```
+
+| Kind | Added with | Where it is |
+| --- | --- | --- |
+| View zone | `changeViewZones` | In rows of its own between two lines. The lines below move down |
+| Content widget | `addContentWidget` | Over the text at a position, and scrolls with it |
+| Overlay widget | `addOverlayWidget` | In a corner, or where its style puts it. It stays there as the text scrolls |
+| Glyph | A decoration's `glyphMarginClassName`, or `addGlyphMarginWidget` | In the gutter, on its line |
+
+The editor places each element as it scrolls, and keeps it on its line as the text is edited. A breakpoint is
+a decoration and a mouse listener:
+
+```ts
+editor.createDecorationsCollection([
+  { range: { startLineNumber: 9, startColumn: 1, endLineNumber: 9, endColumn: 1 }, options: { glyphMarginClassName: 'breakpoint' } },
+]);
+editor.onMouseDown(({ target }) => {
+  if (target.type === 2) toggleBreakpoint(target.position.lineNumber); // 2 is the glyphs' lane
+});
+```
+
+What to know:
+
+- The elements lie over the canvas that the editor draws on. Its completion list, hover card and menus are on
+  the canvas, so an element covers them where they meet.
+- A zone's height is what you give it (`heightInPx` or `heightInLines`, one line by default). It does not
+  follow the element's size: change the object and call `layoutZone(id)`.
+- Zones go when `setModel` shows another model, and stay after `setValue`. Widgets stay in both cases.
+- The sides of a diff editor show no zones or widgets.
 
 ## A diff editor
 
@@ -758,8 +814,10 @@ covers W-1, part of W-2, W-3, W-7, W-8 and W-10 (`node checklist.mjs W-2 W-10` r
   faces where it has them; otherwise the text renderer slants or thickens the regular face.
 - A language server connection does not reconnect, and the host hears of its end only on the
   console; `showMessage`, `logMessage` and `$/progress` from a server go nowhere.
-- A model shows in one editor at a time: two editors over one document (a split view) are not
-  possible yet.
+- The page's own elements (view zones, widgets) cover the completion list, hover card and menus where
+  they meet, since those are drawn on the canvas.
+- When the text does not have the focus before a right click, Escape does not close the menu that opens; a
+  click outside it does.
 - The page has no save, so a server is never sent `willSave` or `didSave`. A server that reports
   only when a file is saved shows nothing.
 - Semantic highlighting from a language server asks for the whole document after each edit, and its

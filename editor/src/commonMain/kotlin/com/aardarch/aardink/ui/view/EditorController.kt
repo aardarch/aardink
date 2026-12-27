@@ -52,6 +52,7 @@ import com.aardarch.aardink.ui.EditorMenuItem
 import com.aardarch.aardink.ui.EditorStrings
 import com.aardarch.aardink.ui.KeyBindingMatch
 import com.aardarch.aardink.ui.KeyChord
+import com.aardarch.aardink.ui.PasteEvent
 import com.aardarch.aardink.ui.input.EditorImeAdapter
 import com.aardarch.aardink.ui.input.EditorImeGeometry
 import com.aardarch.aardink.ui.resolveKeyBinding
@@ -86,8 +87,6 @@ internal class EditorHostActions(
     val onQuickFix: () -> Boolean = { false },
     /** F2: rename the symbol at the caret. */
     val onRename: () -> Boolean = { false },
-    /** F3 (forward) / Shift+F3: the next or previous find match. */
-    val onFindNext: (forward: Boolean) -> Boolean = { false },
     /** Alt+Enter while the find panel shows matches: a selection at every one. */
     val onSelectAllMatches: () -> Boolean = { false },
     /** A single tap (touch) placed the caret at an offset in the text. */
@@ -167,6 +166,12 @@ internal class EditorController(val state: CodeEditorState, val view: EditorView
     fun runMenuItem(item: EditorMenuItem) {
         val command = item.command
         if (command != null) state.execute(command) else item.onClick()
+    }
+
+    /** Runs what was picked in the command palette, which shows the caret as the command's key would. */
+    fun runPaletteItem(item: EditorMenuItem) {
+        val command = item.command
+        if (command != null) run(command) else item.onClick()
     }
 
     /** Whether a host's menu item can be chosen now. */
@@ -252,6 +257,7 @@ internal class EditorController(val state: CodeEditorState, val view: EditorView
     private fun handleKey(event: KeyEvent): Boolean {
         val isMac = PlatformInfo.isMacOs
         linkModifier = if (isMac) event.isMetaPressed else event.isCtrlPressed
+        if (hostTakes(event)) return true
         showToolbarAtCaret = false
         val pending = chordPending
         if (pending != null) {
@@ -275,6 +281,10 @@ internal class EditorController(val state: CodeEditorState, val view: EditorView
                 run(match.command)
                 touchMode = false
                 return true
+            } else if (readOnly && match.command.isRefusedReadOnly) {
+                // Still the editor's key: Ctrl+Backspace must not take a browser elsewhere.
+                onRefused()
+                return true
             }
 
             is KeyBindingMatch.ChordStarted -> {
@@ -296,10 +306,34 @@ internal class EditorController(val state: CodeEditorState, val view: EditorView
         return typeKey(event)
     }
 
+    /** The host's look at a key before the editor's: true takes it. */
+    var onHostKey: ((KeyEvent) -> Boolean)? = null
+
+    private var hostTookKey = false
+
+    private fun hostTakes(event: KeyEvent): Boolean {
+        val listener = onHostKey ?: return false
+        // The desktop sends what a key types as an event of its own, behind the key's: it goes with the key.
+        if (event.type != KeyEventType.KeyDown && event.type != KeyEventType.KeyUp) return hostTookKey
+        val taken = listener(event)
+        if (event.type == KeyEventType.KeyDown) hostTookKey = taken
+        return taken
+    }
+
+    /** How many menus and dialogs hold the keyboard now: see [HoldsKeys]. */
+    var keyHolders = 0
+
+    /** What the pointer does over the editor, for the host. */
+    val pointerEvents = EditorPointerEvents()
+
     /** The text [event] types, typed; false when it types nothing. */
     private fun typeKey(event: KeyEvent): Boolean {
-        if (readOnly) return false
         val typed = decoder.typedText(event) ?: return false
+        if (readOnly) {
+            // The key goes on to the host, which may have a use for it.
+            if (typed.isNotEmpty()) onRefused()
+            return false
+        }
         if (typed.isNotEmpty()) type(typed)
         return true
     }
@@ -313,9 +347,10 @@ internal class EditorController(val state: CodeEditorState, val view: EditorView
             dismissGhost()
             return
         }
+        // Scrolling moves no caret, so the x it keeps going up and down is still its own.
+        if (command !is EditorCommand.ScrollLines) preferredX = null
         val ran = state.execute(command)
-        val scrolls = command is EditorCommand.ScrollLines || command is EditorCommand.Reveal
-        if (ran && !scrolls) revealCaret()
+        if (ran && !command.keepsView) revealCaret()
     }
 
     /**
@@ -377,45 +412,23 @@ internal class EditorController(val state: CodeEditorState, val view: EditorView
 
             KeyCommand.DeleteRight -> edit { state.deleteRight() }
 
-            KeyCommand.DeleteWordLeft -> edit { state.deleteLeft(word = true) }
-
-            KeyCommand.DeleteWordRight -> edit { state.deleteRight(word = true) }
-
             KeyCommand.DeleteToLineStart -> edit {
                 state.moveSelections(extend = true) { document.lineStart(document.offsetToLineCol(it.end).first) }
                 state.deleteLeft()
             }
 
-            KeyCommand.Enter -> !readOnly && true.also { type("\n") }
+            KeyCommand.Enter -> accepts() && true.also { type("\n") }
 
             // In a snippet, Tab and Shift+Tab step through its tab stops instead, as in Monaco.
             KeyCommand.Indent -> edit { if (!state.moveInSnippet(forward = true)) state.indentSelection() }
 
             KeyCommand.Outdent -> edit { if (!state.moveInSnippet(forward = false)) state.outdentSelection() }
 
-            KeyCommand.SelectAll -> true.also { state.selectAll() }
-
             KeyCommand.Copy -> editorClipboardFromKeys && true.also { copyToClipboard() }
 
             KeyCommand.Cut -> editorClipboardFromKeys && true.also { cutToClipboard() }
 
-            KeyCommand.Paste -> editorClipboardFromKeys && !readOnly && true.also { pasteFromClipboard() }
-
-            KeyCommand.MoveLinesUp -> edit { state.moveLines(up = true) }
-
-            KeyCommand.MoveLinesDown -> edit { state.moveLines(up = false) }
-
-            KeyCommand.CopyLinesUp -> edit { state.copyLines(down = false) }
-
-            KeyCommand.CopyLinesDown -> edit { state.copyLines(down = true) }
-
-            KeyCommand.DeleteLines -> edit { state.deleteLines() }
-
-            KeyCommand.AddNextOccurrence -> state.addNextOccurrence().also { revealCaret() }
-
-            KeyCommand.AddCursorAbove -> addCursor(-1)
-
-            KeyCommand.AddCursorBelow -> addCursor(1)
+            KeyCommand.Paste -> editorClipboardFromKeys && accepts() && true.also { pasteFromClipboard() }
 
             KeyCommand.ColumnSelectLeft -> columnSelect(rows = 0, columns = -1)
 
@@ -425,26 +438,31 @@ internal class EditorController(val state: CodeEditorState, val view: EditorView
 
             KeyCommand.ColumnSelectDown -> columnSelect(rows = 1, columns = 0)
 
-            KeyCommand.ColumnSelectPageUp -> columnSelect(rows = -(view.visibleRows - 1).coerceAtLeast(1), columns = 0)
+            KeyCommand.ColumnSelectPageUp -> columnSelect(rows = view.pageRows(state.selection.end, -1), columns = 0)
 
-            KeyCommand.ColumnSelectPageDown -> columnSelect(rows = (view.visibleRows - 1).coerceAtLeast(1), columns = 0)
+            KeyCommand.ColumnSelectPageDown -> columnSelect(rows = view.pageRows(state.selection.end, 1), columns = 0)
 
             KeyCommand.Escape -> escape()
 
             KeyCommand.FormatDocument -> !readOnly && actions.onFormat()
-
-            KeyCommand.FindNext -> actions.onFindNext(true)
-
-            KeyCommand.FindPrevious -> actions.onFindNext(false)
 
             KeyCommand.SelectAllMatches -> actions.onSelectAllMatches()
         }
         return handled
     }
 
+    /** Told when typing, deleting or pasting is refused, as the editor is read-only. */
+    var onRefused: () -> Unit = {}
+
+    /** Whether an edit may be made; [onRefused] hears of it if not. */
+    private fun accepts(): Boolean {
+        if (readOnly) onRefused()
+        return !readOnly
+    }
+
     /** An editing command: nothing when read-only, but the key is still the editor's. */
     private inline fun edit(block: () -> Unit): Boolean {
-        if (readOnly) return true
+        if (!accepts()) return true
         block()
         revealCaret()
         return true
@@ -486,14 +504,14 @@ internal class EditorController(val state: CodeEditorState, val view: EditorView
     }
 
     private fun page(select: Boolean, direction: Int): Boolean {
-        val rows = (view.visibleRows - 1).coerceAtLeast(1) * direction
+        val rows = view.pageRows(state.selection.end, direction)
         val lineHeight = view.style?.metrics?.lineHeight ?: 0f
-        view.scroll.scrollToY(view.scroll.scrollY + rows * lineHeight)
+        view.scroll.scrollToY(view.scroll.scrollY + (view.visibleRows - 1).coerceAtLeast(1) * direction * lineHeight)
         return vertical(select, rows)
     }
 
     /** A caret on the row above (or below) each caret, keeping their x. */
-    private fun addCursor(direction: Int): Boolean {
+    fun addCursor(direction: Int): Boolean {
         dropGhostRows()
         val current = state.currentSelections()
         val added = current.ranges.map { TextRange(view.verticalMove(it.end, direction, view.caretX(it.end))) }
@@ -558,11 +576,15 @@ internal class EditorController(val state: CodeEditorState, val view: EditorView
 
     /** Pastes [text]: whole lines above the caret's line when it is what the last copy of carets took. */
     fun pasteText(text: String) {
-        if (readOnly) return
+        if (!accepts()) return
         val last = lastCopy
-        state.paste(text, wholeLines = last != null && last.wholeLines && last.text == text)
+        val ranges = state.pasteRanges(text, wholeLines = last != null && last.wholeLines && last.text == text)
         revealCaret()
+        if (ranges.isNotEmpty()) onPaste?.invoke(PasteEvent(text, ranges))
     }
+
+    /** The host, told of each paste after it. */
+    var onPaste: ((PasteEvent) -> Unit)? = null
 
     fun copyToClipboard() {
         val text = copyText()
@@ -616,6 +638,19 @@ internal class EditorController(val state: CodeEditorState, val view: EditorView
         return box.translate(Offset(frame.textLeft, line.top - frame.scrollY + shift) + coordinates.localToRoot(Offset.Zero))
     }
 }
+
+/** Whether the view stays where it is when this runs as a key, or goes where the command takes it. */
+private val EditorCommand.keepsView: Boolean
+    get() = when (this) {
+        is EditorCommand.ScrollLines, is EditorCommand.Reveal, is EditorCommand.AddCursor -> true
+        EditorCommand.SelectAll, EditorCommand.FindNext, EditorCommand.FindPrevious, EditorCommand.ShowCommandPalette -> true
+        else -> false
+    }
+
+/** The editing commands whose keys a read-only editor keeps, as it keeps Backspace, rather than leave to the host. */
+private val EditorCommand.isRefusedReadOnly: Boolean
+    get() = this is EditorCommand.MoveLines || this is EditorCommand.CopyLines || this is EditorCommand.DeleteWord ||
+        this == EditorCommand.DeleteLines
 
 /** Keys that are only modifiers, which do not complete a chord. */
 private val MODIFIER_KEYS = setOf(

@@ -21,22 +21,80 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.isSpecified
 import com.aardarch.aardink.core.CodeDocument
 import com.aardarch.aardink.core.text.DocumentChange
+import com.aardarch.aardink.ui.ContentWidgetPlacement
+import com.aardarch.aardink.ui.EditorWidget
 
-/**
- * A host's composable in a row of its own above or below a line: the 0.17 spike's view zone
- * (docs/spikes/0.17-host-surfaces.md). It is as high as [height] says, or as its content measures.
- */
-internal class ViewZone(
-    var offset: Int,
-    val above: Boolean,
-    /** The host's height in pixels, or null to measure [content]. */
-    val height: Int?,
-    val content: @Composable () -> Unit,
-) {
+/** A host's composable shown by an editor ([com.aardarch.aardink.ui.EditorWidgets]). */
+internal sealed class ViewAnchor(val content: @Composable () -> Unit) {
+    /** What the host has of it. */
+    var widget: EditorWidget? = null
+}
+
+/** One that stands at a place in the text and moves with it. */
+internal sealed class TextAnchor(var offset: Int, content: @Composable () -> Unit) : ViewAnchor(content) {
     /** The line [offset] is on, kept with it. */
     var line: Int = 0
+
+    fun placeIn(document: CodeDocument) {
+        offset = offset.coerceIn(0, document.length)
+        line = document.offsetToLineCol(offset).first
+    }
+
+    /**
+     * Moves with the text. One whose text is deleted stays where that text was. Text inserted right at
+     * its place leaves it, so Enter at the end of a line keeps it there, except at the start of a line,
+     * where the line itself moves.
+     */
+    fun follow(change: DocumentChange) {
+        when {
+            offset < change.offset -> Unit
+
+            offset == change.offset && (change.insertedLength == 0 || change.startColumn > 0) -> Unit
+
+            offset < change.offset + change.deletedLength -> {
+                offset = change.offset
+                line = change.startLine
+            }
+
+            else -> {
+                offset += change.insertedLength - change.deletedLength
+                line += change.lineDelta
+            }
+        }
+    }
+}
+
+/** Over the text at [offset]. */
+internal class ContentAnchor(offset: Int, val placement: ContentWidgetPlacement, content: @Composable () -> Unit) :
+    TextAnchor(offset, content)
+
+/** Over the text in a corner of the view, wherever it is scrolled. */
+internal class OverlayAnchor(val corner: Alignment, content: @Composable () -> Unit) : ViewAnchor(content)
+
+/** In a row of its own above or below a line. It is as high as [height] says, or as its content measures. */
+internal class ViewZone(
+    offset: Int,
+    val above: Boolean,
+    /** The host's height in pixels, or null to measure [content]. */
+    height: Int?,
+    content: @Composable () -> Unit,
+) : TextAnchor(offset, content) {
+    var height: Int? = height
+        private set
+
+    /** The host's height, or unspecified to measure [content]. */
+    var dp: Dp = Dp.Unspecified
+
+    /** Works [height] out from [dp] for the density of the view it is to be shown in. */
+    fun resolveHeight(density: Density) {
+        height = if (dp.isSpecified) with(density) { dp.roundToPx() }.coerceAtLeast(0) else null
+    }
 
     /** What the content measured when it was last on screen; negative until then. */
     var measured: Int = -1
@@ -48,17 +106,27 @@ internal class ViewZone(
     val shownHeight: Int get() = height ?: if (measured >= 0) measured else estimate
 }
 
-/** The zones of one view, in order of the lines they are on. They follow their text through edits. */
+/** The zones of one view, in order of the lines they are on, and its widgets. They follow their text through edits. */
 internal class ViewZones(private val onChanged: () -> Unit) {
 
     private val sorted = ArrayList<ViewZone>()
 
-    /** Counts zones coming and going, for the layout pass to read. */
+    /** Those over the text, in the order they were added. */
+    val floating = ArrayList<ContentAnchor>()
+
+    /** Those in the corners of the view, in the order they were added. */
+    var overlays: List<OverlayAnchor> by mutableStateOf(emptyList())
+        private set
+
+    /** Told when a whole new text has taken the place of what the zones and widgets were on. */
+    var onReset: () -> Unit = {}
+
+    /** Counts zones and widgets coming and going, for the layout pass to read. */
     var version by mutableIntStateOf(0)
         private set
 
-    /** The zone that has the keyboard focus, which stays composed off screen. */
-    var focused: ViewZone? by mutableStateOf(null)
+    /** The zone or widget that has the keyboard focus, which stays composed off screen. */
+    var focused: ViewAnchor? by mutableStateOf(null)
 
     val isEmpty: Boolean get() = sorted.isEmpty()
 
@@ -67,27 +135,54 @@ internal class ViewZones(private val onChanged: () -> Unit) {
     /** The height a zone is counted as until its content has been measured. */
     var estimate: Int = DEFAULT_ESTIMATE
 
-    fun add(document: CodeDocument, zones: List<ViewZone>) {
-        for (zone in zones) {
-            zone.offset = zone.offset.coerceIn(0, document.length)
-            zone.line = document.offsetToLineCol(zone.offset).first
-            zone.estimate = estimate
+    fun add(document: CodeDocument, anchors: List<ViewAnchor>) {
+        if (anchors.isEmpty()) return
+        val zones = ArrayList<ViewZone>()
+        for (anchor in anchors) {
+            if (anchor is TextAnchor) anchor.placeIn(document)
+            when (anchor) {
+                is ViewZone -> zones += anchor.also { it.estimate = estimate }
+                is ContentAnchor -> floating += anchor
+                is OverlayAnchor -> overlays += anchor
+            }
         }
-        sorted.addAll(zones)
-        // Stable: zones on one side of a line stay in the order they were added.
-        sorted.sortWith(ORDER)
-        changed()
-    }
-
-    operator fun contains(zone: ViewZone): Boolean = zone in sorted
-
-    fun remove(zone: ViewZone) {
-        if (sorted.remove(zone)) changed()
-    }
-
-    private fun changed() {
+        // Zones on one side of a line stay in the order they were added, either way.
+        if (zones.size == 1) {
+            sorted.add(placeOf(zones[0]), zones[0])
+        } else if (zones.isNotEmpty()) {
+            sorted.addAll(zones)
+            sorted.sortWith(ORDER)
+        }
         version++
-        onChanged()
+        if (zones.isNotEmpty()) onChanged()
+    }
+
+    /** Behind every zone that [ORDER] does not put after [zone]. */
+    private fun placeOf(zone: ViewZone): Int {
+        var lo = 0
+        var hi = sorted.size
+        while (lo < hi) {
+            val mid = (lo + hi) ushr 1
+            if (ORDER.compare(sorted[mid], zone) <= 0) lo = mid + 1 else hi = mid
+        }
+        return lo
+    }
+
+    operator fun contains(anchor: ViewAnchor): Boolean = when (anchor) {
+        is ViewZone -> anchor in sorted
+        is ContentAnchor -> anchor in floating
+        is OverlayAnchor -> anchor in overlays
+    }
+
+    fun remove(anchor: ViewAnchor) = removeAll(listOf(anchor))
+
+    fun removeAll(anchors: List<ViewAnchor>) {
+        val gone = anchors.toSet()
+        val zonesGone = sorted.removeAll { it in gone }
+        val floatingGone = floating.removeAll { it in gone }
+        if (overlays.any { it in gone }) overlays = overlays.filterNot { it in gone }
+        if (zonesGone || floatingGone) version++
+        if (zonesGone) onChanged()
     }
 
     /** [line]'s zones: those above it, then those below. */
@@ -114,39 +209,19 @@ internal class ViewZones(private val onChanged: () -> Unit) {
         }
     }
 
-    /**
-     * Moves the zones with their text. One whose text is deleted stays where that text was. Text
-     * inserted right at a zone's place leaves it, so Enter at the end of a line keeps the zone there,
-     * except at the start of a line, where the line itself moves.
-     */
+    /** Moves the zones and widgets with their text ([TextAnchor.follow]); a whole new text drops them. */
     fun onDocumentChange(change: DocumentChange) {
-        if (sorted.isEmpty()) return
+        if (sorted.isEmpty() && floating.isEmpty()) return
         if (change.isReset) {
             // As a decoration's place, a zone's means nothing in a whole new text.
             sorted.clear()
+            floating.clear()
             version++
+            onReset()
             return
         }
-        val end = change.offset + change.deletedLength
-        val shift = change.insertedLength - change.deletedLength
-        for (i in firstFrom(change.startLine) until sorted.size) {
-            val zone = sorted[i]
-            when {
-                zone.offset < change.offset -> Unit
-
-                zone.offset == change.offset && (change.insertedLength == 0 || change.startColumn > 0) -> Unit
-
-                zone.offset < end -> {
-                    zone.offset = change.offset
-                    zone.line = change.startLine
-                }
-
-                else -> {
-                    zone.offset += shift
-                    zone.line += change.lineDelta
-                }
-            }
-        }
+        for (widget in floating) widget.follow(change)
+        for (i in firstFrom(change.startLine) until sorted.size) sorted[i].follow(change)
         if (change.lineDelta != 0) sorted.sortWith(ORDER)
     }
 

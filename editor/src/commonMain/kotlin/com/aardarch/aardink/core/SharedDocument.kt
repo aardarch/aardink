@@ -27,6 +27,8 @@ import com.aardarch.aardink.platform.EditorDispatchers
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 /**
  * What belongs to a document rather than to a view of it: the storage behind the members of
@@ -49,7 +51,6 @@ internal class SharedDocument(
 
     var semanticStore: TokenStore? = null
     var semanticVersion by mutableIntStateOf(0)
-    var semanticSource: LanguageService? = null
 
     var textVersion by mutableIntStateOf(0)
     var tokenVersion by mutableIntStateOf(0)
@@ -126,6 +127,18 @@ internal class SharedDocument(
         )
     }
 
+    /** The problems shown on the text: a language service's, or a host's list. */
+    val diagnosticsTracker = DiagnosticsTracker()
+
+    /** The layouts to tell of each list that a language service gives. */
+    var diagnosticsListeners: List<(List<Diagnostic>) -> Unit> = emptyList()
+
+    /** Which view asks a language service about the whole text. */
+    val asks = SharedAsks()
+
+    /** By view, the lines on its screen with a code lens still to be worked out, while there is more than one view. */
+    var lensesWaiting by mutableStateOf<Map<CodeEditorState, List<Int>>>(emptyMap())
+
     val symbolTracker = SymbolTracker()
     val decorationOwners = LinkedHashMap<String, DecorationTracker>()
     var decorationOwnersVersion by mutableIntStateOf(0)
@@ -181,11 +194,63 @@ internal class SharedDocument(
 
     init {
         document.addChangeListener(contentRecorder)
+        document.addChangeListener(diagnosticsTracker)
         document.addChangeListener(symbolTracker)
         document.addChangeListener(decorationMover)
         document.addChangeListener(diffRowMover)
         document.addChangeListener(lensTracker)
         document.addChangeListener(colorTracker)
         document.addChangeListener { if (views.size > 1) unseen += it }
+    }
+}
+
+/**
+ * What is asked of a language service about the whole text, and answered for every view of it: one view
+ * asks at a time, and when it goes the next one takes over. On the main thread only, as the views are.
+ */
+internal class SharedAsks {
+    private val turns = HashMap<String, Mutex>()
+    private val asking = HashMap<String, Int>()
+    private val sources = HashMap<String, LanguageService>()
+
+    /** Whether a view asks about [kind], or waits to. */
+    fun isAsked(kind: String): Boolean = (asking[kind] ?: 0) > 0
+
+    /**
+     * Runs [ask], which goes on until it is cancelled, once no other view asks about [kind]. [onNewSource]
+     * is called first when the answers there are come from another service. With no [service] (none, or the
+     * view has the feature off) nothing is asked, and [clear] is called unless another view still asks.
+     */
+    suspend fun ask(
+        kind: String,
+        service: LanguageService?,
+        clear: () -> Unit = {},
+        onNewSource: () -> Unit = {},
+        ask: suspend (LanguageService) -> Unit,
+    ) {
+        if (service == null) {
+            if (!isAsked(kind)) {
+                sources.remove(kind)
+                clear()
+            }
+            return
+        }
+        asking[kind] = (asking[kind] ?: 0) + 1
+        try {
+            turns.getOrPut(kind) { Mutex() }.withLock {
+                if (sources.put(kind, service) !== service) onNewSource()
+                ask(service)
+            }
+        } finally {
+            asking[kind] = (asking[kind] ?: 1) - 1
+        }
+    }
+
+    companion object {
+        const val DIAGNOSTICS = "diagnostics"
+        const val SYMBOLS = "symbols"
+        const val SEMANTIC_TOKENS = "semanticTokens"
+        const val CODE_LENSES = "codeLenses"
+        const val COLORS = "colors"
     }
 }

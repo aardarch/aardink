@@ -41,6 +41,12 @@
 //
 //   node perf.mjs --a11y [--gate] [--lines 5000]       dist/perf-a11y.json
 //
+// --zones is the reference run with a view zone of the page's own below every 20th line, a content
+// widget and an overlay widget (since 0.17), so rows of two heights are laid out and nodes of the page
+// are placed on each scroll. It is gated at the reference run's limits.
+//
+//   node perf.mjs --zones [--gate] [--lines 5000]      dist/perf-zones.json
+//
 // --hints types in a registered language whose provideInlayHints answers 3 hints for each line it
 // is asked about and whose provideCodeLenses puts a lens above every 20th line, with inlayHints and
 // codeLens on, through the npm package's dispatcher. Its grammar is a small Kotlin one of its own
@@ -69,11 +75,13 @@ const mode = args.includes('--hints')
       ? 'diff'
       : args.includes('--a11y')
         ? 'a11y'
-        : null;
+        : args.includes('--zones')
+          ? 'zones'
+          : null;
 // --profile records a CPU profile of the sequential keys, writes it to dist/perf-<mode>.cpuprofile
 // (DevTools opens it) and prints the functions with the most time of their own.
 const profile = args.includes('--profile');
-if (args.filter((a) => ['--hints', '--semantic', '--diff', '--a11y'].includes(a)).length > 1) throw new Error('--hints, --semantic, --diff and --a11y are separate runs');
+if (args.filter((a) => ['--hints', '--semantic', '--diff', '--a11y', '--zones'].includes(a)).length > 1) throw new Error('--hints, --semantic, --diff, --a11y and --zones are separate runs');
 
 // Mounts measured where mountToIdleMs is gated; the median of them is the value gated.
 const MOUNT_SAMPLES = 3;
@@ -107,6 +115,7 @@ const BASE_LIMITS = {
 const MODE_LIMITS = {
   hints: {},
   a11y: {},
+  zones: {},
   // The landing's longest task (67-96 ms here) is not the diff. A profile of the landing (--diff --profile,
   // which also writes dist/perf-diff-landing.trace.json) puts it at the very start: the new original's full
   // tokenization, whose first slices cannot be paced, because each rule's first regex find runs on through
@@ -402,6 +411,27 @@ try {
   results.mountToIdleMs = median(mounts);
   results.mountToIdleSamplesMs = mounts;
 
+  // ── --zones: the page's own nodes in and over the text ──────────────────────
+  // The first zone is below line 20, so the typed line stays where the reference run has it.
+  if (mode === 'zones') {
+    results.zones = await page.evaluate((lines) => {
+      const editor = window.__perfEditor;
+      const node = (label) => Object.assign(document.createElement('div'), { textContent: label });
+      let count = 0;
+      editor.changeViewZones((accessor) => {
+        for (let line = 20; line <= lines; line += 20) {
+          accessor.addZone({ afterLineNumber: line, heightInLines: 2.5, domNode: node(`Zone below ${line}`) });
+          count++;
+        }
+      });
+      const content = node('Content widget');
+      editor.addContentWidget({ getId: () => 'perf.content', getDomNode: () => content, getPosition: () => ({ position: { lineNumber: 12, column: 1 }, preference: [2] }) });
+      const overlay = node('Overlay');
+      editor.addOverlayWidget({ getId: () => 'perf.overlay', getDomNode: () => overlay, getPosition: () => ({ preference: 0 }) });
+      return count;
+    }, lineCount);
+  }
+
   // Let the initial tokenization finish (it runs in chunks above 64 KB) before typing.
   await new Promise((r) => setTimeout(r, 3000));
 
@@ -676,7 +706,9 @@ if (mode) {
     ? ['diffMountToFirstDiffMs', 'diffChanges', 'diffLandToUpdateMs', 'diffLandToIdleMs', 'diffLandLongestTaskMs', 'diffLandLongestFrameMs']
     : mode === 'hints'
       ? ['hintCalls', 'hints', 'lensCalls', 'lenses']
-      : ['semanticLandToIdleMs', 'semanticLandLongestTaskMs', 'semanticLandLongestFrameMs', 'semanticAnswerTokens', 'semanticAnswerKb', 'semanticRequests', 'semanticDeltaRequests'];
+      : mode === 'zones'
+        ? ['zones']
+        : ['semanticLandToIdleMs', 'semanticLandLongestTaskMs', 'semanticLandLongestFrameMs', 'semanticAnswerTokens', 'semanticAnswerKb', 'semanticRequests', 'semanticDeltaRequests'];
   for (const name of extra) {
     if (results[name] !== undefined) console.log(`  ${name.padEnd(26)} ${Number(results[name]).toFixed(name.endsWith('Ms') ? 1 : 0).padStart(8)}`);
   }

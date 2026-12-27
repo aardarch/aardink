@@ -160,22 +160,39 @@ class WebModelsTest {
     }
 
     @Test
-    fun `a model shows in one editor at a time, and a disposed one in none`() {
-        val shared = model("shared")
+    fun `a model shows in several editors, each with its own selections, and a disposed one in none`() {
+        val shared = model("shared text")
         val first = mount(shared)
         val second = mount(null)
-
-        assertFailsWith<IllegalStateException> { AardinkWeb.setEditorModel(second, shared) }
-        assertFailsWith<IllegalStateException> { AardinkWeb.mount(container(), shared) }
-        assertNull(AardinkWeb.editorModel(second))
-
-        AardinkWeb.setEditorModel(first, null)
         AardinkWeb.setEditorModel(second, shared)
+        val third = mount(shared)
         assertSame(shared, AardinkWeb.editorModel(second))
 
-        val gone = model("gone")
-        AardinkWeb.disposeModel(gone)
-        assertFailsWith<IllegalStateException> { AardinkWeb.setEditorModel(first, gone) }
+        AardinkWeb.setSelections(first, listOf(WebSelection(1, 1, 1, 7)))
+        AardinkWeb.setSelections(second, listOf(WebSelection(1, 3, 1, 3)))
+        assertEquals(7, AardinkWeb.getPosition(first).column)
+        assertEquals(3, AardinkWeb.getPosition(second).column)
+
+        // One text and one history.
+        AardinkWeb.replaceValue(second, "changed text")
+        assertEquals("changed text", AardinkWeb.getValue(first))
+        assertTrue(AardinkWeb.undo(third))
+        assertEquals("shared text", AardinkWeb.getValue(second))
+
+        // The first to leave takes nothing with it, and its place can be taken again.
+        AardinkWeb.dispose(first)
+        AardinkWeb.replaceValue(second, "after")
+        assertEquals("after", AardinkWeb.getValue(third))
+        val fourth = mount(shared)
+        assertEquals("after", AardinkWeb.getValue(fourth))
+
+        AardinkWeb.setModelLanguage(shared, "json")
+        assertEquals(listOf("json", "json", "json"), listOf(second, third, fourth).map { AardinkWeb.currentOptions(it).language })
+
+        AardinkWeb.disposeModel(shared)
+        for (editor in listOf(second, third, fourth)) assertNull(AardinkWeb.editorModel(editor))
+        assertFailsWith<IllegalStateException> { AardinkWeb.setEditorModel(second, shared) }
+        assertFailsWith<IllegalStateException> { AardinkWeb.mount(container(), shared) }
     }
 
     @Test

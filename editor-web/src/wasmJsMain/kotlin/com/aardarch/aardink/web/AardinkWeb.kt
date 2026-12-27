@@ -22,6 +22,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -44,6 +45,7 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.platform.Typeface
@@ -64,6 +66,7 @@ import com.aardarch.aardink.core.DiagnosticSeverity
 import com.aardarch.aardink.core.DiagnosticTag
 import com.aardarch.aardink.core.DiffEditorState
 import com.aardarch.aardink.core.DocumentSymbol
+import com.aardarch.aardink.core.EditChangeKind
 import com.aardarch.aardink.core.EditorCommand
 import com.aardarch.aardink.core.EditorTheme
 import com.aardarch.aardink.core.FindEngine
@@ -71,6 +74,7 @@ import com.aardarch.aardink.core.FindReplaceState
 import com.aardarch.aardink.core.FoldState
 import com.aardarch.aardink.core.FoldingProvider
 import com.aardarch.aardink.core.FormattingOptions
+import com.aardarch.aardink.core.GutterGlyph
 import com.aardarch.aardink.core.IncrementalTokenizer
 import com.aardarch.aardink.core.InlayHint
 import com.aardarch.aardink.core.LanguageService
@@ -104,6 +108,7 @@ import com.aardarch.aardink.ui.LocalCodeFenceTokenizers
 import com.aardarch.aardink.ui.LocalEditorStrings
 import com.aardarch.aardink.ui.LocalEditorTheme
 import com.aardarch.aardink.ui.LocalEditorTypography
+import com.aardarch.aardink.ui.PasteEvent
 import com.aardarch.aardink.ui.RenderWhitespace
 import com.aardarch.aardink.ui.WrappingIndent
 import com.aardarch.aardink.web.res.Res
@@ -176,10 +181,13 @@ public class AardinkEditorHandle internal constructor(
     /** The empty model shown while there is none, made the first time it is needed. */
     internal var placeholder: AardinkModelHandle? = null
 
-    /** The shown model's state; a language change sets its tokenizer, which keeps the text, the selection and the undo history. */
-    internal val state: State<CodeEditorState> = object : State<CodeEditorState> {
-        override val value: CodeEditorState get() = model.value.state
-    }
+    private val view: MutableState<CodeEditorState> = mutableStateOf(initialModel.openView(this))
+
+    /**
+     * The shown model's state, or a view of it when another editor shows that; a language change sets its
+     * tokenizer, which keeps the text, the selection and the undo history.
+     */
+    internal val state: State<CodeEditorState> get() = view
 
     /** The shown model's language. */
     internal val language: State<LanguageDefinition> = object : State<LanguageDefinition> {
@@ -249,29 +257,45 @@ public class AardinkEditorHandle internal constructor(
     internal val hostActions = mutableStateListOf<WebAction>()
     internal var nextCommandId = 1
 
-    private val contentListener: (List<ContentChange>) -> Unit = { pendingChanges += it }
+    /** The page's own nodes in the text and the gutter. */
+    internal val webWidgets = WebWidgets(this)
+    internal var onPaste: ((String) -> Unit)? = null
+
+    /** Whether the "go to line" dialog is open, which has the keys then. */
+    internal var goToLineShown = false
+
+    private val contentListener: (List<ContentChange>) -> Unit = {
+        pendingChanges += it
+        if (state.value.lastChangeKind == EditChangeKind.Flush) webWidgets.textReplaced()
+    }
     private val selectionListener: (List<TextRange>, SelectionChangeReason) -> Unit = { _, reason ->
         onSelectionChange?.invoke(AardinkWeb.selectionEventJson(this, reason))
     }
 
     init {
-        listenTo(initialModel)
+        listen(initialModel)
     }
 
-    /** Hears of [shown]'s edits and selections, for the editor's listeners. */
-    internal fun listenTo(shown: AardinkModelHandle) {
-        shown.shownIn = this
-        shown.state.addContentListener(contentListener)
-        shown.state.addSelectionListener(selectionListener)
+    /** Shows [shown], and hears of its edits and selections for the editor's listeners. */
+    internal fun show(shown: AardinkModelHandle) {
+        model.value = shown
+        view.value = shown.openView(this)
+        listen(shown)
+    }
+
+    private fun listen(shown: AardinkModelHandle) {
+        view.value.addContentListener(contentListener)
+        view.value.addSelectionListener(selectionListener)
         reportedTextVersion = shown.state.textVersion
         pendingChanges.clear()
     }
 
-    /** Stops hearing of [shown]'s, which this editor no longer shows. */
-    internal fun stopListeningTo(shown: AardinkModelHandle) {
-        if (shown.shownIn === this) shown.shownIn = null
-        shown.state.removeContentListener(contentListener)
-        shown.state.removeSelectionListener(selectionListener)
+    /** Lets go of [shown], which this editor no longer shows. */
+    internal fun stopShowing(shown: AardinkModelHandle) {
+        webWidgets.modelGone()
+        view.value.removeContentListener(contentListener)
+        view.value.removeSelectionListener(selectionListener)
+        shown.closeView(this, view.value)
         pendingChanges.clear()
     }
 
@@ -283,7 +307,7 @@ public class AardinkEditorHandle internal constructor(
     internal var focusesDone = 0
 
     /** The element the viewport lives in, inside the host's container, for [AardinkWeb.dispose] to take out. */
-    internal var viewportElement: Element? = null
+    internal var viewportElement: HTMLElement? = null
 
     /** Stops [followSize] for this editor's viewport; called by [AardinkWeb.dispose]. */
     internal var stopFollowingSize: JsAny? = null
@@ -565,8 +589,7 @@ public object AardinkWeb {
      * with a `model`; with null it shows no model until [setEditorModel] gives it one. The model stays
      * when the editor is disposed. [WebEditorOptions.language] is ignored: the model has its language.
      *
-     * @throws IllegalStateException if [model] is disposed, or shown in another editor: a model shows
-     *   in one editor at a time.
+     * @throws IllegalStateException if [model] is disposed.
      */
     public fun mount(
         containerId: String,
@@ -575,7 +598,7 @@ public object AardinkWeb {
         themes: Map<String, EditorTheme> = registeredThemes,
     ): AardinkEditorHandle {
         val container = containerOf(containerId)
-        model?.let(::checkShowable)
+        model?.let(::checkLive)
         val shown = model ?: newModel("", options.language, uri = null, registry, placeholder = true)
         val handle = mountWith(container, shown, options.copy(language = shown.languageId.value), shown.registry, themes)
         if (model == null) {
@@ -669,12 +692,12 @@ public object AardinkWeb {
      * modified })`: each side shows its model as [setEditorModel] would, the models the diff editor made
      * for itself are disposed, and the diff is worked out anew.
      *
-     * @throws IllegalStateException if either model is disposed or shown in an editor other than its side.
+     * @throws IllegalStateException if either model is disposed.
      */
     public fun diffSetModels(diff: AardinkDiffHandle, original: AardinkModelHandle, modified: AardinkModelHandle) {
         require(original !== modified) { "The diff editor's two sides need two models" }
-        checkShowable(original, except = diff.original)
-        checkShowable(modified, except = diff.modified)
+        checkLive(original)
+        checkLive(modified)
         // Each side's switch has the diff follow it.
         setEditorModel(diff.original, original)
         setEditorModel(diff.modified, modified)
@@ -769,7 +792,7 @@ public object AardinkWeb {
         if (model.disposed.value) return
         model.onWillDispose?.invoke()
         model.onWillDispose = null
-        model.shownIn?.let { editor -> setEditorModel(editor, null) }
+        model.shownIn.toList().forEach { editor -> setEditorModel(editor, null) }
         model.disposed.value = true
         if (!model.placeholder) liveModels.remove(model.uri)
         followedByServers(model)
@@ -810,7 +833,7 @@ public object AardinkWeb {
 
     /**
      * Sets [model]'s language, as Monaco's `setModelLanguage`: the text, selections and undo history
-     * stay, the editor showing it unfolds, and servers take it up or let it go as the new language
+     * stay, the editors showing it unfold, and servers take it up or let it go as the new language
      * says. An id this page does not know shows as plain text, though a server for it still follows it.
      */
     public fun setModelLanguage(model: AardinkModelHandle, languageId: String) {
@@ -821,9 +844,9 @@ public object AardinkWeb {
             // The same state with a new tokenizer: text, selection and undo history survive.
             model.state.tokenizer = language.tokenizer
             model.language.value = language
-            model.shownIn?.foldState?.unfoldAll()
+            model.shownIn.forEach { it.foldState.unfoldAll() }
         }
-        model.shownIn?.let { editor -> editor.options.value = editor.options.value.copy(language = languageId) }
+        model.shownIn.forEach { editor -> editor.options.value = editor.options.value.copy(language = languageId) }
         followedByServers(model)
     }
 
@@ -863,9 +886,10 @@ public object AardinkWeb {
      * Shows [model] in [handle], as Monaco's `editor.setModel`: the editor closes its popups and
      * unfolds, keeps its options and listeners, and calls [onDidChangeModel]. A model the editor made
      * for itself is disposed when it lets go of it. With null the editor shows no model: it is empty
-     * and read-only. Save the view state first ([saveViewStateJson]) to come back to it.
+     * and read-only. Save the view state first ([saveViewStateJson]) to come back to it. A model that
+     * another editor shows is shown in both, as a split editor.
      *
-     * @throws IllegalStateException if [model] is disposed, or shown in another editor.
+     * @throws IllegalStateException if [model] is disposed.
      */
     public fun setEditorModel(handle: AardinkEditorHandle, model: AardinkModelHandle?) {
         if (handle.disposed.value) return
@@ -873,14 +897,13 @@ public object AardinkWeb {
         val hadModel = handle.hasModel.value
         if (model === old && hadModel) return
         if (model == null && !hadModel) return
-        model?.let { checkShowable(it, except = handle) }
+        model?.let(::checkLive)
         val shown = model ?: handle.placeholder ?: newModel("", "plaintext", uri = null, handle.registry, placeholder = true).also {
             handle.placeholder = it
         }
-        handle.stopListeningTo(old)
-        handle.model.value = shown
+        handle.stopShowing(old)
+        handle.show(shown)
         handle.hasModel.value = model != null
-        handle.listenTo(shown)
         handle.options.value = handle.options.value.copy(language = shown.languageId.value)
         if (hadModel && old.owner === handle) {
             old.owner = null
@@ -895,13 +918,9 @@ public object AardinkWeb {
         )
     }
 
-    /** Refuses a model that is disposed, or that an editor other than [except] shows. */
-    private fun checkShowable(model: AardinkModelHandle, except: AardinkEditorHandle? = null) {
+    /** Refuses a model that is disposed. */
+    private fun checkLive(model: AardinkModelHandle) {
         check(!model.disposed.value) { "The model ${model.uri} is disposed" }
-        val shownIn = model.shownIn
-        check(shownIn == null || shownIn === except || shownIn.disposed.value) {
-            "The model ${model.uri} is shown in another editor; a model shows in one editor at a time"
-        }
     }
 
     /** Registers [handle]'s one listener for [setEditorModel], called with `{ oldModelUrl, newModelUrl }` as JSON; `null` removes it. */
@@ -1083,11 +1102,13 @@ public object AardinkWeb {
         val viewport = (document.createElement("div") as HTMLElement).apply {
             style.width = "100%"
             style.height = "100%"
+            // The page's own nodes are placed in it.
+            style.position = "relative"
             setAttribute("data-aardink-editor", "")
         }
         container.appendChild(viewport)
         // On the way down, ahead of the input element Compose has inside.
-        viewport.addEventListener("keydown", { event -> altKeys(event as KeyboardEvent) }, true)
+        viewport.addEventListener("keydown", { event -> if (!owner.webWidgets.holds(event.target)) altKeys(event as KeyboardEvent) }, true)
         // Compose builds the viewport once Skiko has loaded, on the same promise, which can be after
         // dispose(): an editor disposed by then is never started, so Skia does not set up WebGL on
         // a canvas that has left the page, which can fail and throw where nothing catches it.
@@ -1345,13 +1366,14 @@ public object AardinkWeb {
 
     /** The label of an action by its id, the host's or the editor's own; null for an id neither has. */
     public fun actionLabel(handle: AardinkEditorHandle, actionId: String): String? =
-        handle.hostActions.lastOrNull { it.id == actionId }?.label ?: MonacoActions.label(actionId)
+        handle.hostActions.lastOrNull { it.id == actionId }?.label
+            ?: MonacoActions.label(actionId, webStrings(handle.options.value.locale, null))
 
     /**
      * Adds an action, as Monaco's `addAction`: [run] is called by [trigger], by any of
      * [keybindings] while the editor has the focus (see [addCommand] for their form; ones it
-     * cannot read are skipped), and from the right-click menu when [inContextMenu]. Adding an id
-     * again replaces it.
+     * cannot read are skipped), from the command palette, and from the right-click menu when
+     * [inContextMenu]. Adding an id again replaces it.
      */
     public fun addAction(
         handle: AardinkEditorHandle,
@@ -1362,7 +1384,7 @@ public object AardinkWeb {
         run: () -> Unit,
     ) {
         handle.hostActions.removeAll { it.id == id }
-        handle.hostActions += WebAction(id, label, keybindings.mapNotNull(::parseKeybinding), inContextMenu, run)
+        handle.hostActions += WebAction(id, label, keybindings.mapNotNull(::parseKeybinding), inContextMenu, inPalette = true, run = run)
     }
 
     /** Removes an action [addAction] or [addCommand] added. */
@@ -1382,7 +1404,7 @@ public object AardinkWeb {
     public fun addCommand(handle: AardinkEditorHandle, keybinding: String, run: () -> Unit): String? {
         val chord = parseKeybinding(keybinding) ?: return null
         val id = "aardink.command.${handle.nextCommandId++}"
-        handle.hostActions += WebAction(id, id, listOf(chord), inContextMenu = false, run = run)
+        handle.hostActions += WebAction(id, id, listOf(chord), inContextMenu = false, inPalette = false, run = run)
         return id
     }
 
@@ -1608,7 +1630,8 @@ public object AardinkWeb {
      * `overviewRuler.color`, `minimap.color`, and `before` and `after` (`{ content }`, of which only
      * `content` is read), and, where Monaco takes a CSS class instead, `backgroundColor`,
      * `borderColor`, `underlineColor`, `gutterColor` and `inlineColor` as CSS hex colours (`#rgb`,
-     * `#rgba`, `#rrggbb`, `#rrggbbaa`). The ranges follow the edits made after, and the text with
+     * `#rgba`, `#rrggbb`, `#rrggbbaa`). `glyphMarginClassName` is a class: an element with it is kept in
+     * the gutter's lane for glyphs, on each line of the range. The ranges follow the edits made after, and the text with
      * them. The npm package's `deltaDecorations` and `createDecorationsCollection` are built on this.
      */
     public fun setDecorationsJson(handle: AardinkEditorHandle, owner: String, decorationsJson: String) {
@@ -1623,7 +1646,99 @@ public object AardinkWeb {
             Decoration(exclusive, decorationStyle(options))
         }
         state.setDecorations(owner, list)
+        val model = handle.model.value
+        val glyphs = if (list.any { it.style.gutterGlyph != null }) model.glyphOwners.add(owner) else model.glyphOwners.remove(owner)
+        if (glyphs || owner in model.glyphOwners) model.shownIn.forEach { it.webWidgets.placeGlyphs() }
     }
+
+    // ── The page's own nodes ─────────────────────────────────────────────────
+
+    /**
+     * Shows [node] in rows of its own under the 1-based line [afterLine], or over the first line for 0, as
+     * a view zone of Monaco's `changeViewZones`. It is as high as [height] says, in CSS pixels, or without
+     * it in [lines] of text, and as wide as the text area. It follows its line through edits, stays when
+     * the text is replaced as a whole, and goes when the editor shows another model. Returns its id, for
+     * [layoutViewZone] and [removeViewZone].
+     *
+     * The node lies over the editor's canvas, so what the editor draws over its text, such as the
+     * completion list, is under it. On a side of a diff editor nothing is shown.
+     */
+    public fun addViewZone(handle: AardinkEditorHandle, node: HTMLElement, afterLine: Int, height: Double?, lines: Double): String =
+        handle.webWidgets.addZone(node, afterLine, height, lines)
+
+    /** Gives the zone [id] another line or height, as Monaco's `layoutZone`. */
+    public fun layoutViewZone(handle: AardinkEditorHandle, id: String, afterLine: Int, height: Double?, lines: Double) {
+        handle.webWidgets.layoutZone(id, afterLine, height, lines)
+    }
+
+    /** Takes the zone [id] out, as Monaco's `removeZone`. */
+    public fun removeViewZone(handle: AardinkEditorHandle, id: String) {
+        handle.webWidgets.remove(WebWidgets.ZONE + id)
+    }
+
+    /**
+     * Shows [node] over the text at a 1-based position, as Monaco's `addContentWidget`, or moves the one
+     * that has [id]. [placement] is `"above"`, `"below"`, `"exact"`, or `""` to hide it.
+     */
+    public fun setContentWidget(handle: AardinkEditorHandle, id: String, node: HTMLElement, line: Int, column: Int, placement: String) {
+        handle.webWidgets.setContentWidget(id, node, line, column, placement)
+    }
+
+    /** Takes the content widget [id] out. */
+    public fun removeContentWidget(handle: AardinkEditorHandle, id: String) {
+        handle.webWidgets.remove(WebWidgets.CONTENT + id)
+    }
+
+    /**
+     * Shows [node] over the editor, as Monaco's `addOverlayWidget`: in a [corner], `"topRight"`,
+     * `"bottomRight"` or `"topCenter"`, or for `""` where its own style puts it.
+     */
+    public fun setOverlayWidget(handle: AardinkEditorHandle, id: String, node: HTMLElement, corner: String) {
+        handle.webWidgets.setOverlayWidget(id, node, corner)
+    }
+
+    /** Takes the overlay widget [id] out. */
+    public fun removeOverlayWidget(handle: AardinkEditorHandle, id: String) {
+        handle.webWidgets.remove(WebWidgets.OVERLAY + id)
+    }
+
+    /** Shows [node] in the gutter's lane for glyphs, on the 1-based [line], as Monaco's `addGlyphMarginWidget`. */
+    public fun setGlyphMarginWidget(handle: AardinkEditorHandle, id: String, node: HTMLElement, line: Int) {
+        handle.webWidgets.setGlyphWidget(id, node, line)
+    }
+
+    /** Takes the glyph margin widget [id] out. */
+    public fun removeGlyphMarginWidget(handle: AardinkEditorHandle, id: String) {
+        handle.webWidgets.removeGlyphWidget(id)
+    }
+
+    /**
+     * What is at a point of the editor, in CSS pixels from its top left corner, as Monaco's `IMouseTarget`
+     * in JSON: `{ type, position, range, detail }`, `type` one of Monaco's `MouseTargetType` numbers.
+     * `"null"` outside the editor, and on a side of a diff editor.
+     */
+    public fun targetAtJson(handle: AardinkEditorHandle, x: Double, y: Double): String = handle.webWidgets.targetJson(x, y)
+
+    /** Whether a key pressed now goes to the text of [handle]'s editor, and not to a menu, a dialog or the find panel. */
+    public fun textHasKeys(handle: AardinkEditorHandle): Boolean =
+        if (handle.diff == null) handle.webWidgets.widgets.textHasKeys && !handle.goToLineShown else handle.state.value.isFocused
+
+    /** The element [handle]'s editor is in, for the page's own event listeners; a diff editor's two sides share one. */
+    public fun elementOf(handle: AardinkEditorHandle): HTMLElement? = (handle.diff?.modified ?: handle).viewportElement
+
+    /**
+     * Registers the single paste listener, replacing any previous one; `null` removes it. Called after a
+     * paste with JSON `{ text, ranges }`, the ranges it went to, one for each caret.
+     */
+    public fun onDidPaste(handle: AardinkEditorHandle, callback: ((eventJson: String) -> Unit)?) {
+        handle.onPaste = callback
+    }
+
+    internal fun pasteJson(handle: AardinkEditorHandle, event: PasteEvent): String = buildJsonObject {
+        val document = handle.state.value.document
+        put("text", event.text)
+        put("ranges", json.encodeToJsonElement(rangesJsonSerializer, event.ranges.map { webRange(document, it) }))
+    }.toString()
 
     /** [owner]'s decorations' ranges as they are now, a JSON array of [WebRange] in the order they were set. */
     public fun getDecorationRangesJson(handle: AardinkEditorHandle, owner: String): String {
@@ -1666,6 +1781,8 @@ public object AardinkWeb {
             before = content("before"),
             after = content("after"),
             inlineColor = color("inlineColor"),
+            gutterGlyph = (options["glyphMarginClassName"] as? JsonPrimitive)?.contentOrNull?.takeIf { it.isNotBlank() }
+                ?.let { GutterGlyph(WebGlyph(className = it)) },
         )
     }
 
@@ -2009,7 +2126,8 @@ public object AardinkWeb {
         handle.disposed.value = true
         mountedEditors -= handle
         val shown = handle.model.value
-        handle.stopListeningTo(shown)
+        handle.stopShowing(shown)
+        handle.webWidgets.dispose()
         if (shown.owner === handle) disposeModel(shown)
         handle.placeholder?.let(::disposeModel)
         handle.onDidChangeModel = null
@@ -2027,6 +2145,7 @@ public object AardinkWeb {
         handle.onSelectionChange = null
         handle.onFocusChange = null
         handle.onOpenLink = null
+        handle.onPaste = null
         handle.onSearchWorkspace.value = null
         handle.hostActions.clear()
         handle.pendingChanges.clear()
@@ -2108,6 +2227,10 @@ private fun EditorContent(handle: AardinkEditorHandle) {
         if (runCatching { focusRequester.requestFocus() }.isSuccess) handle.focusesDone = focusRequests
     }
 
+    val density = LocalDensity.current.density
+    LaunchedEffect(state, shown, density) { if (shown) handle.webWidgets.shown(state, density) }
+    SideEffect { handle.webWidgets.widgets.keepsGlyphLane = options.glyphMargin }
+
     if (fontFamily != null) {
         CompositionLocalProvider(
             LocalEditorTheme provides theme,
@@ -2126,6 +2249,9 @@ private fun EditorContent(handle: AardinkEditorHandle) {
                 contextMenuItems = handle.hostActions.filter {
                     it.inContextMenu
                 }.map { action -> EditorMenuItem(action.label, onClick = action.run) },
+                commandPaletteItems = handle.hostActions.filter { it.inPalette }.map { EditorMenuItem(it.label, onClick = it.run) },
+                widgets = handle.webWidgets.widgets,
+                onPaste = remember(handle) { { event -> handle.onPaste?.invoke(AardinkWeb.pasteJson(handle, event)) } },
                 languageService = service,
                 findReplaceState = handle.findReplaceState,
                 foldState = handle.foldState,
@@ -2151,6 +2277,7 @@ private fun EditorContent(handle: AardinkEditorHandle) {
         }
     }
 
+    SideEffect { handle.goToLineShown = showGoToLine }
     if (showGoToLine) {
         // Under the editor's theme, so the dialog's colours follow it.
         CompositionLocalProvider(LocalEditorTheme provides theme) {
@@ -2693,4 +2820,6 @@ internal fun editorOptionsOf(options: WebEditorOptions): EditorOptions = EditorO
     inlayHints = options.inlayHints,
     codeLens = options.codeLens,
     formatOnType = options.formatOnType,
+    placeholder = options.placeholder?.takeIf { it.isNotEmpty() },
+    readOnlyMessage = options.readOnlyMessage,
 )

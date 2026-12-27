@@ -23,4 +23,5 @@ internal object EditorStringsEnGb : EditorStrings() {
     override val color: String = "Colour"
     override val pickColor: String = "Pick colour…"
     override val colorPickerName: String = "Colour picker"
+    override val commandShowColorPicker: String = "Show Colour Picker"
 }

@@ -18,6 +18,7 @@ package com.aardarch.aardink.sampledesktop
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -25,10 +26,13 @@ import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -39,16 +43,20 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.application
 import androidx.compose.ui.window.rememberWindowState
+import com.aardarch.aardink.ExperimentalAardinkApi
 import com.aardarch.aardink.core.CodeEditorState
 import com.aardarch.aardink.core.FindReplaceState
 import com.aardarch.aardink.core.FoldState
+import com.aardarch.aardink.languages.LanguageDefinition
 import com.aardarch.aardink.languages.LanguageRegistry
 import com.aardarch.aardink.ui.CodeEditorLayout
 import com.aardarch.aardink.ui.EditorOptions
 import com.aardarch.aardink.ui.EditorThemes
+import com.aardarch.aardink.ui.EditorWidget
 import com.aardarch.aardink.ui.GoToLineDialog
 import com.aardarch.aardink.ui.KeyboardToolbarPlacement
 import com.aardarch.aardink.ui.LocalEditorTheme
+import com.aardarch.aardink.ui.rememberEditorWidgets
 
 private val SAMPLE = """
     fun main() {
@@ -68,7 +76,7 @@ private val SAMPLE = """
  * Try: Ctrl/Cmd+Z and +Y (undo/redo), Ctrl/Cmd+F (find), Ctrl/Cmd+H (replace), Ctrl/Cmd+G (go to
  * line), Tab and Shift+Tab on a multi-line selection, Ctrl/Cmd+/ (toggle comment), Alt+Up/Down
  * (move lines), Shift+Alt+Up/Down (copy lines), Ctrl/Cmd+Shift+K (delete lines), Ctrl/Cmd+D (next
- * occurrence), Alt+click and Ctrl+Alt+Up/Down (more carets), a right click (the context menu),
+ * occurrence), F1 or Ctrl/Cmd+Shift+P (the command palette), Alt+click and Ctrl+Alt+Up/Down (more carets), a right click (the context menu),
  * Escape to dismiss, and the mouse wheel plus the scrollbar on the right.
  */
 fun main() = application {
@@ -83,6 +91,7 @@ fun main() = application {
     }
 }
 
+@OptIn(ExperimentalAardinkApi::class)
 @Composable
 private fun SampleWindow() {
     val registry = remember { LanguageRegistry.withBuiltIns() }
@@ -90,6 +99,7 @@ private fun SampleWindow() {
     var themeName by remember { mutableStateOf("VS Code Dark") }
     var showGoToLine by remember { mutableStateOf(false) }
     var structure by remember { mutableStateOf(true) }
+    var split by remember { mutableStateOf(false) }
 
     val themes = remember {
         linkedMapOf(
@@ -104,6 +114,16 @@ private fun SampleWindow() {
     val state = remember(language) { CodeEditorState(SAMPLE, tokenizer = language.tokenizer) }
     val findReplaceState = remember { FindReplaceState() }
     val foldState = remember { FoldState() }
+    val widgets = rememberEditorWidgets()
+    val options = EditorOptions(
+        overviewRuler = structure,
+        breadcrumbs = structure,
+        occurrencesHighlight = structure,
+        colorDecorators = structure,
+        linkedEditing = structure,
+        stickyScroll = structure,
+        pinchToZoom = structure,
+    )
 
     Column(modifier = Modifier.fillMaxSize()) {
         Row(
@@ -125,33 +145,41 @@ private fun SampleWindow() {
                 Text("0.8: ruler, breadcrumbs, occurrences, colours, linked tags, zoom", style = MaterialTheme.typography.bodySmall)
             }
 
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Checkbox(checked = split, onCheckedChange = { split = it })
+                Text("Split", style = MaterialTheme.typography.bodySmall)
+            }
+
+            TextButton(
+                onClick = {
+                    var zone: EditorWidget? = null
+                    zone = widgets.addViewZone(state.selection.end) { CommentCard(onClose = { zone?.remove() }) }
+                },
+            ) { Text("Comment") }
+
             Text(
-                text = "Ctrl/Cmd+Z/Y undo/redo · +F find · +G go to line · +D next occurrence · Alt+click add caret",
+                text = "F1 commands · Ctrl/Cmd+Z/Y undo/redo · +F find · +G go to line · +D next occurrence · Alt+click add caret",
                 style = MaterialTheme.typography.bodySmall,
             )
         }
 
         CompositionLocalProvider(LocalEditorTheme provides (themes[themeName] ?: EditorThemes.VsCodeDark)) {
-            CodeEditorLayout(
-                state = state,
-                languageService = language.languageService,
-                findReplaceState = findReplaceState,
-                foldState = foldState,
-                foldingProvider = language.foldingProvider,
-                keyboardToolbarPlacement = KeyboardToolbarPlacement.platformDefault,
-                onRequestGoToLine = { showGoToLine = true },
-                options = EditorOptions(
-                    overviewRuler = structure,
-                    breadcrumbs = structure,
-                    occurrencesHighlight = structure,
-                    colorDecorators = structure,
-                    linkedEditing = structure,
-                    stickyScroll = structure,
-                    pinchToZoom = structure,
-                ),
-                onOpenLink = { target -> println("Open link: $target") },
-                modifier = Modifier.fillMaxSize(),
-            )
+            Row(modifier = Modifier.fillMaxSize()) {
+                CodeEditorLayout(
+                    state = state,
+                    languageService = language.languageService,
+                    findReplaceState = findReplaceState,
+                    foldState = foldState,
+                    foldingProvider = language.foldingProvider,
+                    keyboardToolbarPlacement = KeyboardToolbarPlacement.platformDefault,
+                    onRequestGoToLine = { showGoToLine = true },
+                    options = options,
+                    widgets = widgets,
+                    onOpenLink = { target -> println("Open link: $target") },
+                    modifier = Modifier.weight(1f).fillMaxHeight(),
+                )
+                if (split) SecondView(state, language, options, Modifier.weight(1f).fillMaxHeight())
+            }
         }
     }
 
@@ -167,6 +195,41 @@ private fun SampleWindow() {
                 },
                 onDismiss = { showGoToLine = false },
             )
+        }
+    }
+}
+
+/** The same document again, with a selection, scroll position and folds of its own. */
+@OptIn(ExperimentalAardinkApi::class)
+@Composable
+private fun SecondView(state: CodeEditorState, language: LanguageDefinition, options: EditorOptions, modifier: Modifier) {
+    val view = remember(state) { state.createView() }
+    DisposableEffect(view) { onDispose { view.closeView() } }
+    CodeEditorLayout(
+        state = view,
+        languageService = language.languageService,
+        findReplaceState = remember { FindReplaceState() },
+        foldState = remember { FoldState() },
+        foldingProvider = language.foldingProvider,
+        keyboardToolbarPlacement = KeyboardToolbarPlacement.platformDefault,
+        options = options,
+        modifier = modifier,
+    )
+}
+
+/** What a view zone holds here: a comment thread, with a field to type in and a button that removes it. */
+@Composable
+private fun CommentCard(onClose: () -> Unit) {
+    var comment by remember { mutableStateOf("") }
+    Surface(tonalElevation = 2.dp, shape = MaterialTheme.shapes.small, modifier = Modifier.fillMaxWidth().padding(8.dp)) {
+        Column(modifier = Modifier.padding(8.dp)) {
+            OutlinedTextField(
+                value = comment,
+                onValueChange = { comment = it },
+                label = { Text("Comment on the line above") },
+                modifier = Modifier.fillMaxWidth(),
+            )
+            TextButton(onClick = onClose) { Text("Close") }
         }
     }
 }

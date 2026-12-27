@@ -44,8 +44,8 @@ import {
 import type {
   AardinkAction,
   AardinkActionDescriptor,
-  AardinkCharacterPair,
   AardinkCharChange,
+  AardinkCharacterPair,
   AardinkCodeAction,
   AardinkCodeLens,
   AardinkColorInformation,
@@ -53,6 +53,8 @@ import type {
   AardinkCompletionList,
   AardinkConfigurationRegExp,
   AardinkContentChange,
+  AardinkContentWidget,
+  AardinkContentWidgetPosition,
   AardinkDecorationOptions,
   AardinkDecorationsCollection,
   AardinkDiagnostic,
@@ -62,11 +64,13 @@ import type {
   AardinkEditOperation,
   AardinkEditor,
   AardinkEditorOpener,
+  AardinkGlyphMarginWidget,
   AardinkHover,
   AardinkInlayHint,
   AardinkInlineCompletion,
   AardinkInlineCompletions,
   AardinkInlineCompletionsProvider,
+  AardinkKeyboardEvent,
   AardinkLanguageConfiguration,
   AardinkLanguageDefinition,
   AardinkLanguageProviders,
@@ -76,8 +80,12 @@ import type {
   AardinkModelChangedEvent,
   AardinkModelContentChange,
   AardinkModelDeltaDecoration,
+  AardinkMouseEvent,
+  AardinkMouseTarget,
   AardinkOnEnterRule,
   AardinkOptions,
+  AardinkOverlayWidget,
+  AardinkPasteEvent,
   AardinkPosition,
   AardinkRange,
   AardinkRelatedInformation,
@@ -87,6 +95,8 @@ import type {
   AardinkTextEdit,
   AardinkThemeData,
   AardinkViewState,
+  AardinkViewZone,
+  AardinkViewZoneChangeAccessor,
   AardinkWorkspaceEdit,
   AardinkWorkspaceSearch,
   AardinkXmlAttribute,
@@ -221,6 +231,52 @@ function edit(editor: AardinkEditor): boolean {
   return ids.length > 0 && editor.executeEdits('boxes', [operation], [selection]);
 }
 
+// ── Zones, widgets and events ───────────────────────────────────────────────
+
+function surfaces(editor: AardinkEditor): void {
+  editor.updateOptions({ placeholder: 'Type here', readOnlyMessage: { value: 'Locked' }, glyphMargin: true });
+  const domNode = document.createElement('div');
+  const zone: AardinkViewZone = { afterLineNumber: 1, heightInLines: 2, domNode };
+  editor.changeViewZones((accessor: AardinkViewZoneChangeAccessor) => {
+    const id = accessor.addZone(zone);
+    accessor.layoutZone(id);
+    accessor.removeZone(id);
+  });
+  const place: AardinkContentWidgetPosition = { position: { lineNumber: 1, column: 1 }, preference: [2, 1] };
+  const content: AardinkContentWidget = {
+    getId: () => 'boxes.content',
+    getDomNode: () => domNode,
+    getPosition: () => place,
+  };
+  editor.addContentWidget(content);
+  editor.layoutContentWidget(content);
+  editor.removeContentWidget(content);
+  const overlay: AardinkOverlayWidget = { getId: () => 'boxes.overlay', getDomNode: () => domNode, getPosition: () => ({ preference: 0 }) };
+  editor.addOverlayWidget(overlay);
+  editor.removeOverlayWidget(overlay);
+  const glyph: AardinkGlyphMarginWidget = {
+    getId: () => 'boxes.glyph',
+    getDomNode: () => domNode,
+    getPosition: () => ({ range: { startLineNumber: 1, startColumn: 1, endLineNumber: 1, endColumn: 1 } }),
+  };
+  editor.addGlyphMarginWidget(glyph);
+  editor.removeGlyphMarginWidget(glyph);
+  const listeners = [
+    editor.onMouseDown(({ event, target }: AardinkMouseEvent) => {
+      if (target.type === 2) event.preventDefault();
+    }),
+    editor.onMouseMove(({ target }) => console.log(target.position?.lineNumber)),
+    editor.onMouseLeave(() => undefined),
+    editor.onContextMenu(({ event }) => event.preventDefault()),
+    editor.onKeyDown((event: AardinkKeyboardEvent) => console.log(event.code)),
+    editor.onKeyUp((event) => console.log(event.key)),
+    editor.onDidPaste((event: AardinkPasteEvent) => console.log(event.range.startLineNumber, event.text)),
+  ];
+  for (const each of listeners) each.dispose();
+  const target: AardinkMouseTarget | null = editor.getTargetAtClientPoint(1, 1);
+  console.log(target?.type);
+}
+
 // ── The page ────────────────────────────────────────────────────────────────
 
 export async function page(container: HTMLElement): Promise<void> {
@@ -247,6 +303,7 @@ export async function page(container: HTMLElement): Promise<void> {
   changed.dispose();
   const stop = watch(editor);
   edit(editor);
+  surfaces(editor);
 
   const diffOptions: AardinkDiffOptions = { renderSideBySide: true, hideUnchangedRegions: { enabled: true } };
   const diff: AardinkDiffEditor = await createDiffEditor(container, diffOptions);
