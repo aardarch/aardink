@@ -1391,6 +1391,75 @@ async function grammarCheck(page) {
   return { 'registered grammar and theme colour the text': magenta > 50 };
 }
 
+/**
+ * Tab focus mode, between fields of the page: Tab and Shift+Tab leave the text and come back to its caret,
+ * a view zone's field on the way, with the mode set by the option and by Ctrl+M. With real keys, as it is
+ * the browser that moves the focus.
+ */
+async function tabFocusCheck(page) {
+  setPhase('tab focus mode');
+  const mount = (options) => page.evaluate(async (mount, options) => {
+    window.__smokeEditor?.dispose();
+    window.__smokeDiff?.dispose();
+    document.getElementById('check')?.remove();
+    const box = eval(mount);
+    box.innerHTML = '<input id="tab-before"><div id="tab-editor" style="height:300px"></div><input id="tab-after">';
+    window.__smokeEditor = await window.__aardink.createEditor(document.getElementById('tab-editor'), undefined, options);
+  }, MOUNT, options).then(() => sleep(500));
+  const press = async (key, modifier) => {
+    if (modifier) await page.keyboard.down(modifier);
+    await page.keyboard.press(key);
+    if (modifier) await page.keyboard.up(modifier);
+    await sleep(200);
+  };
+  const focused = () => page.evaluate(() => {
+    const active = document.activeElement;
+    return active.id || (active.closest('#tab-editor') ? 'editor' : active.tagName);
+  });
+  const value = () => page.evaluate(() => window.__smokeEditor.getValue());
+  const checks = {};
+
+  await mount({ value: 'abc', tabFocusMode: true });
+  await page.focus('#tab-before');
+  await press('Tab');
+  await press('x');
+  checks['Tab from the page goes to the text, ready to type'] = (await focused()) === 'editor' && (await value()) === 'xabc';
+  await press('ArrowRight');
+  await press('Tab');
+  checks['with tabFocusMode, Tab leaves for the next field and types nothing'] =
+    (await focused()) === 'tab-after' && (await value()) === 'xabc';
+  await press('Tab', 'Shift');
+  await press('y');
+  checks['Shift+Tab comes back to the caret'] = (await focused()) === 'editor' && (await value()) === 'xaybc';
+  await press('Tab', 'Shift');
+  checks['Shift+Tab leaves for the field before'] = (await focused()) === 'tab-before';
+
+  await page.evaluate(() => window.__smokeEditor.changeViewZones((accessor) => {
+    const zone = document.createElement('div');
+    zone.innerHTML = '<input id="tab-zone">';
+    accessor.addZone({ afterLineNumber: 1, heightInPx: 40, domNode: zone });
+  }));
+  await sleep(300);
+  await press('Tab');
+  await press('Tab');
+  const inZone = await focused();
+  await press('Tab');
+  checks['Tab goes through a view zone\'s field on its way out'] = inZone === 'tab-zone' && (await focused()) === 'tab-after';
+
+  await mount({ value: 'abc' });
+  await page.focus('#tab-before');
+  await press('Tab');
+  await press('Tab');
+  const indented = (await focused()) === 'editor' && (await value()) === '    abc';
+  // Ctrl+Shift+M on macOS.
+  if (process.platform === 'darwin') await page.keyboard.down('Shift');
+  await press('m', 'Control');
+  if (process.platform === 'darwin') await page.keyboard.up('Shift');
+  await press('Tab');
+  checks['Tab indents until Ctrl+M, and leaves after it'] = indented && (await focused()) === 'tab-after' && (await value()) === '    abc';
+  return checks;
+}
+
 /** Mounts an editor with a listener of each kind, a zone with a field in it, a widget and two glyphs. */
 async function mountSurfaces(page) {
   await page.evaluate(async (mount) => {
@@ -1883,6 +1952,7 @@ try {
     ...(await modelsCheck(desktop)),
     ...(await splitCheck(desktop)),
     ...(await surfacesCheck(desktop)),
+    ...(await tabFocusCheck(desktop)),
     ...(await localeCheck(desktop)),
   };
   Object.assign(interactions, editorChecks);

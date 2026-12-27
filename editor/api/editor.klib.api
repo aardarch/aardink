@@ -760,6 +760,7 @@ final class com.aardarch.aardink.core/CodeEditorState { // com.aardarch.aardink.
     final fun execute(com.aardarch.aardink.core/EditorCommand): kotlin/Boolean // com.aardarch.aardink.core/CodeEditorState.execute|execute(com.aardarch.aardink.core.EditorCommand){}[0]
     final fun executeEdits(kotlin.collections/List<com.aardarch.aardink.core/TextEdit>, kotlin.collections/List<androidx.compose.ui.text/TextRange>? = ...): kotlin/Boolean // com.aardarch.aardink.core/CodeEditorState.executeEdits|executeEdits(kotlin.collections.List<com.aardarch.aardink.core.TextEdit>;kotlin.collections.List<androidx.compose.ui.text.TextRange>?){}[0]
     final fun indentSelection() // com.aardarch.aardink.core/CodeEditorState.indentSelection|indentSelection(){}[0]
+    final fun leaveByTab(): kotlin/Boolean // com.aardarch.aardink.core/CodeEditorState.leaveByTab|leaveByTab(){}[0]
     final fun loadText(kotlin/String) // com.aardarch.aardink.core/CodeEditorState.loadText|loadText(kotlin.String){}[0]
     final fun navigateTo(kotlin/Int, androidx.compose.ui.text/TextRange? = ...) // com.aardarch.aardink.core/CodeEditorState.navigateTo|navigateTo(kotlin.Int;androidx.compose.ui.text.TextRange?){}[0]
     final fun outdentSelection() // com.aardarch.aardink.core/CodeEditorState.outdentSelection|outdentSelection(){}[0]

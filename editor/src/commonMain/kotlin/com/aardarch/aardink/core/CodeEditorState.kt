@@ -797,6 +797,18 @@ public class CodeEditorState(
     /** Runs the commands that need a layout; set by the layout showing this state, null while none does. */
     internal var uiCommandHandler: ((EditorCommand) -> Boolean)? = null
 
+    /** What [leaveByTab] asks: the layout showing this state, while there is one. */
+    internal var tabLeaveHandler: (() -> Boolean)? = null
+
+    /**
+     * Whether Tab moves focus out of the text now (`EditorOptions.tabFocusMode`, or as
+     * [EditorCommand.ToggleTabFocusMode] left it), for a host that has to move the focus itself: a web
+     * page, whose own Tab Compose keeps from it. When it does, the completion list closes, as the text
+     * is about to be left.
+     */
+    @InternalAardinkApi
+    public fun leaveByTab(): Boolean = tabLeaveHandler?.invoke() ?: false
+
     /** The layout's commands it can run now (its language service formats, its folds fold...); set by it. */
     internal var uiCommandsAvailable by mutableStateOf<Set<EditorCommand>>(emptySet())
 

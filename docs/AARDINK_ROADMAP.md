@@ -2718,6 +2718,7 @@ The work follows the ledger, with these differences and additions.
 | --- | --- | --- |
 | "a handle with `remove()`" | `class EditorWidget`. `addContentWidget`'s placement is `enum class ContentWidgetPlacement`, and `EditorPointerEvent.kind` is a nested `enum class Kind` | The ledger left the three types without a name |
 | `EditorWidgets` | Also has members for `:editor-web`, all `@InternalAardinkApi`: `keepsGlyphLane`, `onPlaced`, `targetAt`, `textArea`, `lineTops` and `textHasKeys` | The web places DOM elements where the editor puts its lines, and the two are separate modules |
+| Not in the ledger | `CodeEditorState.leaveByTab()`, `@InternalAardinkApi`, for `:editor-web` | On the web, Compose keeps Tab from the browser, so the bridge moves the focus, and has to know whether tab focus mode is on |
 | `glyphMargin` | Off by default, where Monaco's is on | The lane is there while a glyph is, as in Kotlin |
 | `onMouseDown`, `onKeyDown` and the others | DOM listeners that run before Compose's. `preventDefault()` keeps the event from the editor, where Monaco's goes on. A diff editor's sides call no mouse listeners | It is the web's counterpart of returning true |
 | `onKeyDown` | Not called for keys typed in the palette, the pickers, the rename dialog or a menu | They hold the keys, not the text |

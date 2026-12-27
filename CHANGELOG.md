@@ -60,6 +60,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Breaking:** `HoverDocPopup`, `SignatureHelpPopup`, `CodeActionMenu` and `EditorAttributionBadge`, deprecated in 0.16.
 - **Breaking:** the names of the built-in tokenizers, services and folding providers under `com.aardarch.aardink.languages.internal`, deprecated in 0.16. Import them from `languages.builtin`.
 
+### Fixed
+
+- Web: with `tabFocusMode`, or after Ctrl+M, Tab and Shift+Tab leave the editor for the rest of the page. The focus stayed in the editor.
+- Web: Tab into the editor goes to its text, at the caret. It stopped at the canvas, where typing did nothing until the text had been focused once.
+
 ## [0.16.0] - 2026-12-21
 
 ### Added

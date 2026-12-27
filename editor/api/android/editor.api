@@ -197,6 +197,7 @@ public final class com/aardarch/aardink/core/CodeEditorState {
 	public final fun getViewport ()Lcom/aardarch/aardink/core/ViewportInfo;
 	public final fun indentSelection ()V
 	public final fun isFocused ()Z
+	public final fun leaveByTab ()Z
 	public final fun loadText (Ljava/lang/String;)V
 	public final fun navigateTo-psREZIo (ILandroidx/compose/ui/text/TextRange;)V
 	public static synthetic fun navigateTo-psREZIo$default (Lcom/aardarch/aardink/core/CodeEditorState;ILandroidx/compose/ui/text/TextRange;ILjava/lang/Object;)V

@@ -1780,6 +1780,7 @@ private fun CodeEditorLayoutContent(
     DisposableEffect(state) {
         onDispose {
             state.uiCommandHandler = null
+            state.tabLeaveHandler = null
             state.uiCommandsAvailable = emptySet()
         }
     }
@@ -1812,6 +1813,13 @@ private fun CodeEditorLayoutContent(
         state.readOnly = options.readOnly
         state.inlineCompletions.hideForList(listAtCaret)
         state.uiCommandHandler = runUiCommand
+        state.tabLeaveHandler = {
+            tabFocus.also {
+                if (it) {
+                    val _ = closeList()
+                }
+            }
+        }
         if (state.uiCommandsAvailable != uiCommands) state.uiCommandsAvailable = uiCommands
         state.formattingOptions = FormattingOptions(options.tabSize, options.insertSpaces)
         state.lineEndingOverride = options.eol

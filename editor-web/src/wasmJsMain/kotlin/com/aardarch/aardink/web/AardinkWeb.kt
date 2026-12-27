@@ -46,6 +46,7 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.platform.Typeface
@@ -1117,11 +1118,13 @@ public object AardinkWeb {
             if (!owner.disposed.value) {
                 ComposeViewport(viewport) {
                     val disposeWindow = composeWindowDisposal()
+                    val keyboard = LocalSoftwareKeyboardController.current
                     if (owner.disposeWindow == null) {
                         owner.disposeWindow = disposeWindow
                         // Disposed between being started and composed: not from inside the
                         // composition, which disposing the window would close under itself.
                         if (owner.disposed.value) afterThisTask { disposeEditorWindow(owner, viewport) }
+                        moveFocusByTab(owner, viewport, keyboard)
                     }
                     if (!owner.disposed.value) content()
                 }
@@ -2363,7 +2366,7 @@ private fun disposeEditorWindow(handle: AardinkEditorHandle, viewport: Element) 
 }
 
 /** Runs [block] once the current task is done, outside whatever is running now. */
-private fun afterThisTask(block: () -> Unit) {
+internal fun afterThisTask(block: () -> Unit) {
     window.setTimeout({
         block()
         null
