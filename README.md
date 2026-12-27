@@ -282,6 +282,8 @@ into [`screenshots/`](screenshots/) (no device or emulator needed):
 ./scripts/capture-screenshots.ps1
 ```
 
+The same script renders the desktop and web editor in 16:9 widescreen, as `desktop-<theme>-<language>.png`.
+
 ## Building from source
 
 ```pwsh

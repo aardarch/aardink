@@ -69,7 +69,7 @@ tools/consumer-smoke/   # Android app depending on the PUBLISHED coordinates, no
 tools/vite-smoke/       # Vite app consuming the built npm package; `pnpm smoke` tests its loader and typings in Node, then drives it in headless Chrome; perf.mjs and bundle-size.mjs are the web gates
 tools/abi/              # check-release.mjs: the dumps and the npm typings against the last release's tag, and its tests
 tools/android-perf/     # run.sh and compare.mjs for CI's android-perf job (main against the change on one emulator)
-screenshots/     # Committed Roborazzi baselines -- verifyRoborazziDebug compares against these
+screenshots/     # Committed Roborazzi baselines -- verifyRoborazziDebug compares against these (all but desktop-*.png, which :sample-desktop renders)
 ```
 
 ## Tech Stack
@@ -102,7 +102,8 @@ All commands run from the repo root.
 ./gradlew :editor:spotlessApply :languages:spotlessApply :languages-lsp:spotlessApply :editor-web:spotlessApply :sample:spotlessApply :sample-web:spotlessApply :sample-benchmark:spotlessApply   # Auto-format
 ./gradlew :sample:installDebug                  # Install sample app
 ./gradlew :sample:verifyRoborazziDebug          # Screenshot regression check
-./scripts/capture-screenshots.ps1               # Re-record screenshots/ after an intended visual change (SampleScreenshotTest only)
+./scripts/capture-screenshots.ps1               # Re-record screenshots/ after an intended visual change (SampleScreenshotTest and the wide desktop-*.png)
+./gradlew :sample-desktop:captureScreenshots    # Only the 16:9 desktop/web editor, screenshots/desktop-*.png (not compared in CI)
 ./gradlew :sample:recordRoborazziDebug --tests '*.EditorSceneScreenshotTest'   # Re-record scene baselines (scene-*.png), one test class at a time
 ./scripts/verify-consumer.ps1                   # Publish to ~/.m2 and prove a real consumer still resolves -android
 ./gradlew dokkaAll                              # API docs (HTML)
