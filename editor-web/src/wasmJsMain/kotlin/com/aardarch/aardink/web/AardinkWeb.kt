@@ -17,6 +17,8 @@
 
 package com.aardarch.aardink.web
 
+import androidx.compose.foundation.focusGroup
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -46,6 +48,7 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.font.FontFamily
@@ -1119,14 +1122,16 @@ public object AardinkWeb {
                 ComposeViewport(viewport) {
                     val disposeWindow = composeWindowDisposal()
                     val keyboard = LocalSoftwareKeyboardController.current
+                    val focusManager = LocalFocusManager.current
+                    val contentFocus = remember { FocusRequester() }
                     if (owner.disposeWindow == null) {
                         owner.disposeWindow = disposeWindow
                         // Disposed between being started and composed: not from inside the
                         // composition, which disposing the window would close under itself.
                         if (owner.disposed.value) afterThisTask { disposeEditorWindow(owner, viewport) }
-                        moveFocusByTab(owner, viewport, keyboard)
+                        followPageFocus(owner, viewport, focusManager, contentFocus, keyboard)
                     }
-                    if (!owner.disposed.value) content()
+                    if (!owner.disposed.value) Box(Modifier.fillMaxSize().focusRequester(contentFocus).focusGroup()) { content() }
                 }
             }
             null
@@ -2227,7 +2232,10 @@ private fun EditorContent(handle: AardinkEditorHandle) {
     LaunchedEffect(focusRequests, shown) {
         if (!shown || focusRequests <= handle.focusesDone) return@LaunchedEffect
         withFrameNanos { }
-        if (runCatching { focusRequester.requestFocus() }.isSuccess) handle.focusesDone = focusRequests
+        if (runCatching { focusRequester.requestFocus() }.isSuccess) {
+            handle.focusesDone = focusRequests
+            focusEditorElement(handle)
+        }
     }
 
     val density = LocalDensity.current.density

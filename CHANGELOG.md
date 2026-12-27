@@ -68,6 +68,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A completion answer that arrives after the list was closed by typing on, deleting or pasting does not open it again.
 - Web: with `tabFocusMode`, or after Ctrl+M, Tab and Shift+Tab leave the editor for the rest of the page. The focus stayed in the editor.
 - Web: Tab into the editor goes to its text, at the caret. It stopped at the canvas, where typing did nothing until the text had been focused once.
+- Web: when the focus goes to another field of the page, the editor lets go of it: `onDidBlurEditorText` is called, and `focus()` brings it back. The editor went on as if focused, and could take the focus from the field when its text or options changed.
+- Web: `focus()` gives a read-only editor the page's focus, and on one side of a diff editor goes to that side. It could go to the other side.
+- Web: a click on the scrollbar of an editor without the focus gives it to the text. Typing did nothing until the text was clicked.
 
 ## [0.16.0] - 2026-12-21
 

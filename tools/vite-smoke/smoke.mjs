@@ -1460,6 +1460,101 @@ async function tabFocusCheck(page) {
   return checks;
 }
 
+/**
+ * Focus going between the editor and the page's own fields: the editor reports the blur, leaves the focus
+ * and the typing where the user went, and focus() and a click bring it back. With real clicks and keys.
+ */
+async function pageFocusCheck(page) {
+  setPhase('page focus');
+  const mount = (options, diff = false) => page.evaluate(async (mount, options, diff) => {
+    window.__smokeEditor?.dispose();
+    window.__smokeEditor = null;
+    window.__smokeDiff?.dispose();
+    window.__smokeDiff = null;
+    document.getElementById('check')?.remove();
+    const box = eval(mount);
+    box.innerHTML = '<input id="focus-field"><div id="focus-editor" style="height:300px"></div>';
+    const host = document.getElementById('focus-editor');
+    const { createEditor, createDiffEditor } = window.__aardink;
+    if (diff) window.__smokeDiff = await createDiffEditor(host, options);
+    else window.__smokeEditor = await createEditor(host, undefined, options);
+    window.__focusEvents = [];
+    const parts = diff
+      ? { original: window.__smokeDiff.getOriginalEditor(), modified: window.__smokeDiff.getModifiedEditor() }
+      : { text: window.__smokeEditor };
+    for (const [name, editor] of Object.entries(parts)) {
+      editor.onDidFocusEditorText(() => window.__focusEvents.push(`${name} focus`));
+      editor.onDidBlurEditorText(() => window.__focusEvents.push(`${name} blur`));
+    }
+  }, MOUNT, options, diff).then(() => sleep(500));
+  const run = (f) => page.evaluate(f).then(() => sleep(300));
+  const press = (key) => page.keyboard.press(key).then(() => sleep(200));
+  const clickEditor = async (fromLeft, y) => {
+    const box = await (await page.$('#focus-editor')).boundingBox();
+    await page.mouse.click(box.x + (fromLeft < 0 ? box.width + fromLeft : fromLeft), box.y + y);
+    await sleep(300);
+  };
+  const clickField = () => page.click('#focus-field').then(() => sleep(300));
+  const inField = () => page.evaluate(() => document.activeElement.id === 'focus-field');
+  const inEditor = () => page.evaluate(() => document.activeElement.closest('#focus-editor') !== null);
+  const field = () => page.evaluate(() => document.getElementById('focus-field').value);
+  const value = () => page.evaluate(() => window.__smokeEditor.getValue());
+  const events = () => page.evaluate(() => window.__focusEvents.splice(0).join(', '));
+  const checks = {};
+
+  await mount({ value: 'abc' });
+  await clickEditor(200, 10);
+  await clickField();
+  checks['a click on a field of the page blurs the editor'] = (await events()) === 'text focus, text blur' && (await inField());
+  await press('x');
+  // What the page changes in the editor does not bring the focus back to it.
+  await run(() => window.__smokeEditor.setValue('new'));
+  await run(() => window.__smokeEditor.updateOptions({ readOnly: true }));
+  await run(() => window.__smokeEditor.updateOptions({ readOnly: false }));
+  await press('y');
+  checks['the field keeps the focus and the typing'] =
+    (await inField()) && (await field()) === 'xy' && (await value()) === 'new' && (await events()) === '';
+  await run(() => window.__smokeEditor.focus());
+  await press('z');
+  checks['focus() brings the focus back from a field'] =
+    (await inEditor()) && (await value()) === 'znew' && (await events()) === 'text focus';
+  await run(() => {
+    document.getElementById('focus-field').focus();
+    window.__smokeEditor.focus();
+  });
+  await press('w');
+  checks['focus() right after a field took the focus is not undone'] =
+    (await value()) === 'zwnew' && (await events()) === 'text blur, text focus';
+
+  await mount({ value: 'abc', readOnly: true });
+  await run(() => window.__smokeEditor.focus());
+  const readOnlyFocused = (await inEditor()) && (await events()) === 'text focus';
+  await clickField();
+  await run(() => window.__smokeEditor.focus());
+  checks['focus() reaches a read-only editor'] =
+    readOnlyFocused && (await inEditor()) && (await events()) === 'text blur, text focus';
+
+  await mount({ value: Array.from({ length: 100 }, (_, i) => `line ${i}`).join('\n') });
+  await clickEditor(200, 10);
+  await clickField();
+  await clickEditor(-6, 150);
+  await press('x');
+  checks['typing goes to the text after a click on the scrollbar'] = (await value()).startsWith('line 0x\n');
+
+  await mount({ original: 'abc', modified: 'abd', originalEditable: true, renderSideBySideInlineBreakpoint: 300 }, true);
+  await run(() => window.__smokeDiff.getModifiedEditor().focus());
+  await press('1');
+  await clickField();
+  await run(() => window.__smokeDiff.getOriginalEditor().focus());
+  await press('2');
+  await run(() => window.__smokeDiff.getModifiedEditor().focus());
+  await press('3');
+  const sides = await page.evaluate(() =>
+    [window.__smokeDiff.getOriginalEditor(), window.__smokeDiff.getModifiedEditor()].map((side) => side.getValue()).join());
+  checks['focus() goes to the side of a diff it was called on'] = sides === '2abc,13abd';
+  return checks;
+}
+
 /** Mounts an editor with a listener of each kind, a zone with a field in it, a widget and two glyphs. */
 async function mountSurfaces(page) {
   await page.evaluate(async (mount) => {
@@ -1953,6 +2048,7 @@ try {
     ...(await splitCheck(desktop)),
     ...(await surfacesCheck(desktop)),
     ...(await tabFocusCheck(desktop)),
+    ...(await pageFocusCheck(desktop)),
     ...(await localeCheck(desktop)),
   };
   Object.assign(interactions, editorChecks);
