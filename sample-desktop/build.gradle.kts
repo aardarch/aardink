@@ -22,6 +22,12 @@ kotlin {
     jvm()
 
     sourceSets {
+        // The Android sample's texts and Material colours, for captureScreenshots: plain common
+        // Kotlin, shared as source because :sample is an Android application.
+        jvmMain {
+            kotlin.srcDir("../sample/src/main/java/com/aardarch/aardink/sample/samples")
+            kotlin.srcDir("../sample/src/main/java/com/aardarch/aardink/sample/theme")
+        }
         jvmMain.dependencies {
             implementation(project(":editor"))
             implementation(project(":languages"))
@@ -45,6 +51,22 @@ compose.desktop {
             packageVersion = "1.0.0"
         }
     }
+}
+
+// The wide (16:9) screenshots of scripts/capture-screenshots.ps1. In the web's bundled font, so they
+// look like the browser's editor and do not depend on the fonts of the machine that records them.
+tasks.register<JavaExec>("captureScreenshots") {
+    group = "verification"
+    description = "Renders the desktop editor, wide, for every language and theme into screenshots/desktop-*.png."
+    val main = kotlin.jvm().compilations.getByName("main")
+    classpath(main.output.allOutputs, main.runtimeDependencyFiles)
+    mainClass = "com.aardarch.aardink.sampledesktop.CaptureScreenshotsKt"
+    javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(jvmVersionInt) }
+    maxHeapSize = "2g"
+    args(
+        rootProject.file("screenshots").path,
+        rootProject.file("editor-web/src/wasmJsMain/composeResources/font/jetbrains_mono_regular.ttf").path,
+    )
 }
 
 spotless {
