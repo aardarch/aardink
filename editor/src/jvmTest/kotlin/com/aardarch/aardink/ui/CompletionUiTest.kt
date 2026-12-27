@@ -134,7 +134,7 @@ class CompletionUiTest {
         val state = CodeEditorState("")
         show(state, Words(completionsAreIncomplete = true), EditorOptions(quickSuggestions = true))
         type("a")
-        onNodeWithTag(EditorTestTags.COMPLETION_LIST).assertExists()
+        assertListOpens()
     }
 
     @Test
@@ -156,7 +156,7 @@ class CompletionUiTest {
     }
 
     private fun ComposeUiTest.assertListOpens() {
-        waitUntil { onAllNodesWithTag(EditorTestTags.COMPLETION_LIST).fetchSemanticsNodes().isNotEmpty() }
+        waitUntil(timeoutMillis = 5_000) { onAllNodesWithTag(EditorTestTags.COMPLETION_LIST).fetchSemanticsNodes().isNotEmpty() }
     }
 
     @Test

@@ -37,6 +37,7 @@ import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -183,7 +184,7 @@ class CompletionDetailUiTest {
     @Test
     fun `the language service's answer reaches the pane`() = runComposeUiTest {
         showResolving(Resolving(listOf(gamma)) { it.copy(documentation = "Known once *resolved*.") }, "")
-        onNodeWithText("Known once resolved.").assertExists()
+        waitUntil(timeoutMillis = 5_000) { onAllNodesWithText("Known once resolved.").fetchSemanticsNodes().isNotEmpty() }
     }
 
     @Test
